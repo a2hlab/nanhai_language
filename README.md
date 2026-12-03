@@ -1,119 +1,106 @@
-# NanHai BridgeLanguage (`nanhai_language`)
+# NanHai BridgeLanguage (`v3.0.0`)
 
-> **版本**：`2.1.0` ｜ **定位**：跨操作系统兼容桥接（Android AOSP 17 → OpenHarmony 7.0）的工程教材、形式语言规范与机器校验工具集
-
-**一句话看懂核心原则**：不伪造能力、不越权、不伤害宿主原生行为、只宣称真正测过的范围。
+> **跨操作系统桥接（Cross-OS Bridging）的永恒理论体系、AI Agent 时代正向工程方法论与工业级形式化校验工具链**  
+> **在线 / 离线 3D 绿色粉笔黑板互动教科书**：[`docs/index.html`](docs/index.html) ｜ **规范版本**：`3.0.0` ｜ **冻结原件**：[`spec/frozen/`](spec/frozen/)（逐字节只读）
 
 ---
 
-## 1. 五分钟跑通一个完整案例：微信复制纯文本 → 备忘录粘贴
+## 一、从第一性原理出发：什么是跨操作系统桥接？
 
-不需要先背任何编号。拿到一个跨操作系统 API，只需按以下**五个直觉积木**走完闭环：
+在计算机系统漫长的演进史上，任何需要**不改写应用源码、不重演整机虚拟化**而将源操作系统生态迁移至异构宿主操作系统的工程，都面临同一个不可再分的本质问题：
 
-> **先立合同 → 再找差异 → 选条接法 → 装好护栏 → 最后拿证据。**
+$$\mathcal{B} : \mathcal{X} \leadsto \mathcal{Y}$$
 
-```text
-用户动作：在 Android 微信复制 "Meeting at 15:00" ──► 切到 OpenHarmony 备忘录粘贴
+其中四个永恒原语完全不依赖具体操作系统版本号：
+- **源系统 $\mathcal{X}$**：既有应用生态所依赖的接口语义、生命周期与权限契约；
+- **宿主系统 $\mathcal{Y}$**：目标硬件上运行并握有系统主权与安全红线的底层操作系统；
+- **结构性语义失配 $\mathcal{M}(\mathcal{X}, \mathcal{Y})$**：双侧在架构落点、全局权威、资源边界、状态迁移与安全主权上不可靠“同名函数”消解的本质差异；
+- **有界上下文桥接转换器 $\mathcal{B} = (\tau_{\text{req}}, \rho_{\text{resp}}, \delta_{\text{fail}})$**：在锁定上下文 $C$ 内将 $\mathcal{X}$ 调用转译至 $\mathcal{Y}$ 官方原语或有界局部状态，并将不可让渡安全红线闭合于显式拒收集合 $\bot_C$。
 
-[1. 合同]   正常：跨进程读到同一 UTF-8 文本；失败：返回标准错误不假成功；不做：跨设备同步、PC 拖拽
-[2. 差异]   进程内空壳无法跨进程共享；宿主无 Android 同名 IClipboard，但已有官方 OH Pasteboard
-[3. 接法]   不自建全局服务，直接经官方 Pasteboard 委派（主模式 P-11 + 弱耦合 dlopen HB-06）
-[4. 护栏]   后台读权限完全交宿主 AccessToken 裁决；不打印剪贴板明文；订阅进程死亡同步注销（HB-04）
-[5. 证据]   同一纯 Android 探针 APK 在锁定 Pixel 9 与 OH 目标机双跑；仅声明测过的 PHONE/arm64 范围
-```
+| 技术路线 | 运行信任边界 | 宿主侵入度 | 与跨 OS 桥接（$\mathcal{B}: \mathcal{X} \leadsto \mathcal{Y}$）的本质边界 |
+|---|---|---|---|
+| **整机虚拟化 / 模拟器（VM）** | 完整模拟客体内核与虚拟硬件 | 隔离强，但双系统内存与调度开销巨大 | 桥接不运行客体完整内核，而是复写/转译系统服务边界至宿主原生子系统 |
+| **应用源码移植（Source Porting）** | 逐个改写上层应用源码 | 宿主 0 改动，但每款应用重复付出改造成本 | 桥接面向**未改源码的二进制/标准应用生态**，在系统接口边界统一收敛差异 |
+| **跨 OS 桥接（NanHai BridgeLanguage）** | 以宿主安全主权为最高边界的窄协议转换器 | 外挂 `Adaptor` 优先、原生零路径触碰 | 兼得原生性能与生态复用，同时以形式化坐标、设计模式与 7 门/8 检查点锁死安全与回归底线 |
 
-### 最小实现骨架（教学伪代码，真实接口按锁定源码锚点替换）
+---
 
-```java
-// 1. 写入与读取：直接委托宿主官方 Pasteboard，绝不在桥内私建全局剪贴板权威
-void setPrimaryClip(CallerIdentity caller, ClipData clip) {
-    if (!policyAllowsWrite(caller, clip)) throw new SecurityException("denied by host policy");
-    int rc = OhPasteboardBridge.setPlainText(clip.getPlainText());
-    if (rc != OH_OK) throw ErrorMapper.toAospException(rc); // 显式映射错误，禁止静默假成功
-}
+## 二、全视觉教学图谱（3D 绿色粉笔黑板彩版 × 原生动态图解）
 
-// 2. 异步监听：必须绑定死亡清理，防止进程崩溃留下僵尸订阅
-void addPrimaryClipChangedListener(IBinder callerToken, IOnPrimaryClipChangedListener cb) {
-    long subHandle = OhPasteboardBridge.subscribe(cb);
-    try {
-        callerToken.linkToDeath(() -> {
-            OhPasteboardBridge.unsubscribe(subHandle); // 先释放宿主订阅
-            localRegistry.remove(callerToken);         // 再清理桥内记录
-        }, 0);
-    } catch (RemoteException alreadyDead) {
-        OhPasteboardBridge.unsubscribe(subHandle);     // 对端已死必须立即回收
-    }
-}
-```
+### 彩版 I · 永恒原语 $\mathcal{X} \leadsto \mathcal{Y}$ 与 1D–4D 双子塔连廊
 
-### 立即运行离线校验器（零第三方依赖，纯 Python 3.9+）
+![3D Chalkboard Plate 01: X to Y 4D Twin-Towers](docs/assets/plate-01-x-to-y-4d-towers.jpg)
+
+![Animated 3D Chalkboard 01: X to Y 4D Twin-Towers](docs/assets/anim-01-x-to-y-4d.svg)
+
+### 彩版 II · 当代工业实例：WMS 15 / AMS 10 / PMS 12 与 `SG-1..SG-5` 安全护栏
+
+![3D Chalkboard Plate 02: WMS AMS PMS 3D Layers](docs/assets/plate-02-wms-ams-pms-3d.jpg)
+
+![Animated 3D Chalkboard 02: WMS AMS PMS 3D Layers](docs/assets/anim-02-wms-ams-pms-3d.svg)
+
+### 彩版 III · AI Agent 时代：受控 Swarm 赛马、不可变批量列车与 `[S4]` 单片二分
+
+![3D Chalkboard Plate 03: Controlled Swarm and Immutable Batch Train](docs/assets/plate-03-swarm-and-batch-train.jpg)
+
+![Animated 3D Chalkboard 03: Controlled Swarm, Batch Train, and S4 Single-Slice Auto-Bisect](docs/assets/anim-03-batch-train-bisect.svg)
+
+---
+
+## 三、五块积木掌握全局（零黑话入门主干）
+
+任何一项跨 OS 桥接工程（无论底层是哪两个操作系统），本质上都沿着五块积木展开：
+1. **划清边界（Boundary）**：区分可复用协议层与硬件敏感栈（`hardware_sensitive`），划出不可逾越的宿主安全主权红线；
+2. **锁定合同（Contract / SRS）**：用五层一手真源反向抽取纯 WHAT 需求（`REQ-<ID>.yaml`），写清允许面、拒收面与独立外部判据；
+3. **标定差异（Dislocation & 4D Profile）**：先用四大宏观错位定位问题，再由实现剖面派生 4D 坐标 `(X, Y, Z, T)` 与 7 套标准模板（`TEMPLATE_A..G`）；
+4. **选定接法（Patterns & Cookbook）**：走**严格唯一叶 5 步决策树**，从 13 项通用设计模式（`P-01..P-13`）精准锁定 1 个主模式与 1 条工程车道；
+5. **护栏与实证（7 Gates / 8 Checkpoints）**：用外部防伪验证（`G1..G3` 审图 + `G4A/G4B/G5/G6/G7` 实证）、可计算防篡改摘要与严格单调证据阶梯（`E0..E5`）锁定范围认证。
+
+---
+
+## 四、三编典藏教科书导航（50 年结构分离设计）
+
+| 编次 | 章节与文件 | 核心内容 | 版本依赖性 |
+|---|---|---|---|
+| **第一编 · 永恒理论核心** | [卷 1 · 第一性原理与 1D–4D 透镜](spec/01-FIRST-PRINCIPLES.md) | 永恒原语 $\mathcal{X},\mathcal{Y},\mathcal{M},\mathcal{B}$、与 VM/移植边界、四公理直觉与双尺度双子塔 | **OS 版本无关** |
+| **第一编 · 永恒理论核心** | [卷 2 · 桥接语言唯一规范源](spec/02-BRIDGE-LANGUAGE.md) | 唯一命名空间、九式规范算子、`(X, disposition, refusal_kind)` 状态机、108 格分区与 7 模板 | **OS 版本无关** |
+| **第一编 · 永恒理论核心** | [卷 3 · 通用设计模式与唯一叶决策树](spec/03-DESIGN-PATTERNS.md) | 严格唯一叶 5 步决策树、18 项冻结模式 ID（`P-01..P-13` + 5 变体）、`P-13` 三方 UID 律、模式驱动 `T2` | **OS 版本无关** |
+| **第一编 · 永恒理论核心** | [卷 4 · 形式化底座与 7 门/8 检查点认证](spec/04-FORMAL-FOUNDATIONS.md) | LTS 同步/异步迹示例、精化义务覆盖矩阵、双向 `G4`、可计算摘要、证据单调表与完整 EBNF | **OS 版本无关** |
+| **第二编 · AI 时代正向方法论** | [流程卷 1 · 五层真源 SRS 抽取流水线](process/01-SRS-EXTRACTION-METHOD.md) | AOSP/CTS/参照机/宿主底座/商业生态五层抽取与 DoR 准出门 | 通用工程方法 |
+| **第二编 · AI 时代正向方法论** | [流程卷 2 · 正向工程流程与受控 Swarm](process/02-FORWARD-DEV-PIPELINE.md) | Phase 0–7、受控 Swarm 赛马、不可变 Batch Train、单片 `[S4]` Auto-Bisect、退出码规范 | 通用工程方法 |
+| **第二编 · 治理准则** | [仓库最高作业准则（AGENTS.md）](AGENTS.md) | 第一性原理 / 严密逻辑 / 第一性原理实验 / 受控 Swarm 四大最高准则与红线 | 通用治理 |
+| **第三编 · 当代工业实例** | [卷 5 · `AOSP 17 ⇝ OH 7.0` 实例剖面](spec/05-AOSP17-OH70-PROFILE.md) | 三元边界公设、69 项分域（含 `PMS-01..12`）、`HB-01..11` Cookbook（修平 `HB-03`）、`HB-12` 与 `V-*` | 绑定当代基线 |
+| **第三编 · 当代工业实例** | [WMS 15 项纯 WHAT SRS](examples/wms/WMS-SRS.md) & [SDS 设计](examples/wms/WMS-SDS.md) | 完整 15 项窗口差异需求与 0 宿主补丁设计、`SG-1..SG-5` 护栏、覆盖度实证报告 | 绑定当代基线 |
+| **第三编 · 机读资产与复审** | [69 项全局差异账本](examples/differences-69.json) ｜ [S-03 正例](examples/s03-clipboard.req.yaml) ｜ [W3-05 负例](examples/w305-displayhash.req.yaml) | 69 项 4D 编目 JSON、正负双例 REQ/Proof 卡片、[Round 1 追踪](docs/REBUTTAL_R1.md) & [Round 2 追踪](docs/REBUTTAL_R2.md) | 机检闭环 |
+
+---
+
+## 五、离线零依赖校验工具快速开始（`tools/bridge_lint.py`）
+
+无需安装任何第三方 Python 包（仅依赖 Python 3.9+ 标准库）：
 
 ```bash
-# 1. 校验 S-03 剪贴板需求合同（严格 YAML 1.2 子集 + Draft 2020-12 Schema + 跨引用）
-python3 tools/bridge_lint.py req examples/s03-clipboard.req.yaml
-
-# 2. 联合校验 S-03 证明卡与需求合同（核对规范摘要、门禁单调性、4D 约束与 G7 用例）
-python3 tools/bridge_lint.py proof examples/s03-clipboard.proof.json --req examples/s03-clipboard.req.yaml
-
-# 3. 运行内置全量自测（覆盖正例、红队防伪拦截、WMS-15 15/15 复检与 Rule 5 越权鉴权强检）
+# 1. 运行全量内置自测（48 组正/负例，含 IEEE Round 2 全部 12 组对抗反例 A01..A12）
 python3 tools/bridge_lint.py --selftest
 
-# 4. 校验归档完整性清单
+# 2. 校验正向需求卡与证明卡（剪贴板 S-03，含可计算 realization_digest 与 context_digest 防篡改核验）
+python3 tools/bridge_lint.py req examples/s03-clipboard.req.yaml
+python3 tools/bridge_lint.py proof examples/s03-clipboard.proof.json --req examples/s03-clipboard.req.yaml
+
+# 3. 校验负空间主权拒收示范卡（DisplayHash W3-05，TEMPLATE_F + DESIGN_FALSIFIED）
+python3 tools/bridge_lint.py req examples/w305-displayhash.req.yaml
+python3 tools/bridge_lint.py proof examples/w305-displayhash.proof.json --req examples/w305-displayhash.req.yaml
+
+# 4. 校验 69 项全局差异账本（核查 69/69 坐标、PMS-01..12 消歧、零机拼摘要与 req_refs 存在性）
+python3 tools/bridge_lint.py differences examples/differences-69.json
+
+# 5. 校验全仓完整 SHA-256 清单
 shasum -a 256 -c MANIFEST.sha256
 ```
 
 ---
 
-## 2. 只需记住五个积木（三层阅读分工）
+## 六、冻结原件与诚实证据声明
 
-本体系将全部信息严格分为三层，避免读者在入门阶段背诵工具内部编码：
-
-| 层次 | 读者需要做的事 | 包含内容 |
-|---|---|---|
-| **必须记住（5 个积木）** | 每次设计评审都口头自问这五个问题 | **1. 合同**（承诺与不做） · **2. 差异**（失配与残差） · **3. 接法**（路线与责任） · **4. 护栏**（安全/清理/非干扰） · **5. 证据**（版本/设备/独立判据） |
-| **需要时查表** | 遇到具体跨边界难题时按决策树检索 | `spec/03-DESIGN-PATTERNS.md` 中的 5 步选型决策树、13 项架构模式（`P-01..P-13`）、工程 Cookbook（`HB-01..HB-11`）与独立探针测试床（`HB-12`） |
-| **交由工具校验** | 写入卡片后由 `bridge_lint.py` 自动强检 | 四轴实现剖面 `(X, Y, Z, T)`、模板预设 `A–G`、证据五阶 `E0..E5`、7 道顶层门 / 8 个检查点与统一退出码 `0..127` |
-
----
-
-## 3. 三元边界公设（我们承诺什么，不承诺什么）
-
-为了防止“纸面通用”与“结论外推”，本规范在 `spec/01-SCOPE-AND-BOUNDARIES.md` 明确限定三条边界：
-
-1. **精确版本边界**：一切源码锚点与验证结论严格锁定于 **`AOSP 17.0.0_r1` ↔ `OpenHarmony 7.0.0.39`**；任一平台升级触发自动失效评估；
-2. **契约泛化与有限探针边界**：以 AOSP 接口契约指导设计泛化，以纯 Android 独立探针（`HB-12`）与代表性商业 APK 抽样实证；未测场景与未测形态必须写入 `non_claims`；
-3. **条件硬件可移植边界**：`system_server` 逻辑语义层（如剪贴板、闹钟、通知、包可见性）满足条件硬件无关；极少数强依赖 GPU/合成器/驱动/硬件信任根的切片必须显式标记 `hardware_sensitive: true`，按机型分别构建与认证，严禁跨芯片栈继承证据。
-
----
-
-## 4. 仓库导航与阅读路线
-
-打开单文件离线交互教科书 **[`docs/index.html`](docs/index.html)** 可直接体验 5 个图形动画舞台（1D→4D 双子塔连廊模拟器、5 积木单案例演练、交互式 5 步选型决策树、WMS 15 + AMS 10 + PMS 12 + 全量 69 项动画剧场、Batch Train 自动二分流水线与 7-Gate 计算器）。
-
-```text
-nanhai_language/
-├── README.md                              # [你在这里] 10 分钟入门导读与 5 积木实操
-├── VERSION / CHANGELOG.md / MANIFEST.sha256
-├── spec/
-│   ├── 01-SCOPE-AND-BOUNDARIES.md         # 卷 1：三元边界公设、69/15 集合关系与唯一命名空间
-│   ├── 02-BRIDGE-LANGUAGE.md              # 卷 2：从合约到派生 4D 剖面的单向主干推导链（唯一规范源）
-│   ├── 03-DESIGN-PATTERNS.md              # 卷 3：5 步选型决策树、13 架构模式、HB Cookbook 与部署视图
-│   ├── 04-FORMAL-FOUNDATIONS.md           # 卷 4：形式化附录（LTS、4 公理、合约组合、7 门/8 检查点、EBNF）
-│   └── frozen/                            # 只读冻结原件（GLOSSARY / THREE_ASPECTS / NINE_OPERATIONS / VOCABULARY）
-├── process/
-│   ├── 01-SRS-EXTRACTION-METHOD.md        # 5 层一手真源 SRS 反向抽取流水线
-│   └── 02-FORWARD-DEV-PIPELINE.md         # Phase 0–7 双轨开发、Batch Train、Auto-Bisect 与防漂移协议
-├── schemas/
-│   ├── req-card.schema.json               # REQ-<ID>.yaml 严格 Draft 2020-12 Schema（v2.1）
-│   └── proof-card.schema.json             # bridge-proof-card/v2.1 严格 Schema
-├── tools/
-│   └── bridge_lint.py                     # 纯 Python 3 标准库静态校验器与自测套件
-├── examples/
-│   ├── differences-69.json                # 69 项跨系统差异机读清单（明确 W15 ⊂ D69）
-│   ├── s03-clipboard.req.yaml             # S-03 剪贴板需求合同示范
-│   ├── s03-clipboard.proof.json           # S-03 剪贴板证明卡示范
-│   └── wms/                               # WMS 15 项双文档标杆（WMS-SRS.md + WMS-SDS.md，v2.1 15/15 FULL_FIT）
-└── docs/
-    ├── index.html                         # 单文件离线全图形动画交互教科书（GitHub Pages 入口）
-    └── REBUTTAL_R1.md                     # Round 1 评审意见逐条修改闭环追踪表
-```
+- `spec/frozen/{GLOSSARY,THREE_ASPECTS,NINE_OPERATIONS,VOCABULARY}.md` 逐字节冻结只读（`GLOSSARY.md` SHA-256 前缀恒为 `96e11349d40fee04`）。
+- 仓库内全部架构设计、69 项账本与 `SPEC_APPROVED` / `DESIGN_FALSIFIED` 示范卡片均诚实标注 `evidence_level: source_only`、`verification_state: UNVERIFIED`；离线静态校验自测（`48/48`）与 `MANIFEST.sha256` 校验结果为可复现的确定性 `verified` 输出。

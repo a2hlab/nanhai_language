@@ -1,7 +1,7 @@
-# 流程卷 2 · 跨操作系统桥接正向开发完整工程流程规范（v2.1.0）
+# 流程卷 2 · 跨操作系统桥接正向开发完整工程流程规范（Part II · 第 7 章，v3.0.0）
 
-> **文档版本**：`2.1.0` ｜ **规范性质**：强制性工程流程标准  
-> **红队整改与演进吸收**：完整保留 v2.0 吸收的独立流程红队（P0-01..P0-14 / P1-01..P1-14）与批量红队（P0-01..P0-10）全部整改条文，并在 v2.1.0 中正式纳入 **Design Swarm / Architecture Swarm 并行赛马与第一实践择优机制**、三元边界公设（`hardware_sensitive`）、7 门 / 8 检查点统一口径与 `Rule 5` 跨进程鉴权机检。
+> **文档版本**：`3.0.0` ｜ **规范性质**：强制性工程流程标准  
+> **演进吸收**：完整保留流程红队与批量红队全部整改条文，并在 v3.0.0 中深化 **Design/Architecture Swarm 受控对照实验协议**、双向 `G4` 与可计算摘要（`realization_digest` / `context_digest`）防篡改机制、`DESIGN_FALSIFIED` 与 `FALSIFIED_UNSUPPORTED` 实证分离、以及 Auto-Bisect **单切片 `[S_k]` 必复现验证步骤**。
 
 ---
 
@@ -30,7 +30,7 @@
 - **不可变尝试身份**：`attempt_id = SHA256(JCS(req_id, req_revision, api_signature, scenario_id, base_sha, impl_head, spec_sha, probe_apk_sha, probe_suite_sha, policy_sha, toolchain_sha, train_manifest_sha, device_profile_sha, attempt_number))`；`train_id = SHA256(JCS(train_manifest_without_train_id))`。
 - **统一切片主状态流**：
   `DRAFT → READY → CLAIMED → SPEC_APPROVED (G1..G3 PASS) → BUILD_VERIFIED → HOST_VERIFIED (G4A PASS) → PACKED → QUEUED → DEVICE_RUNNING → DEVICE_PARTIAL → HIL_GREEN (G4B..G7 PASS) → REVIEWED → CERTIFIED_WITHIN_SCOPE`
-- **受控异常与终态**：`RETRY_PENDING`（仅限白名单基础设施 `UNKNOWN`，同密封列车设备端最多自动重试 1 次，确定性功能 `FAIL` 严禁重试洗绿）、`BISECTING`、`QUARANTINED`（须新 `impl_head` 派生新 `attempt_id` 离开）、`BLOCKED`、`FALSIFIED_UNSUPPORTED`（须另过负例拒收探针）、`SUPERSEDED`、`REVOKED`。
+- **受控异常与终态**：`RETRY_PENDING`（仅限白名单基础设施 `UNKNOWN`，同密封列车设备端最多自动重试 1 次，确定性功能 `FAIL` 严禁重试洗绿）、`BISECTING`、`QUARANTINED`（须新 `impl_head` 派生新 `attempt_id` 离开）、`DESIGN_FALSIFIED`（设计期前置证伪，`E1/UNVERIFIED`）、`FALSIFIED_UNSUPPORTED`（须另过纯安卓负例探针 `G5 PASS` + 控制器签名，`E5/VERIFIED`）、`EVIDENCE_STALE`、`BLOCKED`、`SUPERSEDED`、`REVOKED`。
 - **列车状态机**：`OPEN → SEALED → BUILDING → BUILT → QUEUED → DEPLOYING → VERIFYING → CLEANING → CANDIDATE → SIGNED`。
 
 ---
@@ -44,10 +44,11 @@
 
 ### Phase 1：五层 SRS 抽取、Design Swarm 赛马与风险分流
 1. **五层一手真源 SRS 抽取**：按 `process/01-SRS-EXTRACTION-METHOD.md` 产出纯 WHAT SRS 与 `REQ-<ID>.yaml`（含 `hardware_sensitive`、混合差异 `slice_group`、依赖图、NFR、威胁模型与 `owner ∉ approvers` 双签），经 `bridge_lint.py req` 校验通过。
-2. **Design Swarm / Architecture Swarm 并行多方案赛马（关键不确定切片）**：
-   - 反对瀑布式纸面空等；面对存在多种可行架构路线的高难或关键切片（如跨进程同步、负 `z-order` 合成、多子系统委派取舍），在互相隔离的探索 worktree（`spike/<REQ-ID>-opt{1..k}`）中并行派生 **2–4 个正交候选架构**，快速产出最小可运行原型（Spike / PoC）与最小 `HB-12` 独立探针；
-   - 以**第一实践客观实测数据**（宿主补丁数、双神谕行为一致度、p95 延迟/PSS 资源、故障注入残留）向架构师汇报择优定型；
-   - **双态节拍与隔离纪律**：探索期允许快速试错与实测赛马；裁决期选定唯一胜出架构后，在正式集成切片补全冻结 SRS/SDS 与完整 7 门 / 8 检查点门禁；淘汰原型在隔离分支归档为反例证据，**绝不合入 `feat/bridge-forward`**。
+2. **Design Swarm / Architecture Swarm 受控对照并行赛马（关键不确定切片）**：
+   - 反对瀑布式纸面空等；面对存在多种可行架构路线的高难或关键切片（如跨进程同步、负 `z-order` 合成、多子系统委派取舍），在互相隔离的探索 worktree（`spike/<REQ-ID>-opt{1..k}`）中并行派生 **2–4 个正交候选架构**；
+   - **受控对照协议（Controlled Comparison Protocol）**：全部候选必须共享同一份冻结 `REQ-<ID>.yaml`、同一 SHA-256 的零私有依赖 `HB-12` 独立探针 APK、同一组参照/目标物理设备与相同预算上限；
+   - 以**第一实践客观实测数据**（宿主补丁与 TCB 成本、双神谕行为一致度、p95 延迟/PSS 资源、故障注入残留）横向对比，由架构师择优定型；胜出方案对 `G2` 最小侵入的证据诚实界定为**候选集相对最小（Candidate-Set-Relative）**；
+   - **双态节拍与隔离纪律**：探索期快速实证赛马；裁决期选定唯一胜出架构后，在正式集成切片补全冻结 SRS/SDS 与完整 7 门 / 8 检查点门禁；淘汰原型在隔离分支归档为反例证据，**绝不合入 `feat/bridge-forward`**。
 3. **三次动态风险重算与双轨分流**：
    - 在 G2、G4A、封列前由外部风险分类器三次重算风险级（`R0..R4`）与车道：
      - **`TRACK_B`（批量车道，`R0/R1` 与受限 `R2`）**：必须满足 0 宿主底座补丁（`Y ≠ Y4`）、不改 `boot_image`/SELinux、满足公理 4 无共享宿主可变状态与配额前提；
@@ -78,7 +79,10 @@
 
 ### Phase 5：失败指纹、交互感知 Auto-Bisect 与 30 分钟熔断
 - 构造结构化失败指纹；在同型号同序列号复核冻结基线 A 与原列车可复现性（不可复现记 `FLAKY / QUARANTINED`，禁止重跑洗绿）。
-- 按 `requires` 闭包拆分子集并重建部署闭包，执行交互感知自动二分（`budget = min(8, max(4, ceil(log2 N) + 2))`），明确输出 `SINGLE_CAUSE / INTERACTION_SET (ddmin) / MULTIPLE_FAILURES / INCONCLUSIVE`；未复现子集须以新 `train_id` 全量重跑 G4–G7 方可晋级；同一根因试错超 30 分钟强制输出 `ACK(blocked)` 升级外环。
+- 按 `requires` 闭包拆分子集并重建部署闭包，执行交互感知自动二分（`budget = min(8, max(4, ceil(log2 N) + 2))`）：
+  1. 凡二分缩小至双元素区间（如 `{S4, S5}`）后，**必须显式执行单切片复现实验 `[S4] → REPRODUCED` 与单切片对照实验 `[S5] → NOT_REPRODUCED`**，方可裁决 `SINGLE_CAUSE(S4)`；若 `[S4]` 与 `[S5]` 均不复现但 `{S4, S5}` 复现，则裁决 `INTERACTION_SET({S4, S5})`（`ddmin`）；
+  2. 未复现该失败指纹的其他子集只能标记为 **`SUSPECT_CLEARED_FOR_FP`**（仅排除当前故障指纹嫌疑），**严禁**在未重新密封整列前标记为 `CLEAN` 或 `CERTIFIED`；放行其余切片必须重组新 `train_id` 并完整重跑 `G4–G7`；
+  3. 明确输出 `SINGLE_CAUSE / INTERACTION_SET (ddmin) / MULTIPLE_FAILURES / INCONCLUSIVE`；同一根因试错超 30 分钟强制输出 `ACK(blocked)` 升级外环。
 
 ### Phase 6：独立双链复审、原子签收与 `feat/bridge-forward` 防漂移协议
 - 至少两条独立审查链，其中一条须从原始 REQ/AOSP/参考观测独立重建断言；Track-C 与安全变更须具名人类安全 owner 签收；多仓通过单一不可变签名 `promotion_record` 原子晋级。

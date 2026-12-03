@@ -1,5 +1,6 @@
-schema: "bridge-req/v2"
+schema: "bridge-req/v3"
 req_id: "REQ-CLIPBOARD-S03"
+diff_id: "S-03"
 revision: 1
 title: "Android ClipboardManager to OpenHarmony Pasteboard Cross-Process Bridge (S-03)"
 status: "READY"
@@ -162,7 +163,7 @@ nfr:
     max_residual_resources: 0
   compatibility:
     android_api_levels:
-      - 35
+      - 37
     oh_builds:
       - "OpenHarmony-7.0.0.39"
     form_factors:
@@ -261,7 +262,7 @@ change_control:
     - "security-reviewer-b"
   base_revision: null
   supersedes: []
-  change_summary: "Initial v2.0 requirement specification for S-03 cross-process clipboard bridge."
+  change_summary: "v3.0 requirement specification for S-03 cross-process clipboard bridge (AOSP 17 / API 37 contract; Pixel 9 Android 15 cross-version oracle delta explicitly bounded in non_claims)."
 evidence_policy:
   max_evidence_age_days: 30
   reference_cache_max_age_days: 30

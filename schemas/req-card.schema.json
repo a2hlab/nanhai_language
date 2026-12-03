@@ -1,12 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://a2hlab.github.io/nanhai_language/schemas/req-card.schema.json",
-  "title": "NanHai BridgeLanguage Requirement Card Schema (v2.1)",
+  "title": "NanHai BridgeLanguage Requirement Card Schema (v3.0)",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "schema",
     "req_id",
+    "diff_id",
     "revision",
     "title",
     "status",
@@ -31,8 +32,9 @@
     "evidence_policy"
   ],
   "properties": {
-    "schema": { "const": "bridge-req/v2" },
+    "schema": { "const": "bridge-req/v3" },
     "req_id": { "$ref": "#/$defs/reqId" },
+    "diff_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{1,12}[a-z]?$" },
     "revision": { "type": "integer", "minimum": 1 },
     "title": { "type": "string", "minLength": 8, "maxLength": 200 },
     "status": {
@@ -70,7 +72,7 @@
       "additionalProperties": false,
       "required": ["parent_gap_id", "slice_role", "companion_req_ids"],
       "properties": {
-        "parent_gap_id": { "type": "string", "pattern": "^[A-Z][0-9A-Z-]{1,16}$" },
+        "parent_gap_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{1,16}[a-z]?$" },
         "slice_role": { "enum": ["ALLOW_SLICE", "REFUSAL_SLICE", "APPROX_SLICE", "RESIDUAL_SLICE"] },
         "companion_req_ids": {
           "type": "array",

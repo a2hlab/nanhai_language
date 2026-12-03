@@ -1,0 +1,192 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-05",
+  "req_revision": 1,
+  "req_sha256": "c04ea36816d62957c80d754b8686f184c2942a39e6ca09c164fba0a9d1ea1d90",
+  "attempt_id": "7b2e4d6f8a0c1e3a5b7d9f1a3c5e7b9d0f2a4c6e8a0b2d4f6a8c0e2a4c6e8a0b",
+  "realization_digest": "2a4040a417a3c160791a4a89cb05c834370eb3af7aeaa6da72204d0d4ea695e8",
+  "context_digest": "d18fba6b03ead9be25bfbc7b4f1545161eca65666f58ab26933d7b9ed0bfa247",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": true,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim hardware-attested DisplayHash support on OpenHarmony 7.0.0.39 (hardware attestation root absent).",
+    "Does not promote to FALSIFIED_UNSUPPORTED until HB-12 negative probe executes on target hardware (G5 PASS) with controller signature."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X3",
+      "Y": "Y1",
+      "Z": "Z3",
+      "T": "T0",
+      "template": "TEMPLATE_F"
+    },
+    "disposition": "REJECTED",
+    "refusal_kind": "SECURITY_SOVEREIGNTY",
+    "mismatch_set": [
+      "SEMANTIC",
+      "TECHNICAL"
+    ],
+    "nine_operations": [
+      "冲突仲裁",
+      "空对象",
+      "读投影"
+    ],
+    "arch_patterns": [
+      "P-08",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-GPU-MALI"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w305.displayhash.refusal_locked"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Pre-falsification confirmed: OpenHarmony 7.0 RenderService lacks hardware-rooted DisplayHash attestation primitive.",
+      "evidence_refs": [
+        "examples/w305-displayhash.req.yaml",
+        "examples/wms/WMS-SRS.md#REQ-WMS-W3-05"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; fail-closed adapter refusal isolated strictly inside DisplayHashAdapter.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-08"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero software forgery path; deterministic empty algorithms set and null verification with [NO-EQUIV] audit marker.",
+      "evidence_refs": [
+        "examples/w305-displayhash.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment build and host negative refusal tests.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until G4A and G4B both PASS.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 negative refusal probe on target device (required before promoting DESIGN_FALSIFIED to FALSIFIED_UNSUPPORTED).",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-DHASH-EMPTY-ALGOS",
+        "AST-DHASH-REJECT-VERIFY"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial 3x3 regression check.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending forged DisplayHash input refusal probe.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-DHASH-SPOOF-REJECT",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-DHASH-VERIFY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "DESIGN_FALSIFIED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T12:35:00Z",
+      "signature_ref": "review:phase1:design:w305"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T12:40:00Z",
+      "signature_ref": "review:phase1:security:w305"
+    }
+  ]
+}

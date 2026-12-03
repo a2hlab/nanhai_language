@@ -1,7 +1,7 @@
 # 安卓-鸿蒙 WMS 窗口管理桥接设计说明书（SDS）
 
-> **文档编号**：`NH-SDS-WMS-15-v2.1` ｜ **规范依据**：IEEE/ISO/IEC 1016 & `nanhai_language v2.1.0`（`spec/02-BRIDGE-LANGUAGE.md`、`spec/03-DESIGN-PATTERNS.md`、`tools/bridge_lint.py`）  
-> **需求追溯正本**：《安卓-鸿蒙 WMS 窗口管理桥接需求规格说明书（SRS）》（`NH-SRS-WMS-15-v2.1`，对应 `REQ-WMS-W4-01A`–`REQ-WMS-W3-10`）  
+> **文档编号**：`NH-SDS-WMS-15-v3.0` ｜ **规范依据**：IEEE/ISO/IEC 1016 & `nanhai_language v3.0.0`（`spec/02-BRIDGE-LANGUAGE.md`、`spec/03-DESIGN-PATTERNS.md`、`tools/bridge_lint.py`）  
+> **需求追溯正本**：《安卓-鸿蒙 WMS 窗口管理桥接需求规格说明书（SRS）》（`NH-SRS-WMS-15-v3.0`，对应 `REQ-WMS-W4-01A`–`REQ-WMS-W3-10`）  
 > **参考实现基线**：`nanhaiplus` (`1ad4a6bd`) / `hanbing` (`66e25bf9`) / AOSP 17 (`android-17.0.0_r1`) / OpenHarmony 7.0.0.39 (`SceneBoard`)  
 > **证据边界声明**：  
 > 1. 正文 15 项设计方案与参考源码锚点基于只读静态审计（**`evidence_level: source_only`, `verification_state: UNVERIFIED`**），用于指导编码与 Phase II 实验，不代表真机已验收；  
@@ -84,7 +84,7 @@
 - **G3↔G7 故障注入与 HB-12 探针**：
   - G7：`FLT-W402-PWD-MASK`（`SECURITY_PAGE_SWITCH`）、`FLT-W402-REVOKE`（`PERMISSION_REVOKE`）、`FLT-W402-KILL`（`PROCESS_KILL`）、`FLT-W402-LAUNCHER`（`UNEXPECTED_UID`）；
   - HB-12：验证原生桌面保持 `com.ohos.sceneboard`，无障碍密码框脱敏与撤权即停。
-- **覆盖度裁决**：**`PARTIAL_FIT`**（暴露缺口 #4 三切片关联 + 缺口 #5 G2 五维分离授权无结构化 Schema）。
+- **覆盖度裁决**：**`PARTIAL_FIT`**（暴露缺口 #4 三切片关联 + 缺口 #5 `SG-2` 五维分离授权无结构化 Schema）。
 
 ### 2.4 追溯 `REQ-WMS-W4-03` · 媒体子窗层级反转设计
 - **参考源码锚点**：`hanbing` `window/jni/oh_layer_node.h:37-128`（`OhLayerProps.hwBelow`、`oh_layer_place_under`）、`surface/jni/ndk_composition_pass.cpp:318-660`（`kImportCap=32` 缓存淘汰）；OH `scene_session_manager.cpp:4722-4734`（父窗 `Disconnect` 不清理桥自建合成层）。
@@ -106,11 +106,11 @@
 - **G3↔G7 故障注入与 HB-12 探针**：
   - G7：`FLT-W404-SECPAGE-BLANK`（`SECURITY_PAGE_SWITCH`）、`FLT-W404-KILL`（`PROCESS_KILL` + `SERVICE_RESTART`）、`FLT-W404-UID`（`UNEXPECTED_UID`）；
   - HB-12：投屏建立验证指示器与画面、安全页黑帧哈希、强杀后 `hidumper` 虚拟屏归零。
-- **覆盖度裁决**：**`FULL_FIT`**（建议在 v2.1.0 增加 G3 五元组结构化字段）。
+- **覆盖度裁决**：**`FULL_FIT`**（建议增加 `SG-3` 五元组结构化字段）。
 
 ### 2.6 追溯 `REQ-WMS-W3-01` · 后台文字 Toast 丢失设计
 - **参考源码锚点**：`hanbing` §2.1.6（差异 `3.3-01`，无前台主窗返 `ADD_BAD_APP_TOKEN` 丢弃）；`notification` 适配器 83% 尚未对接 OH ANS。
-- **4D 坐标与选型**：`(X2, Y3, Z2, T2)` / `TEMPLATE_E`（推荐，强化 G4 频控 TTL + 锁屏脱敏；若仅生命周期为 `TEMPLATE_B`） / `TRACK_B`（`ZERO_PATCH`） ｜ 九式：`适配->桥代行->冲突仲裁->空对象` ｜ 模式：`P-06, P-11, P-10.S1` ｜ 惯用法：`HB-02, HB-04, HB-06, HB-12`。
+- **4D 坐标与选型**：`(X2, Y3, Z2, T2)` / `TEMPLATE_E`（推荐，强化 `SG-4` 频控 TTL + 锁屏脱敏；若仅生命周期为 `TEMPLATE_B`） / `TRACK_B`（`ZERO_PATCH`） ｜ 九式：`适配->桥代行->冲突仲裁->空对象` ｜ 模式：`P-06, P-11, P-10.S1` ｜ 惯用法：`HB-02, HB-04, HB-06, HB-12`。
 - **模块落点与核心状态机**：
   - `src/framework/app-bridge/window/java/ToastFallbackRouter.java`、`src/framework/app-bridge/notification/jni/oh_ans_bridge.cpp`（与 `N-03` 统一收口）；
   - `ToastRateBucket { uid, windowStartMs, count, lastTextHash, activeNotifIds }`：单包速率硬顶 + 文本去重 + TTL 自动 `cancelNotification` + 锁屏 `VISIBILITY_PRIVATE`；超限返回 `DROPPED` 显式计数；Kill-Switch：`persist.bridge.w301.toast_ans.enabled`。
@@ -137,7 +137,7 @@
 - **4D 坐标与选型**：`(X2, Y2, Z2, T2)` / `TEMPLATE_D` / `TRACK_C`（`ZERO_PATCH`） ｜ 九式：`桥生->桥代行->读投影->适配->冲突仲裁` ｜ 模式：`P-07.S1, P-13, P-01` ｜ 惯用法：`HB-03, HB-04, HB-07, HB-08, HB-11, HB-12`。
 - **模块落点与核心状态机**：
   - `src/framework/app-bridge/window/java/{IEmbeddedWindowLink,EmbeddedWindowExport,EmbeddedWindowHost,SurfaceSyncGroupController}.java`、`surface/jni/surfacecontrol_bridge.cpp`；
-  - `EmbeddedLinkRecord { rootNodeId, ownerUid, expectedHostUid, userId, displayId, generation, inputChannel, parkedTxNonce }`：`attachHost`/`setRootHidden`/`ParkedTransaction.apply` 入口首行校验 `Binder.getCallingUid()` + `expectedHostUid` + `generation`，失配抛 `SecurityException`；
+  - `EmbeddedLinkRecord { rootNodeId, ownerUid, expectedHostUid, userId, displayId, generation, inputChannel, parkedTxNonce }`：统一遵循 `P-13` 三方身份模型（`owningUid / expectedHostUid / callingUid / userId / generation`）：拥有者操作校验 `callingUid == owningUid`；宿主委派入口（`attachHost`/`setRootHidden`/`ParkedTransaction.apply`）首行校验 `callingUid == expectedHostUid && callingUserId == userId && generation == currentGeneration`，第三方越权确定性抛出 `SecurityException`；
   - `SyncGroupRecord { token, owningUid, deadlineMs, deathRecipient }`：增加 3000ms 超时与 owner/host/listener `linkToDeath` 自动 `sGroups.remove`；任一方死亡执行 6 类资源联合清理；锁外派发全部跨进程 RPC（`HB-11`）；Kill-Switch：`persist.bridge.w303.embed.enabled`。
 - **G3↔G7 故障注入与 HB-12 探针**：
   - G7：`FLT-W303-ROGUE-UID`（`UNEXPECTED_UID`：第三方 UID 调 `attachHost`/`setRootHidden`/`ParkedTransaction` 必抛 `SecurityException`）、`FLT-W303-SYNC-TTL`（`TIMEOUT_TTL`：永不 ready 超时清理 `sGroups`）、`FLT-W303-KILL-HOST`（`PROCESS_KILL`：6 类资源全回收）、`FLT-W303-SECPAGE`（`SECURITY_PAGE_SWITCH`：安全页同步撤输入与显示）；
@@ -167,7 +167,7 @@
   - 窄门切片（查询 + 受控 `requestDismissKeyguard`）：`(X2, Y3, Z2, T2)` / `TEMPLATE_E`（纯只读查询子集可降为 `(X1,Y3,Z1,T0)` `TEMPLATE_A`）；
   - 撤锁拒收切片（`disableKeyguard`）：`(X3, Y1, Z3, T0)` / `TEMPLATE_F`；
   - 单卡判定 **`FORCED_FIT`**，车道 **`TRACK_C`**，0 OHOS 补丁。
-- **模块落点与核心状态机**：`KeyguardAdapter.java`、`oh_screenlock_client.cpp`（`HB-06` 对接 SA 3704）；`isDeviceSecure` 显式核实 PIN/密码/图案/生物识别全集且禁走过期缓存；`requestDismissKeyguard` 仅前台或 G1 合法 `callId` 允许调用，回调绑 `generation` + 超时；`disableKeyguard` 永拒；Kill-Switch：`persist.bridge.w306.keyguard_dismiss.enabled`。
+- **模块落点与核心状态机**：`KeyguardAdapter.java`、`oh_screenlock_client.cpp`（`HB-06` 对接 SA 3704）；`isDeviceSecure` 显式核实 PIN/密码/图案/生物识别全集且禁走过期缓存；`requestDismissKeyguard` 仅前台或 `SG-1` 合法 `callId` 允许调用，回调绑 `generation` + 超时；`disableKeyguard` 永拒；Kill-Switch：`persist.bridge.w306.keyguard_dismiss.enabled`。
 - **G3↔G7 与 HB-12**：`FLT-W306-SILENT-UNLOCK`（`UNEXPECTED_UID`）、`FLT-W306-LOCK-DISMISS`（`SECURITY_PAGE_SWITCH` + `TIMEOUT_TTL`）、`FLT-W306-KILL`（`PROCESS_KILL`）；扩展 `KeyguardProbe` 在真实设密锁屏态实测。
 - **覆盖度裁决**：**`PARTIAL_FIT`**（暴露缺口 #4 混合双切片）。
 
@@ -213,8 +213,8 @@
 ## 第 3 章 · 工程实施波次与验证排期
 
 1. **波次 1（止血红队阻断项 + 固化负空间）**：优先修复 `REQ-WMS-W3-03` 的 `EmbeddedWindowExport` `callingUid` 鉴权与 `SurfaceSyncGroup` 超时/死亡清理；同步固化 `W3-05`/`W3-04`/`W3-02`/`W3-10` 的 `HB-12` 负空间探针。
-2. **波次 2（A 类零补丁高收益消解，`TRACK_B`）**：落地 `REQ-WMS-W4-03`（负 Z 挖洞 + 断联/安全页回收）、`REQ-WMS-W3-01`（后台 Toast → ANS 降级 + G4 频控）、`REQ-WMS-W3-07`（边缘手势限时租约）及 `W3-08`/`W3-09`。
-3. **波次 3（B 类高敏窄切片，串行 `TRACK_C`）**：逐项闭环 `REQ-WMS-W4-01A`（常规浮窗 + G5 安全页/PC 反例）、`REQ-WMS-W3-06`（设密锁屏全链路）、`REQ-WMS-W4-04`（虚拟屏 + G3 逐帧授权）、`REQ-WMS-W4-01B` 与 `REQ-WMS-W4-02`。
+2. **波次 2（A 类零补丁高收益消解，`TRACK_B`）**：落地 `REQ-WMS-W4-03`（负 `z-order` 挖洞 + 断联/安全页回收）、`REQ-WMS-W3-01`（后台 Toast → ANS 降级 + `SG-4` 频控）、`REQ-WMS-W3-07`（边缘手势限时租约）及 `W3-08`/`W3-09`。
+3. **波次 3（B 类高敏窄切片，串行 `TRACK_C`）**：逐项闭环 `REQ-WMS-W4-01A`（常规浮窗 + `SG-5` 安全页/PC 反例）、`REQ-WMS-W3-06`（设密锁屏全链路）、`REQ-WMS-W4-04`（虚拟屏 + `SG-3` 逐帧授权）、`REQ-WMS-W4-01B` 与 `REQ-WMS-W4-02`。
 
 ---
 
@@ -251,22 +251,26 @@
 | **GAP-2** | **P0** | **`TEMPLATE_C` 锁死 `T1`、`TEMPLATE_A` 锁死 `Y3`**：`Y1` 进程内渲染层无法声明 `T2` 安全页退让；无状态进程内查表 `(X1,Y1,Z1,T0)` 无模板 | `W4-03`, `W3-09`, `W3-10` | `TEMPLATE_C` 扩展为 **`(X2, Y1, Z1, T1\|T2)`**；`TEMPLATE_A` 扩展为 **`(X1, Y1\|Y3, Z1, T0)`** |
 | **GAP-3** | **P0** | **`bridge_lint.py` 漏拦 `Z2 / Y2 / HB-07` 缺失 `callingUid` (`UNEXPECTED_UID`) 鉴权用例**（`CASE-3C` 实测放行） | `W3-03`（及所有 `Y2/Z2` 跨进程入口） | 在 `bridge_lint.py` 新增 **Rule 5**：当 `Z=="Z2"` 或 `Y=="Y2"` 或含 `P-02`/`P-07.S1`/`P-12`/`HB-07` 时，强制要求 `g7_cases` 至少含一条 `UNEXPECTED_UID` 用例 |
 | **GAP-4** | **P1** | **缺乏混合差异「多切片成对路由」Schema 原语**：7/15 项差异（46.7%）需拆「允许面 + 拒收面」双卡/三卡，单卡模型易漏写拒收面 | `W4-01b`, `W4-02`, `W3-04`, `W3-06`, `W3-08`, `W3-09`, `W3-10` | 在 `req-card.schema.json` 增加可选 `slice_group: { parent_gap_id, slice_role, companion_req_ids }` 并在批量校验中检查成对闭合 |
-| **GAP-5** | **P1** | **缺 `FALSIFIED_UNSUPPORTED ↔ X3` 双向机检，以及 PC 形态旁路 / G2 五维授权 / G3 逐帧五元组结构化约束** | `W3-05`, `W4-01a`, `W4-02`, `W4-04` | 增补 `FALSIFIED_UNSUPPORTED ↔ X3` 双向校验，并要求 `Z2` 窗管类卡片对 `PC` 形态要么纳入实测、要么显式写入 `non_claims` |
+| **GAP-5** | **P1** | **缺 `FALSIFIED_UNSUPPORTED ↔ X3` 双向机检，以及 PC 形态旁路 / `SG-2` 五维授权 / `SG-3` 逐帧五元组结构化约束** | `W3-05`, `W4-01a`, `W4-02`, `W4-04` | 增补 `FALSIFIED_UNSUPPORTED ↔ X3` 双向校验，并要求 `Z2` 窗管类卡片对 `PC` 形态要么纳入实测、要么显式写入 `non_claims` |
 | **GAP-6** | **P2** | **`P-04` 在 `BRIDGE_PATTERNS_CANONICAL.md` §0.1 中仅挂接 `TEMPLATE_E`（`Z2, T2`）**，漏掉 `Z1` 下的非安全近似投影 | `W3-04`, `W3-08` | 在 `TEMPLATE_B` 与 `TEMPLATE_C` 映射列同步增补 `P-04` |
 
 ### 4.4 总结裁决
 - **能否直接指导开发？** **可以**：九式算子、12 项架构模式（含 6 项精确变体）与 `HB-01..HB-12` 惯用法已足以把全部 15 项 WMS 差异无损落地为 0 OHOS WMS 补丁的工程模块、状态机与验证用例；
 - **当前 v2.0.0 机械覆盖度**：`5/15 (33.3%)` 一次性 `FULL_FIT`，`8/15 (53.3%)` `PARTIAL_FIT`，`2/15 (13.3%)` `DEFINITION_GAP`；
-- **演进闭环**：按 §4.3 补齐前 4 项核心改动（`GAP-1` 至 `GAP-4`）发布 `nanhai_language v2.1.0` 后，15/15 WMS 差异即可达到 **100% `FULL_FIT`**，且红队抓出的 `callingUid` 缺失与 `SurfaceSyncGroup` 超时两类真实高危缺陷均可被 `bridge_lint.py` 100% 静态拦死。
+- **演进闭环**：按 §4.3 补齐前 4 项核心改动（`GAP-1` 至 `GAP-4`）发布 `nanhai_language v3.0.0` 后，15/15 WMS 差异即可达到 **100% `FULL_FIT`**，且红队抓出的 `callingUid` 缺失与 `SurfaceSyncGroup` 超时两类真实高危缺陷均可在卡片与设计契约层由 `bridge_lint.py` 静态门禁强制拦截（具体代码实现仍须配合 G4A/G7 动态验证闭环）。
 
 ---
 
-### 4.5 `nanhai_language v2.1.0` 升级复检结论（`5/15 → 15/15 FULL_FIT`，`verified`）
+### 4.5 `nanhai_language v3.0.0` 升级复检结论（`5/15 → 15/15 FULL_FIT`，`verified`）
 
-按 §4.3 盲区清单完成 `nanhai_language v2.1.0` 升级后（新增 `TEMPLATE_G`、扩展 `TEMPLATE_C` 支持 `T1|T2` 与 `TEMPLATE_A` 支持 `Y1|Y3`、独立升格 `P-13`、落地 `Rule 5` 跨进程 `UNEXPECTED_UID` 强制拦截、新增 `slice_group` 与 `hardware_sensitive` 字段），通过 `python3 tools/bridge_lint.py --selftest` 对全部 15 项 WMS 差异（共 19 个允许/拒收切片）与红队负例执行复检，实测结果如下：
+按 §4.3 盲区清单完成 `nanhai_language v3.0.0` 升级后（新增 `TEMPLATE_G`、扩展 `TEMPLATE_C` 支持 `T1|T2` 与 `TEMPLATE_A` 支持 `Y1|Y3`、独立升格 `P-13`、落地 `Rule 5` 跨进程 `UNEXPECTED_UID` 强制拦截、新增 `slice_group` 与 `hardware_sensitive` 字段），通过 `python3 tools/bridge_lint.py --selftest` 对全部 15 项 WMS 差异（共 19 个允许/拒收切片）与红队负例执行复检，实测结果如下：
 
 | 复检验证项 | v2.0.0 原状态 | v2.1.0 实测结果 | 机检证据 |
 |---|---|---|---|
 | **WMS-15 全量 15/15 项（19 切片）模板与规则覆盖** | `5/15 FULL_FIT`（8 `PARTIAL_FIT` + 2 `DEFINITION_GAP`） | **`15/15 (100%) FULL_FIT`** | `POS-08` PASS（含 `W4-03` `TEMPLATE_C+T2`、`W3-02/08/09` `TEMPLATE_G`、`W3-10` `TEMPLATE_A+Y1`、`W3-03` `P-13+TEMPLATE_D`） |
 | **红队缺陷 `CASE-3C`（`W3-03` 删掉 `UNEXPECTED_UID`）** | `rc=0` 漏拦（高危盲区） | **`rc=31` 硬拦截！** | `NEG-17` PASS：`RULE5_CALLING_UID_AUTH` 机械拒收 |
 | **物理载具与命名空间净化** | 混用 `L` 与 `Z` | 统一 `V-APP-BRIDGE / V-OH-KIT / V-GPU-MALI / V-GPU-ADRENO`、`z-order` 与 `hardware_sensitive: true` | 全仓 Schema 强制校验 |
+
+### 4.6 `nanhai_language v3.0.0` 对抗硬化复检结论（`verified`）
+
+在 `v3.0.0` 中针对 Round 2 学术与读者评审进一步补齐了 **12 组对抗反例（`A01..A12`）** 拦截、统一 `SG-1..SG-5` 全局护栏命名（消除与 7 门 `G1..G7` 碰撞）、统一 `P-13` 三方身份模型与模式驱动最小 `T2` 强制律，并新增独立实测负空间卡 `examples/w305-displayhash.{req.yaml,proof.json}`；经 `python3 tools/bridge_lint.py --selftest` 全量复检通过。

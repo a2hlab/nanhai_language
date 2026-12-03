@@ -1,11 +1,12 @@
 {
-  "schema": "bridge-proof-card/v2.1",
-  "spec_version": "2.1.0",
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
   "req_id": "REQ-CLIPBOARD-S03",
   "req_revision": 1,
-  "req_sha256": "081a4270021d19dd41ccc59e2e0fbbfa59b279bb56e5464132b2de0ddece5b30",
+  "req_sha256": "fe8769a5add61f96ff88ccb8a4828c94e8cb2678836ca23dd55ba01f98124814",
   "attempt_id": "9a1c3f5b7d9e1024a840504e394dd6cf70cc2017bd7dc58fcf40ea2c81dd0b6d",
-  "context_digest": "4f8b2c6e0a1d3579b2468ace13579bdf02468ace13579bdf2468ace013579bdf",
+  "realization_digest": "8e09ffbfec7ddc531e65991ccbe6355444daa84e274044709ed0fcced513578f",
+  "context_digest": "db449103e26854e8c4773f0f78f6cdbf5e7255b1894c48ad9234ddc1df370e35",
   "scope": {
     "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
     "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
@@ -27,6 +28,7 @@
   "non_claims": [
     "Does not claim PC, Tablet, or Multi-Display clipboard interoperability (unverified form factors).",
     "Does not claim cross-device distributed pasteboard sync or ContentProvider URI grant persistence.",
+    "Contract anchors lock AOSP 17 (API 37); cross-version delta vs Pixel 9 Android 15 reference profile is explicitly bounded and must be re-baselined upon API 37 reference hardware availability.",
     "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
   ],
   "bridge_language": {
@@ -170,11 +172,19 @@
       "fault_cases": [
         {
           "case_id": "FLT-CLIP-BG-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-CLIP-GET"
+          ],
           "fault_observed": false,
           "verdict": "UNKNOWN"
         },
         {
           "case_id": "FLT-CLIP-KILL-SUB",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-CLIP-GET"
+          ],
           "fault_observed": false,
           "verdict": "UNKNOWN"
         }

@@ -1,4 +1,4 @@
-# 流程卷 1 · 五层一手真源 SRS 反向抽取流水线（v2.1.0）
+# 流程卷 1 · 五层一手真源 SRS 反向抽取流水线（Part II · 第 6 章，v3.0.0）
 
 > **文档角色**：规范如何从真实操作系统源码、测试套、物理参照机与商业应用生态中，机械化、无臆测地反向抽取**纯 WHAT 需求规格说明书（SRS）**。  
 > **核心铁律**：SRS 严格隔离于 SDS（实现设计）；SRS 只允许包含外部可观察行为、允许面与拒收面边界、安全主权红线、非功能预算与独立验收判据，**禁止出现设计模式 ID、源码惯用法或适配层内部类名**。
@@ -42,7 +42,7 @@
 | **Layer 1 · AOSP 17 源码抽取** | 锁定 `AOSP 17.0.0_r1` 源码树（`frameworks/base`、`native`） | 解析 AIDL 声明 FQN、Java Facade 方法、权限注解（`@EnforcePermission`）、`Binder.getCallingUid()` 检查点与返回/异常路径 | `apis[]`（含 `fqn`, `method_signature`, `facade_surface`, `caller_privilege`, `aosp_anchor{path,line_start,line_end,blob_sha256}`） | 严禁凭历史记忆手写签名；严禁把生成 Stub 或 Binder 注册名当 AIDL 声明 |
 | **Layer 2 · Android CTS 契约抽取** | 对应 API 级别的 CTS 测试源码与行为变更说明 | 抽取正向功能断言、权限拒绝断言、空参数/越界异常断言与进程生命周期断言 | `contract_assertions[]` 初稿（`expected_source: AOSP_SPEC`）与边界失败矩阵 | 严禁只抄正常路径断言而删掉负空间安全断言 |
 | **Layer 3 · Pixel 9 原生参照实测** | 锁定指纹的 `<ANDROID_REF_DEVICE>`（Pixel 9）+ 纯 Android `HB-12` 探针 | 在参照机实跑探针，记录真实返回值、异常文本、超时行为与系统可观测状态，固化带 5 元键的参考观察基线 | 校验并增补 `contract_assertions[]`（`expected_source: ANDROID_REFERENCE_RAW`），标注厂商行为差异 | 严禁用想象或桥接实现结果反填参照预期 |
-| **Layer 4 · OpenHarmony 7.0 底座对账** | 锁定 `OpenHarmony 7.0.0.39` 源码树与 `hidumper` 观测 | 对照每一项需求核查宿主真实能力与门禁行号：区分“不可让渡安全红线”“宿主引擎缺席”“跨子系统已有官方原语”“仅缺门禁开关”；识别是否涉及 GPU/驱动/硬件信任根 | `oh_anchor`、`hardware_sensitive` 布尔标志、宿主全局安全护栏（如 G1–G5）与 `refusal_kind` 初判 | 严禁将“门禁拦截”误记为“引擎缺失”；严禁把实现方案写进 SRS |
+| **Layer 4 · OpenHarmony 7.0 底座对账** | 锁定 `OpenHarmony 7.0.0.39` 源码树与 `hidumper` 观测 | 对照每一项需求核查宿主真实能力与门禁行号：区分“不可让渡安全红线”“宿主引擎缺席”“跨子系统已有官方原语”“仅缺门禁开关”；识别是否涉及 GPU/驱动/硬件信任根 | `diff_id`、`oh_anchor`、`hardware_sensitive` 布尔标志、宿主全局安全护栏（如 `SG-1..SG-5`）与 `refusal_kind` 初判 | 严禁将“门禁拦截”误记为“引擎缺失”；严禁把实现方案写进 SRS |
 | **Layer 5 · 商业 APK 生态画像与意图切片** | 目标应用集静态 DEX/Manifest 扫描与动态崩溃追踪 | 统计高频核心用户任务与低频高危边缘调用，将混合诉求按意图切片为“合法允许面”与“不可让渡拒收面”，明确界定 `non_goals` | `scenarios[]`、`non_goals[]`、`slice_group`（混合切片成对关联）、`nfr` 预算与 `priority` | 严禁拿 5% 越权需求封死 95% 合法需求，也严禁借 95% 放行 5% 红线 |
 
 ---

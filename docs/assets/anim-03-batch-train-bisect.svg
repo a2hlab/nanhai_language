@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" role="img" aria-label="3D Chalkboard Diagram: Controlled Design Swarm, Immutable Batch Train, and S4 Single-Slice Auto-Bisect">
+  <defs>
+    <radialGradient id="boardBg3" cx="50%" cy="42%" r="72%">
+      <stop offset="0%" stop-color="#1a4636"/>
+      <stop offset="65%" stop-color="#133327"/>
+      <stop offset="100%" stop-color="#0c231a"/>
+    </radialGradient>
+    <linearGradient id="woodRail3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8b5a2b"/>
+      <stop offset="45%" stop-color="#6b421f"/>
+      <stop offset="100%" stop-color="#472a12"/>
+    </linearGradient>
+    <filter id="chalk3" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.3" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <pattern id="chalkGrid3" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <style>
+    .title { font: 700 22px "Chalkboard SE", "PingFang SC", sans-serif; fill: #f6f7f2; }
+    .sub { font: 600 13px "Chalkboard SE", "PingFang SC", sans-serif; fill: #cbd5d1; }
+    .lbl { font: 700 14px "Chalkboard SE", "PingFang SC", sans-serif; fill: #f6f7f2; }
+    .sm { font: 600 12px "Menlo", "PingFang SC", monospace; fill: #e2e8f0; }
+    .chalk-line { fill: none; stroke-linecap: round; stroke-linejoin: round; filter: url(#chalk3); }
+    .track-flow { stroke: #7dd3fc; stroke-width: 3; stroke-dasharray: 12 7; animation: trk 2s linear infinite; }
+    .bisect-flow { stroke: #fde047; stroke-width: 3; stroke-dasharray: 10 6; animation: trk 2.4s linear infinite; }
+    .s4-alert { animation: s4Blink 1.8s ease-in-out infinite; }
+    @keyframes trk { to { stroke-dashoffset: -38; } }
+    @keyframes s4Blink { 0%,100% { fill-opacity: 0.18; stroke-width: 2.2; } 50% { fill-opacity: 0.42; stroke-width: 3.4; } }
+    @media (prefers-reduced-motion: reduce) {
+      .track-flow, .bisect-flow, .s4-alert { animation: none !important; }
+    }
+  </style>
+
+  <rect x="0" y="0" width="1120" height="560" rx="14" fill="url(#boardBg3)"/>
+  <rect x="14" y="14" width="1092" height="516" rx="8" fill="url(#chalkGrid3)" stroke="#386652" stroke-width="2" stroke-dasharray="6 4"/>
+
+  <text x="42" y="54" class="title">Plate Anim-03 · 受控 Swarm 赛马 → 不可变批量列车 → [S4] 单片复现二分</text>
+  <text x="42" y="76" class="sub">Part II AI-Era Forward Methodology · 同 REQ / 同 HB-12 探针 / 同预算受控对照 · 单片 [S4] 必复现防误判</text>
+  <path d="M 40 88 Q 560 92 1080 86" class="chalk-line" stroke="#f6f7f2" stroke-opacity="0.4" stroke-width="1.6"/>
+
+  <!-- Left: Controlled Design Swarm (3 Parallel Isometric Worktrees) -->
+  <g transform="translate(46,118)" filter="url(#chalk3)">
+    <rect x="0" y="0" width="290" height="316" rx="10" fill="#102c21" stroke="#fde047" stroke-width="2"/>
+    <text x="145" y="28" text-anchor="middle" class="lbl" fill="#fde047">1. 受控 Swarm 赛马</text>
+    <text x="145" y="47" text-anchor="middle" class="sm">同 REQ · 同 HB-12 · 同预算</text>
+
+    <rect x="22" y="68" width="246" height="58" rx="7" fill="#183d2e" stroke="#86efac" stroke-width="2.2"/>
+    <text x="145" y="92" text-anchor="middle" class="lbl" fill="#86efac">Opt-A: P-11 官方 SA (0 补丁) ★胜出</text>
+    <text x="145" y="112" text-anchor="middle" class="sm">p95 8ms · PSS +1.1MB · 候选集最小</text>
+
+    <rect x="22" y="144" width="246" height="58" rx="7" fill="#182f28" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 3"/>
+    <text x="145" y="168" text-anchor="middle" class="sm" fill="#cbd5d1">Opt-B: P-01 独立守护 D_B (高TCB)</text>
+    <text x="145" y="188" text-anchor="middle" class="sm">归档隔离分支作反例证据</text>
+
+    <rect x="22" y="220" width="246" height="58" rx="7" fill="#2a191c" stroke="#fca5a5" stroke-width="1.6" stroke-dasharray="5 3"/>
+    <text x="145" y="244" text-anchor="middle" class="sm" fill="#fca5a5">Opt-C: Y4 改宿主底座 (禁入批量)</text>
+    <text x="145" y="264" text-anchor="middle" class="sm">G2 淘汰 · 绝不污染主干</text>
+  </g>
+
+  <!-- Arrow Swarm -> Batch Train -->
+  <path d="M 338 205 L 392 205" class="chalk-line track-flow"/>
+
+  <!-- Top Right: Immutable Batch Train (Unique Cars S1..S6) -->
+  <g transform="translate(396,118)" filter="url(#chalk3)">
+    <rect x="0" y="0" width="676" height="162" rx="10" fill="#102c21" stroke="#7dd3fc" stroke-width="2"/>
+    <text x="338" y="26" text-anchor="middle" class="lbl" fill="#7dd3fc">2. 不可变 Batch Train（公理 4 准入 · 唯一编号车厢 S1..S6）</text>
+    <text x="338" y="45" text-anchor="middle" class="sm">零 Y4 · 无共享宿主可变态/配额 · 7 门 / 8 检查点 (G4 = G4A ∧ G4B)</text>
+
+    <!-- 6 Isometric Train Cars S1..S6 -->
+    <g transform="translate(24,64)">
+      <rect x="0" y="14" width="90" height="52" rx="6" fill="#1a4836" stroke="#86efac" stroke-width="2"/>
+      <text x="45" y="38" text-anchor="middle" class="lbl" fill="#86efac">S1</text>
+      <text x="45" y="56" text-anchor="middle" class="sm">R1 PASS</text>
+
+      <rect x="106" y="14" width="90" height="52" rx="6" fill="#1a4836" stroke="#86efac" stroke-width="2"/>
+      <text x="151" y="38" text-anchor="middle" class="lbl" fill="#86efac">S2</text>
+      <text x="151" y="56" text-anchor="middle" class="sm">R1 PASS</text>
+
+      <rect x="212" y="14" width="90" height="52" rx="6" fill="#1a4836" stroke="#86efac" stroke-width="2"/>
+      <text x="257" y="38" text-anchor="middle" class="lbl" fill="#86efac">S3</text>
+      <text x="257" y="56" text-anchor="middle" class="sm">R1 PASS</text>
+
+      <rect x="318" y="14" width="90" height="52" rx="6" fill="#fca5a5" stroke="#fca5a5" class="s4-alert"/>
+      <text x="363" y="38" text-anchor="middle" class="lbl" fill="#fca5a5">S4 ⚠</text>
+      <text x="363" y="56" text-anchor="middle" class="sm" fill="#f6f7f2">G6 FAIL</text>
+
+      <rect x="424" y="14" width="90" height="52" rx="6" fill="#183b32" stroke="#fde047" stroke-width="2"/>
+      <text x="469" y="38" text-anchor="middle" class="lbl" fill="#fde047">S5</text>
+      <text x="469" y="56" text-anchor="middle" class="sm">待隔离</text>
+
+      <rect x="530" y="14" width="90" height="52" rx="6" fill="#183b32" stroke="#7dd3fc" stroke-width="2"/>
+      <text x="575" y="38" text-anchor="middle" class="lbl" fill="#7dd3fc">S6</text>
+      <text x="575" y="56" text-anchor="middle" class="sm">待重跑</text>
+    </g>
+    <line x1="20" y1="142" x2="656" y2="142" class="chalk-line track-flow"/>
+  </g>
+
+  <!-- Bottom Right: Auto-Bisect WITH Mandatory Single-Slice [S4] Reproduction (Student P0-2 Fix!) -->
+  <g transform="translate(396,298)" filter="url(#chalk3)">
+    <rect x="0" y="0" width="676" height="136" rx="10" fill="#102c21" stroke="#fde047" stroke-width="2"/>
+    <text x="338" y="25" text-anchor="middle" class="lbl" fill="#fde047">3. 交互感知 Auto-Bisect（补齐单片 [S4] 必复现 · 严禁跳过验证）</text>
+
+    <!-- Step Boxes -->
+    <rect x="18" y="42" width="142" height="46" rx="6" fill="#17382c" stroke="#7dd3fc" stroke-width="1.6"/>
+    <text x="89" y="61" text-anchor="middle" class="sm" fill="#7dd3fc">{S1..S3} 未复现</text>
+    <text x="89" y="78" text-anchor="middle" class="sm">CLEARED_FOR_FP</text>
+
+    <path d="M 162 65 L 184 65" class="chalk-line bisect-flow"/>
+
+    <rect x="186" y="42" width="140" height="46" rx="6" fill="#2c2415" stroke="#fde047" stroke-width="1.8"/>
+    <text x="256" y="61" text-anchor="middle" class="sm" fill="#fde047">{S4,S5} 复现</text>
+    <text x="256" y="78" text-anchor="middle" class="sm">不可直接判单因!</text>
+
+    <path d="M 328 65 L 350 65" class="chalk-line bisect-flow"/>
+
+    <rect x="352" y="42" width="154" height="46" rx="6" fill="#2d171a" stroke="#fca5a5" stroke-width="2.2"/>
+    <text x="429" y="61" text-anchor="middle" class="sm" fill="#fca5a5">单片 [S4] → 复现</text>
+    <text x="429" y="78" text-anchor="middle" class="sm" fill="#86efac">对照 [S5] → 未复现</text>
+
+    <path d="M 508 65 L 530 65" class="chalk-line bisect-flow"/>
+
+    <rect x="532" y="42" width="128" height="46" rx="6" fill="#1a4836" stroke="#86efac" stroke-width="2"/>
+    <text x="596" y="61" text-anchor="middle" class="sm" fill="#86efac">SINGLE_CAUSE</text>
+    <text x="596" y="78" text-anchor="middle" class="sm">隔离 S4 · 重组新列</text>
+
+    <text x="338" y="114" text-anchor="middle" class="sm" fill="#cbd5d1">※ 未复现子集仅标 SUSPECT_CLEARED_FOR_FP，必须重组新 train_id 全量重跑 G4–G7 方可晋级</text>
+  </g>
+
+  <!-- Bottom Fast-Forward & Re-seal Banner -->
+  <g transform="translate(46,450)" filter="url(#chalk3)">
+    <rect x="0" y="0" width="1026" height="56" rx="8" fill="#0d261c" stroke="#86efac" stroke-width="1.8" stroke-dasharray="6 3"/>
+    <text x="513" y="23" text-anchor="middle" class="lbl" fill="#86efac">防篡改摘要与精确晋级：realization_digest + context_digest + tested_sha == promoted_sha ∧ merge_base == main</text>
+    <text x="513" y="43" text-anchor="middle" class="sm" fill="#f6f7f2">同一根因试错 &gt;30min 强制 ACK(blocked) 升级外环 ｜ main 推进触发 41 BASE_DRIFT &amp; 40 EVIDENCE_STALE</text>
+  </g>
+
+  <rect x="0" y="534" width="1120" height="26" fill="url(#woodRail3)"/>
+  <rect x="86" y="527" width="46" height="7" rx="3" fill="#fde047" opacity="0.9"/>
+  <rect x="142" y="527" width="42" height="7" rx="3" fill="#7dd3fc" opacity="0.9"/>
+  <rect x="920" y="522" width="76" height="12" rx="2" fill="#4a3728" stroke="#2c1d13" stroke-width="1.5"/>
+</svg>

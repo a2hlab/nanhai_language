@@ -546,9 +546,77 @@ def validate_req_semantics(req: Dict[str, Any]) -> List[str]:
     return errs
 
 
+CANONICAL_PATTERNS = {
+    "P-01", "P-02", "P-03", "P-03.S1", "P-03.S2",
+    "P-04", "P-04.S1", "P-05", "P-06", "P-07", "P-07.S1",
+    "P-08", "P-09", "P-10", "P-10.S1", "P-11", "P-12", "P-13",
+}
+
+T2_SECURITY_PAGE_PATTERNS = {"P-03", "P-03.S1", "P-04.S1", "P-05", "P-12"}
+AUTH_RULE5_PATTERNS = {"P-02", "P-07.S1", "P-12", "P-13"}
+
+SERVES_MAP = {
+    "HB-01": {"P-01", "P-06", "P-07", "P-10", "P-11", "P-12"},
+    "HB-02": {"P-02", "P-04", "P-05", "P-06", "P-08", "P-10", "P-10.S1", "P-11", "P-12"},
+    "HB-03": {"P-01", "P-03", "P-03.S1", "P-03.S2", "P-04", "P-04.S1", "P-07", "P-07.S1", "P-13"},
+    "HB-04": {"P-01", "P-02", "P-04", "P-05", "P-06", "P-07", "P-07.S1", "P-11", "P-12", "P-13"},
+    "HB-05": {"P-03", "P-10", "P-11", "P-12"},
+    "HB-06": {"P-04", "P-04.S1", "P-06", "P-09", "P-10", "P-11", "P-12"},
+    "HB-07": {"P-07.S1", "P-13"},
+    "HB-08": {"P-03", "P-03.S1", "P-03.S2", "P-04", "P-04.S1", "P-07.S1"},
+    "HB-09": {"P-02", "P-05", "P-09", "P-10", "P-11"},
+    "HB-10": {"P-02", "P-12"},
+    "HB-11": {"P-01", "P-03", "P-04", "P-05", "P-06", "P-07", "P-07.S1", "P-11", "P-12", "P-13"},
+}
+
+TEMPLATE_RULES = {
+    "TEMPLATE_A": ({"X1"}, {"Y1", "Y3"}, {"Z1"}, {"T0"}),
+    "TEMPLATE_B": ({"X1", "X2"}, {"Y3"}, {"Z1", "Z2"}, {"T1"}),
+    "TEMPLATE_C": ({"X2"}, {"Y1"}, {"Z1"}, {"T1", "T2"}),
+    "TEMPLATE_D": ({"X2"}, {"Y2"}, {"Z2"}, {"T1", "T2"}),
+    "TEMPLATE_E": ({"X2"}, {"Y3", "Y4"}, {"Z2"}, {"T2"}),
+    "TEMPLATE_F": ({"X3"}, {"Y1", "Y3"}, {"Z3"}, {"T0"}),
+    "TEMPLATE_G": ({"X3"}, {"Y1", "Y3"}, {"Z1", "Z2"}, {"T0"}),
+}
+
+
+def compute_realization_digest(proof: Dict[str, Any]) -> str:
+    return canonical_sha256(proof["bridge_language"])
+
+
+def compute_context_digest(proof: Dict[str, Any], realization_digest: Optional[str] = None) -> str:
+    rd = realization_digest if realization_digest is not None else compute_realization_digest(proof)
+    return canonical_sha256({
+        "req_id": proof["req_id"],
+        "req_revision": proof["req_revision"],
+        "req_sha256": proof["req_sha256"],
+        "realization_digest": rd,
+        "scope": proof["scope"],
+    })
+
+
+def sync_proof_digests(proof: Dict[str, Any]) -> Dict[str, Any]:
+    rd = compute_realization_digest(proof)
+    proof["realization_digest"] = rd
+    proof["context_digest"] = compute_context_digest(proof, rd)
+    return proof
+
+
 def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]] = None) -> List[str]:
     errs: List[str] = []
     gates = proof["gates"]
+
+    # 0. Computable realization_digest & context_digest anti-tamper checks (closes A09)
+    expected_rd = compute_realization_digest(proof)
+    if proof["realization_digest"] != expected_rd:
+        errs.append(
+            f"REALIZATION_DIGEST_MISMATCH: proof.realization_digest ({proof['realization_digest']}) != sha256(JCS(bridge_language)) ({expected_rd})"
+        )
+    expected_cd = compute_context_digest(proof, expected_rd)
+    if proof["context_digest"] != expected_cd:
+        errs.append(
+            f"CONTEXT_DIGEST_MISMATCH: proof.context_digest ({proof['context_digest']}) != sha256(JCS(req_meta+realization_digest+scope)) ({expected_cd})"
+        )
 
     # 1. Exit code <-> verdict consistency
     for gname, gobj in gates.items():
@@ -559,12 +627,22 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
         if v != "PASS" and ec == 0:
             errs.append(f"GATE_ENVELOPE: {gname} verdict={v} must have non-zero exit_code, got 0")
 
-    # 2. G4 aggregate derivation law: G4 PASS iff G4A PASS && G4B PASS
+    # 2. Bidirectional G4 aggregate derivation law (closes A06)
     g4a_v = gates["G4A_BuildHost"]["verdict"]
     g4b_v = gates["G4B_DeployRollback"]["verdict"]
     g4_v = gates["G4_Aggregate"]["verdict"]
-    if g4_v == "PASS" and not (g4a_v == "PASS" and g4b_v == "PASS"):
-        errs.append(f"G4_AGGREGATE_VIOLATION: G4_Aggregate=PASS requires both G4A=PASS ({g4a_v}) and G4B=PASS ({g4b_v})")
+    if g4a_v == "PASS" and g4b_v == "PASS":
+        expected_g4 = "PASS"
+    elif g4a_v == "FAIL" or g4b_v == "FAIL":
+        expected_g4 = "FAIL"
+    elif g4a_v == "BLOCKED" or g4b_v == "BLOCKED":
+        expected_g4 = "BLOCKED"
+    else:
+        expected_g4 = "UNKNOWN"
+    if g4_v != expected_g4:
+        errs.append(
+            f"G4_AGGREGATE_VIOLATION: bidirectional derivation requires G4_Aggregate={expected_g4} for G4A={g4a_v}, G4B={g4b_v}, got {g4_v}"
+        )
 
     # 3. G5 completeness check
     g5 = gates["G5_DualOracle"]
@@ -593,10 +671,20 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
             if not fc["fault_observed"] or fc["verdict"] != "PASS":
                 errs.append(f"G7_VIOLATION: G7 PASS requires fault_observed=true & verdict=PASS for {fc['case_id']}")
 
-    # 6. Certification status <-> Gates & Evidence/Verification monotonicity (v2.1)
+    # 6. Strict Evidence Monotonicity & Certification Status State Machine (closes A02, A03, A04, A05, A12)
     cert = proof["certification_status"]
     ev = proof["evidence_level"]
     vstate = proof["verification_state"]
+    art_sha = proof["scope"]["artifact_sha256"]
+    bl = proof["bridge_language"]
+    coords = bl["coords_4d"]
+    cx, cy, cz, ct, tpl = coords["X"], coords["Y"], coords["Z"], coords["T"], coords["template"]
+    disp = bl["disposition"]
+    refusal = bl["refusal_kind"]
+    arch_pats = set(bl["arch_patterns"])
+    eng_idioms = set(bl["eng_idioms"])
+    roles = {s["role"] for s in proof["signatures"]}
+
     p1_pass = all(gates[k]["verdict"] == "PASS" for k in ("G1_T_Becker", "G2_M_KellDraw", "G3_F_Garf"))
     all_pass = all(
         gates[k]["verdict"] == "PASS"
@@ -613,54 +701,125 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
         )
     )
 
-    if cert == "SPEC_APPROVED" and not p1_pass:
-        errs.append("STATUS_VIOLATION: SPEC_APPROVED requires G1, G2, G3 all PASS")
-    if cert == "BUILD_VERIFIED" and not p1_pass:
-        errs.append("STATUS_VIOLATION: BUILD_VERIFIED requires Phase I PASS")
-    if cert == "HOST_VERIFIED":
-        if not (p1_pass and g4a_v == "PASS"):
-            errs.append("STATUS_VIOLATION: HOST_VERIFIED requires Phase I PASS and G4A_BuildHost PASS")
-        if ev in ("source_only", "build"):
-            errs.append(f"EVIDENCE_MONOTONICITY: HOST_VERIFIED requires evidence_level >= host, got {ev}")
-    if cert == "DEVICE_PARTIAL" and not (p1_pass and g4b_v == "PASS"):
-        errs.append("STATUS_VIOLATION: DEVICE_PARTIAL requires Phase I PASS and G4B_DeployRollback PASS")
-    if cert == "HIL_GREEN" and not all_pass:
-        errs.append("STATUS_VIOLATION: HIL_GREEN requires all 8 execution checkpoints + G4_Aggregate PASS")
-    if cert == "CERTIFIED_WITHIN_SCOPE":
-        if not all_pass:
-            errs.append("STATUS_VIOLATION: CERTIFIED_WITHIN_SCOPE requires all 8 execution checkpoints PASS")
-        if ev != "independent_oracle" or vstate != "VERIFIED":
-            errs.append(
-                f"EVIDENCE_MONOTONICITY: CERTIFIED_WITHIN_SCOPE requires evidence_level=independent_oracle and verification_state=VERIFIED, got ({ev}, {vstate})"
-            )
-        if proof["scope"]["artifact_sha256"] is None:
-            errs.append("SCOPE_INCOMPLETE: CERTIFIED_WITHIN_SCOPE requires non-null scope.artifact_sha256")
-        roles = {s["role"] for s in proof["signatures"]}
-        if "TRUSTED_CONTROLLER" not in roles or "OUTER_LOOP_SIGNER" not in roles:
-            errs.append("SIGNATURE_MISSING: CERTIFIED_WITHIN_SCOPE requires TRUSTED_CONTROLLER and OUTER_LOOP_SIGNER signatures")
+    # Exact (X, disposition, refusal_kind) state machine (closes A03)
+    if cx in ("X1", "X2"):
+        if disp not in ("SUPPORTED", "PARTIAL_RESIDUAL"):
+            errs.append(f"DISPOSITION_MISMATCH: {cx} requires disposition in (SUPPORTED, PARTIAL_RESIDUAL), got {disp}")
+        if refusal != "NONE":
+            errs.append(f"REFUSAL_MISMATCH: {cx} requires refusal_kind=NONE, got {refusal}")
+    else:  # X3
+        if disp != "REJECTED":
+            errs.append(f"DISPOSITION_MISMATCH: X3 requires disposition=REJECTED, got {disp}")
+        if refusal == "NONE":
+            errs.append("COORDS_REFUSAL: X3 requires refusal_kind != NONE")
+
+    is_falsification_branch = (
+        cx == "X3" and disp == "REJECTED" and refusal in ("SECURITY_SOVEREIGNTY", "CAPABILITY_ABSENT")
+    )
+
+    # Base evidence_level <-> verification_state & gate prerequisites
     if ev == "source_only" and vstate != "UNVERIFIED":
         errs.append(f"EVIDENCE_MONOTONICITY: source_only must have verification_state=UNVERIFIED, got {vstate}")
-    if ev == "independent_oracle" and gates["G5_DualOracle"]["verdict"] != "PASS":
-        errs.append("EVIDENCE_MONOTONICITY: evidence_level=independent_oracle requires G5_DualOracle=PASS")
-    if ev == "device" and g4b_v != "PASS":
-        errs.append("EVIDENCE_MONOTONICITY: evidence_level=device requires G4B_DeployRollback=PASS")
-    if ev == "host" and g4a_v != "PASS":
-        errs.append("EVIDENCE_MONOTONICITY: evidence_level=host requires G4A_BuildHost=PASS")
+    if ev == "build":
+        if vstate != "PARTIALLY_VERIFIED":
+            errs.append(f"EVIDENCE_MONOTONICITY: build requires verification_state=PARTIALLY_VERIFIED, got {vstate}")
+        if art_sha is None:
+            errs.append("SCOPE_INCOMPLETE: evidence_level=build requires non-null scope.artifact_sha256")
+    if ev == "host":
+        if g4a_v != "PASS":
+            errs.append("EVIDENCE_MONOTONICITY: evidence_level=host requires G4A_BuildHost=PASS")
+        if vstate != "PARTIALLY_VERIFIED":
+            errs.append(f"EVIDENCE_MONOTONICITY: host requires verification_state=PARTIALLY_VERIFIED, got {vstate}")
+        if art_sha is None:
+            errs.append("SCOPE_INCOMPLETE: evidence_level=host requires non-null scope.artifact_sha256")
+    if ev == "device":
+        if not (g4a_v == "PASS" and g4b_v == "PASS" and g4_v == "PASS"):
+            errs.append("EVIDENCE_MONOTONICITY: evidence_level=device requires G4A, G4B, and G4_Aggregate all PASS")
+        if vstate != "PARTIALLY_VERIFIED":
+            errs.append(f"EVIDENCE_MONOTONICITY: device requires verification_state=PARTIALLY_VERIFIED, got {vstate}")
+        if art_sha is None:
+            errs.append("SCOPE_INCOMPLETE: evidence_level=device requires non-null scope.artifact_sha256")
+    if ev == "independent_oracle":
+        if g5["verdict"] != "PASS":
+            errs.append("EVIDENCE_MONOTONICITY: evidence_level=independent_oracle requires G5_DualOracle=PASS")
+        if art_sha is None:
+            errs.append("SCOPE_INCOMPLETE: evidence_level=independent_oracle requires non-null scope.artifact_sha256")
 
-    # 7. Branch ancestry invariant when certified or HIL green
-    if cert in ("HIL_GREEN", "CERTIFIED_WITHIN_SCOPE"):
+    # Per certification_status exact checks
+    if cert == "SPEC_APPROVED":
+        if not p1_pass:
+            errs.append("STATUS_VIOLATION: SPEC_APPROVED requires G1, G2, G3 all PASS")
+        if is_falsification_branch:
+            errs.append("STATUS_VIOLATION: SECURITY_SOVEREIGNTY/CAPABILITY_ABSENT refusal must use DESIGN_FALSIFIED, not SPEC_APPROVED")
+    elif cert == "DESIGN_FALSIFIED":
+        if not p1_pass:
+            errs.append("STATUS_VIOLATION: DESIGN_FALSIFIED requires G1, G2, G3 all PASS")
+        if not is_falsification_branch:
+            errs.append("STATUS_VIOLATION: DESIGN_FALSIFIED requires X=X3, disposition=REJECTED, refusal_kind in (SECURITY_SOVEREIGNTY, CAPABILITY_ABSENT)")
+        if ev != "source_only" or vstate != "UNVERIFIED":
+            errs.append(f"EVIDENCE_MONOTONICITY: DESIGN_FALSIFIED requires (source_only, UNVERIFIED), got ({ev}, {vstate})")
+    elif cert == "BUILD_VERIFIED":
+        if not p1_pass:
+            errs.append("STATUS_VIOLATION: BUILD_VERIFIED requires Phase I PASS")
+        if ev != "build" or vstate != "PARTIALLY_VERIFIED" or art_sha is None:
+            errs.append(
+                f"EVIDENCE_MONOTONICITY: BUILD_VERIFIED requires evidence_level=build, PARTIALLY_VERIFIED, and non-null artifact_sha256 (got {ev}, {vstate}, art={art_sha is not None})"
+            )
+    elif cert == "HOST_VERIFIED":
+        if not (p1_pass and g4a_v == "PASS"):
+            errs.append("STATUS_VIOLATION: HOST_VERIFIED requires Phase I PASS and G4A_BuildHost PASS")
+        if ev != "host" or vstate != "PARTIALLY_VERIFIED" or art_sha is None:
+            errs.append(
+                f"EVIDENCE_MONOTONICITY: HOST_VERIFIED requires evidence_level=host, PARTIALLY_VERIFIED, and non-null artifact_sha256"
+            )
+    elif cert == "DEVICE_PARTIAL":
+        if not (p1_pass and g4a_v == "PASS" and g4b_v == "PASS" and g4_v == "PASS"):
+            errs.append("STATUS_VIOLATION: DEVICE_PARTIAL requires Phase I, G4A, G4B, and G4_Aggregate all PASS")
+        if ev != "device" or vstate != "PARTIALLY_VERIFIED" or art_sha is None:
+            errs.append(
+                "EVIDENCE_MONOTONICITY: DEVICE_PARTIAL requires evidence_level=device, PARTIALLY_VERIFIED, and non-null artifact_sha256"
+            )
+    elif cert == "HIL_GREEN":
+        if not all_pass:
+            errs.append("STATUS_VIOLATION: HIL_GREEN requires all 8 execution checkpoints + G4_Aggregate PASS")
+        if ev != "independent_oracle" or vstate != "PARTIALLY_VERIFIED" or art_sha is None:
+            errs.append(
+                "EVIDENCE_MONOTONICITY: HIL_GREEN requires evidence_level=independent_oracle, PARTIALLY_VERIFIED, and non-null artifact_sha256"
+            )
         if proof["scope"]["merge_base_sha"] != proof["scope"]["main_sha"]:
-            errs.append("BASE_DRIFT: merge_base_sha must equal main_sha")
+            errs.append("BASE_DRIFT: HIL_GREEN requires merge_base_sha == main_sha")
+    elif cert == "CERTIFIED_WITHIN_SCOPE":
+        if not all_pass:
+            errs.append("STATUS_VIOLATION: CERTIFIED_WITHIN_SCOPE requires all 8 execution checkpoints + G4_Aggregate PASS")
+        if is_falsification_branch:
+            errs.append("STATUS_VIOLATION: SECURITY_SOVEREIGNTY/CAPABILITY_ABSENT cannot claim CERTIFIED_WITHIN_SCOPE; use FALSIFIED_UNSUPPORTED")
+        if ev != "independent_oracle" or vstate != "VERIFIED" or art_sha is None:
+            errs.append(
+                f"EVIDENCE_MONOTONICITY: CERTIFIED_WITHIN_SCOPE requires (independent_oracle, VERIFIED, non-null artifact), got ({ev}, {vstate})"
+            )
+        if "TRUSTED_CONTROLLER" not in roles or "OUTER_LOOP_SIGNER" not in roles:
+            errs.append("SIGNATURE_MISSING: CERTIFIED_WITHIN_SCOPE requires TRUSTED_CONTROLLER and OUTER_LOOP_SIGNER signatures")
+        if proof["scope"]["merge_base_sha"] != proof["scope"]["main_sha"]:
+            errs.append("BASE_DRIFT: CERTIFIED_WITHIN_SCOPE requires merge_base_sha == main_sha")
+    elif cert == "FALSIFIED_UNSUPPORTED":
+        if not is_falsification_branch:
+            errs.append(
+                f"FALSIFIED_COORDS: FALSIFIED_UNSUPPORTED requires X=X3, disposition=REJECTED, refusal_kind in (SECURITY_SOVEREIGNTY, CAPABILITY_ABSENT), got ({cx}, {disp}, {refusal})"
+            )
+        if not (p1_pass and g4a_v == "PASS" and g4b_v == "PASS" and g4_v == "PASS" and g5["verdict"] == "PASS"):
+            errs.append(
+                "STATUS_VIOLATION: FALSIFIED_UNSUPPORTED requires Phase I, G4A, G4B, G4_Aggregate, and G5_DualOracle (negative probe) PASS; use DESIGN_FALSIFIED at Phase I"
+            )
+        if ev != "independent_oracle" or vstate != "VERIFIED" or art_sha is None:
+            errs.append(
+                "EVIDENCE_MONOTONICITY: FALSIFIED_UNSUPPORTED requires (independent_oracle, VERIFIED, non-null artifact_sha256)"
+            )
+        if "TRUSTED_CONTROLLER" not in roles:
+            errs.append("SIGNATURE_MISSING: FALSIFIED_UNSUPPORTED requires TRUSTED_CONTROLLER signature")
+        if proof["scope"]["merge_base_sha"] != proof["scope"]["main_sha"]:
+            errs.append("BASE_DRIFT: FALSIFIED_UNSUPPORTED requires merge_base_sha == main_sha")
 
-    # 7b. 4D Coordinate (X, Y, Z, T), 108-cell Legality & 7 Templates (A-G) Mechanical Enforcement (v2.1)
-    bl = proof["bridge_language"]
-    coords = bl["coords_4d"]
-    cx, cy, cz, ct, tpl = coords["X"], coords["Y"], coords["Z"], coords["T"], coords["template"]
-    disp = bl["disposition"]
-    refusal = bl["refusal_kind"]
-    arch_pats = set(bl["arch_patterns"])
-    eng_idioms = set(bl["eng_idioms"])
-
+    # 7. 4D Coordinate (X, Y, Z, T), 108-cell Legality & 7 Templates (A-G) Mechanical Enforcement (v3.0)
     # Rule 1 (24 illegal cells): Z3 sovereign red-zone strictly requires X3 + SECURITY_SOVEREIGNTY
     if cz == "Z3":
         if cx != "X3":
@@ -673,22 +832,16 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
         errs.append("COORDS_CONTRADICTION: X2 (stateful bridge S_B!=empty) contradicts T0 (single stateless call)")
 
     # Rule 2: Template tuple lookup conformance (A-G + NON_TEMPLATE_LEGAL)
-    template_rules = {
-        "TEMPLATE_A": ({"X1"}, {"Y1", "Y3"}, {"Z1"}, {"T0"}),
-        "TEMPLATE_B": ({"X1", "X2"}, {"Y3"}, {"Z1", "Z2"}, {"T1"}),
-        "TEMPLATE_C": ({"X2"}, {"Y1"}, {"Z1"}, {"T1", "T2"}),
-        "TEMPLATE_D": ({"X2"}, {"Y2"}, {"Z2"}, {"T1", "T2"}),
-        "TEMPLATE_E": ({"X2"}, {"Y3", "Y4"}, {"Z2"}, {"T2"}),
-        "TEMPLATE_F": ({"X3"}, {"Y1", "Y3"}, {"Z3"}, {"T0"}),
-        "TEMPLATE_G": ({"X3"}, {"Y1", "Y3"}, {"Z1", "Z2"}, {"T0"}),
-    }
     if tpl == "NON_TEMPLATE_LEGAL":
         if not coords.get("non_template_justification"):
             errs.append("NON_TEMPLATE_JUSTIFICATION: NON_TEMPLATE_LEGAL requires non_template_justification")
     else:
-        ax, ay, az, at = template_rules[tpl]
+        ax, ay, az, at = TEMPLATE_RULES[tpl]
         if not (cx in ax and cy in ay and cz in az and ct in at):
             errs.append(f"TEMPLATE_MISMATCH: ({cx},{cy},{cz},{ct}) is not valid for {tpl}")
+
+    if tpl == "TEMPLATE_G" and refusal not in ("CAPABILITY_ABSENT", "PLATFORM_DIFF_ACCEPTED"):
+        errs.append(f"TEMPLATE_G_REFUSAL: TEMPLATE_G requires refusal_kind in (CAPABILITY_ABSENT, PLATFORM_DIFF_ACCEPTED), got {refusal}")
 
     # Rule 3: Y4 public kernel / host enhancement forbids ZERO_PATCH or TRACK_B
     if cy == "Y4":
@@ -697,62 +850,60 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
         if req is not None and req["track"] == "TRACK_B":
             errs.append("POLICY_DENIED: Y4 (kernel/host enhancement) is strictly forbidden in TRACK_B batch trains")
 
-    # Rule 4: T1/T2 strictly require G7 death-reclamation / preemption fault injection cases
-    if ct in ("T1", "T2"):
-        if not g7["fault_cases"]:
-            errs.append(f"COORDS_G7_REQUIRED: {ct} requires G7 death/preemption fault_cases")
-        if req is not None:
-            req_fault_types = {c["fault_type"] for c in req["verification"]["g7_cases"]}
-            death_types = {"PROCESS_KILL", "SERVICE_RESTART"}
-            preempt_types = {"SECURITY_PAGE_SWITCH", "PERMISSION_REVOKE", "TIMEOUT_TTL"}
-            if ct == "T1" and not (req_fault_types & death_types):
-                errs.append("COORDS_G7_REQUIRED: T1 requires at least one G7 PROCESS_KILL or SERVICE_RESTART case")
-            if ct == "T2" and not ((req_fault_types & death_types) and (req_fault_types & preempt_types)):
-                errs.append("COORDS_G7_REQUIRED: T2 requires G7 death/restart AND preemption/security-switch/TTL cases")
+    # Extract proof-embedded G7 fault_types so Rules 4, 5, and Pattern-T2 work EVEN WITHOUT --req (closes A01!)
+    proof_fault_types = {fc["fault_type"] for fc in g7["fault_cases"]}
+    death_types = {"PROCESS_KILL", "SERVICE_RESTART"}
+    preempt_types = {"SECURITY_PAGE_SWITCH", "PERMISSION_REVOKE", "TIMEOUT_TTL"}
 
-    # Rule 5 (WMS-15 GAP-3 hard fix): Z2 / Y2 / privileged cross-process patterns/idioms MUST include G7 UNEXPECTED_UID
-    auth_patterns = {"P-02", "P-07.S1", "P-12", "P-13", "P-06.S1"}
-    if cz == "Z2" or cy == "Y2" or (arch_pats & auth_patterns) or ("HB-07" in eng_idioms):
-        if req is not None:
-            req_fault_types = {c["fault_type"] for c in req["verification"]["g7_cases"]}
-            if "UNEXPECTED_UID" not in req_fault_types:
-                errs.append(
-                    "RULE5_CALLING_UID_AUTH: Z2/Y2/P-02/P-07.S1/P-12/P-13/HB-07 requires at least one G7 UNEXPECTED_UID authorization case"
-                )
+    # Rule 4 (Unconditional on proof, closes A01): T1/T2 strictly require G7 death/preemption cases
+    if ct == "T1" and not (proof_fault_types & death_types):
+        errs.append("COORDS_G7_REQUIRED: T1 requires at least one G7 PROCESS_KILL or SERVICE_RESTART case in proof.gates.G7_FaultInject")
+    if ct == "T2" and not ((proof_fault_types & death_types) and (proof_fault_types & preempt_types)):
+        errs.append("COORDS_G7_REQUIRED: T2 requires G7 death/restart AND preemption/security-switch/TTL cases in proof.gates.G7_FaultInject")
 
-    # Rule 6: X3, TEMPLATE_G, and FALSIFIED_UNSUPPORTED refusal_kind consistency
-    if cx == "X3" and refusal == "NONE":
-        errs.append("COORDS_REFUSAL: X3 requires refusal_kind != NONE")
-    if tpl == "TEMPLATE_G" and refusal not in ("CAPABILITY_ABSENT", "PLATFORM_DIFF_ACCEPTED"):
-        errs.append(f"TEMPLATE_G_REFUSAL: TEMPLATE_G requires refusal_kind in (CAPABILITY_ABSENT, PLATFORM_DIFF_ACCEPTED), got {refusal}")
-    if cert == "FALSIFIED_UNSUPPORTED" and cx != "X3":
-        errs.append(f"FALSIFIED_COORDS: FALSIFIED_UNSUPPORTED requires X=X3, got X={cx}")
-    if disp == "REJECTED" and refusal == "NONE":
-        errs.append("DISPOSITION_REFUSAL: disposition=REJECTED requires refusal_kind != NONE")
+    # Rule 4b (Pattern-driven minimum T2 enforcement, closes A07)
+    if arch_pats & T2_SECURITY_PAGE_PATTERNS:
+        if ct != "T2":
+            errs.append(
+                f"PATTERN_T2_REQUIRED: patterns {sorted(arch_pats & T2_SECURITY_PAGE_PATTERNS)} strictly require T=T2, got T={ct}"
+            )
+        if "SECURITY_PAGE_SWITCH" not in proof_fault_types:
+            errs.append(
+                f"PATTERN_SECURITY_PAGE_G7_REQUIRED: patterns {sorted(arch_pats & T2_SECURITY_PAGE_PATTERNS)} strictly require G7 SECURITY_PAGE_SWITCH case"
+            )
 
-    # Rule 7: P <-> HB Serves closure check (for non-HB-12 source idioms)
-    serves_map = {
-        "HB-01": {"P-01", "P-06", "P-07", "P-10", "P-11", "P-12"},
-        "HB-02": {"P-02", "P-04", "P-05", "P-06", "P-08", "P-10", "P-10.S1", "P-11", "P-12"},
-        "HB-03": {"P-01", "P-03", "P-03.S1", "P-03.S2", "P-04", "P-04.S1", "P-07", "P-07.S1", "P-13", "P-06.S1"},
-        "HB-04": {"P-01", "P-02", "P-04", "P-05", "P-06", "P-07", "P-07.S1", "P-11", "P-12", "P-13", "P-06.S1"},
-        "HB-05": {"P-03", "P-10", "P-11", "P-12"},
-        "HB-06": {"P-04", "P-04.S1", "P-06", "P-09", "P-10", "P-11", "P-12"},
-        "HB-07": {"P-07.S1", "P-13", "P-06.S1"},
-        "HB-08": {"P-03", "P-03.S1", "P-03.S2", "P-04", "P-04.S1", "P-07.S1"},
-        "HB-09": {"P-02", "P-05", "P-09", "P-10", "P-11"},
-        "HB-10": {"P-02", "P-12"},
-        "HB-11": {"P-01", "P-03", "P-04", "P-05", "P-06", "P-07", "P-07.S1", "P-11", "P-12", "P-13", "P-06.S1"},
-    }
+    # Rule 5 (Unconditional on proof, closes A01 & W3-03 CASE-3C): Z2/Y2/auth patterns/HB-07 MUST include UNEXPECTED_UID
+    if cz == "Z2" or cy == "Y2" or (arch_pats & AUTH_RULE5_PATTERNS) or ("HB-07" in eng_idioms):
+        if "UNEXPECTED_UID" not in proof_fault_types:
+            errs.append(
+                "RULE5_CALLING_UID_AUTH: Z2/Y2/P-02/P-07.S1/P-12/P-13/HB-07 strictly requires at least one G7 UNEXPECTED_UID case"
+            )
+
+    # Rule 6: Deprecated alias P-06.S1 & unknown catalog check (closes A10, A11)
+    if "P-06.S1" in arch_pats:
+        errs.append("DEPRECATED_PATTERN_ALIAS: P-06.S1 is deprecated and forbidden in v3.0.0; migrate to P-13")
+    unknown_pats = arch_pats - CANONICAL_PATTERNS
+    if unknown_pats:
+        errs.append(f"UNKNOWN_PATTERN: non-canonical arch_patterns {sorted(unknown_pats)}")
+
+    # Rule 7: Bidirectional P <-> HB Serves coverage check (closes A08 & A11)
+    impl_idioms = eng_idioms - {"HB-12"}
     if arch_pats:
-        for hid in eng_idioms:
-            if hid == "HB-12":
-                continue
-            allowed_p = serves_map.get(hid, set())
+        if not impl_idioms:
+            errs.append("SERVES_CLOSURE: declared arch_patterns require at least one implementation idiom from HB-01..HB-11 (HB-12 alone is insufficient)")
+        for hid in impl_idioms:
+            allowed_p = SERVES_MAP.get(hid, set())
             if not (arch_pats & allowed_p):
                 errs.append(f"SERVES_CLOSURE: idiom {hid} does not serve any declared arch_patterns {sorted(arch_pats)}")
+        for pid in sorted(arch_pats):
+            if not any(pid in SERVES_MAP.get(hid, set()) for hid in impl_idioms):
+                errs.append(f"SERVES_UNCOVERED_PATTERN: arch_pattern {pid} is not served by any declared implementation idiom {sorted(impl_idioms)}")
+    else:
+        invalid_patternless = impl_idioms - {"HB-09", "HB-02"}
+        if invalid_patternless:
+            errs.append(f"SERVES_CLOSURE: patternless pure table only allows HB-09/HB-02 implementation idioms, got {sorted(invalid_patternless)}")
 
-    # 8. Optional REQ cross-validation
+    # 8. Optional REQ cross-validation (also checks G7 fault_type & bound_apis alignment)
     if req is not None:
         if proof["scope"]["hardware_sensitive"] != req["hardware_sensitive"]:
             errs.append(
@@ -767,16 +918,87 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
             errs.append(f"DIGEST_MISMATCH: proof.req_sha256 ({proof['req_sha256']}) != canonical sha256(req) ({expected_sha})")
         if set(g5["required_assertion_ids"]) != set(req["verification"]["assertion_ids"]):
             errs.append("CROSS_REF: G5 required_assertion_ids != REQ verification.assertion_ids")
-        req_g7_ids = {c["case_id"] for c in req["verification"]["g7_cases"]}
-        proof_g7_ids = {c["case_id"] for c in g7["fault_cases"]}
-        if not req_g7_ids.issubset(proof_g7_ids):
-            errs.append("CROSS_REF: G7 fault_cases missing REQ verification.g7_cases entries")
+        req_api_ids = {a["api_id"] for a in req["apis"]}
+        proof_g7_map = {c["case_id"]: c for c in g7["fault_cases"]}
+        for rc in req["verification"]["g7_cases"]:
+            cid = rc["case_id"]
+            if cid not in proof_g7_map:
+                errs.append(f"CROSS_REF: G7 fault_cases missing REQ case_id {cid}")
+            elif proof_g7_map[cid]["fault_type"] != rc["fault_type"]:
+                errs.append(
+                    f"CROSS_REF: G7 case {cid} fault_type ({proof_g7_map[cid]['fault_type']}) != REQ fault_type ({rc['fault_type']})"
+                )
+        for pc in g7["fault_cases"]:
+            for bid in pc["bound_apis"]:
+                if bid not in req_api_ids:
+                    errs.append(f"CROSS_REF: G7 case {pc['case_id']} bound_apis references unknown REQ api_id {bid}")
 
     return errs
 
 
+def validate_differences_ledger(data: Dict[str, Any], repo_root: Optional[Path] = None) -> List[str]:
+    errs: List[str] = []
+    if data.get("schema") != "bridge-differences-ledger/v3.0":
+        errs.append(f"SCHEMA_VIOLATION: expected bridge-differences-ledger/v3.0, got {data.get('schema')!r}")
+    items = data.get("items")
+    if not isinstance(items, list) or len(items) != 69:
+        errs.append(f"LEDGER_COUNT: expected exactly 69 differences, got {len(items) if isinstance(items, list) else type(items).__name__}")
+        return errs
+
+    seen_ids = set()
+    wms_count = 0
+    for idx, it in enumerate(items):
+        did = it.get("diff_id", "")
+        if did in seen_ids:
+            errs.append(f"DUPLICATE_DIFF_ID: {did!r}")
+        seen_ids.add(did)
+        if re.fullmatch(r"P-\d{2}", did):
+            errs.append(f"NAMESPACE_COLLISION: diff_id {did!r} collides with arch pattern P-01..P-13 (must use PMS-*)")
+        if it.get("wms_subset"):
+            wms_count += 1
+        pat = it.get("primary_pattern")
+        if pat not in CANONICAL_PATTERNS:
+            errs.append(f"INVALID_PATTERN: items[{idx}] ({did}) primary_pattern {pat!r} not in canonical set")
+        coords = it.get("coords_4d")
+        if not isinstance(coords, dict):
+            errs.append(f"MISSING_COORDS: items[{idx}] ({did}) missing coords_4d")
+        else:
+            cx, cy, cz, ct, tpl = coords.get("X"), coords.get("Y"), coords.get("Z"), coords.get("T"), coords.get("template")
+            if cz == "Z3" and cx != "X3":
+                errs.append(f"COORDS_SECURITY: items[{idx}] ({did}) Z3 requires X3")
+            if cx == "X2" and ct == "T0":
+                errs.append(f"COORDS_CONTRADICTION: items[{idx}] ({did}) X2 contradicts T0")
+            if tpl in TEMPLATE_RULES:
+                ax, ay, az, at = TEMPLATE_RULES[tpl]
+                if not (cx in ax and cy in ay and cz in az and ct in at):
+                    errs.append(f"TEMPLATE_MISMATCH: items[{idx}] ({did}) ({cx},{cy},{cz},{ct}) invalid for {tpl}")
+            elif tpl != "NON_TEMPLATE_LEGAL":
+                errs.append(f"INVALID_TEMPLATE: items[{idx}] ({did}) template={tpl!r}")
+        if not it.get("macro_views") or not isinstance(it["macro_views"], list):
+            errs.append(f"MISSING_MACRO_VIEWS: items[{idx}] ({did}) requires non-empty macro_views[]")
+        if not it.get("source_api_set") or not isinstance(it["source_api_set"], list):
+            errs.append(f"MISSING_API_SET: items[{idx}] ({did}) requires non-empty source_api_set[]")
+        if "req_refs" not in it or not isinstance(it["req_refs"], list):
+            errs.append(f"MISSING_REQ_REFS: items[{idx}] ({did}) requires req_refs[]")
+        elif repo_root is not None:
+            for ref in it["req_refs"]:
+                if not (repo_root / ref).exists():
+                    errs.append(f"DANGLING_REQ_REF: items[{idx}] ({did}) req_ref {ref!r} does not exist")
+        if not it.get("realization_status"):
+            errs.append(f"MISSING_REALIZATION_STATUS: items[{idx}] ({did}) missing realization_status")
+        summary = it.get("summary", "")
+        if "finding：" in summary or "recommended_pattern" in summary:
+            errs.append(f"RAW_SUMMARY: items[{idx}] ({did}) contains unedited machine-stitched finding string")
+        if re.search(r"\bL[0-4]\b", summary) or "公共 Z 序" in summary or "负 Z" in summary:
+            errs.append(f"LEGACY_SYMBOL: items[{idx}] ({did}) summary contains legacy L0..L4 or Z-order notation")
+
+    if wms_count != 15:
+        errs.append(f"WMS_SUBSET_COUNT: expected W15=15 items, got {wms_count}")
+    return errs
+
+
 # ---------------------------------------------------------------------------
-# High-level Lint Runners & Built-in Self-Test
+# High-level Lint Runners & Built-in Self-Test (v3.0.0 + A01..A12)
 # ---------------------------------------------------------------------------
 
 def _repo_root() -> Path:
@@ -797,6 +1019,10 @@ def lint_req_data(req: Dict[str, Any], schema: Dict[str, Any]) -> List[str]:
 
 def lint_proof_data(proof: Dict[str, Any], schema: Dict[str, Any], req: Optional[Dict[str, Any]] = None) -> List[str]:
     errs = validate_schema(proof, schema)
+    # Emit explicit DEPRECATED_PATTERN_ALIAS diagnostic even when schema enum rejects P-06.S1 (A10)
+    bl = proof.get("bridge_language") if isinstance(proof, dict) else None
+    if isinstance(bl, dict) and isinstance(bl.get("arch_patterns"), list) and "P-06.S1" in bl["arch_patterns"]:
+        errs.insert(0, "DEPRECATED_PATTERN_ALIAS: P-06.S1 is deprecated and forbidden in v3.0.0; migrate to P-13")
     if not errs:
         errs.extend(validate_proof_semantics(proof, req))
     return errs
@@ -809,9 +1035,15 @@ def run_selftest() -> int:
 
     req_path = root / "examples" / "s03-clipboard.req.yaml"
     proof_path = root / "examples" / "s03-clipboard.proof.json"
+    w305_req_path = root / "examples" / "w305-displayhash.req.yaml"
+    w305_proof_path = root / "examples" / "w305-displayhash.proof.json"
+    diff69_path = root / "examples" / "differences-69.json"
 
     req_obj = parse_strict_yaml(req_path.read_text(encoding="utf-8"))
     proof_obj = parse_strict_json(proof_path.read_text(encoding="utf-8"))
+    w305_req_obj = parse_strict_yaml(w305_req_path.read_text(encoding="utf-8"))
+    w305_proof_obj = parse_strict_json(w305_proof_path.read_text(encoding="utf-8"))
+    diff69_obj = parse_strict_json(diff69_path.read_text(encoding="utf-8"))
 
     passed = 0
     failed = 0
@@ -827,13 +1059,14 @@ def run_selftest() -> int:
             failed += 1
             print(f"[FAIL] {name}: expect_ok={expect_ok}, got_ok={ok}, errs={errs}")
 
-    # Positive tests
+    # ---------------- Positive tests ----------------
     check("POS-01 valid examples/s03-clipboard.req.yaml", True, lint_req_data(req_obj, req_schema))
     check("POS-02 valid examples/s03-clipboard.proof.json + REQ cross-check", True, lint_proof_data(proof_obj, proof_schema, req_obj))
 
-    # Positive test: full CERTIFIED_WITHIN_SCOPE card
+    # POS-03: full CERTIFIED_WITHIN_SCOPE card
     cert_proof = copy.deepcopy(proof_obj)
     cert_proof["scope"]["artifact_sha256"] = "3333333333333333333333333333333333333333333333333333333333333333"
+    sync_proof_digests(cert_proof)
     for g in ("G4A_BuildHost", "G4B_DeployRollback", "G4_Aggregate", "G5_DualOracle", "G6_ZeroRegress3x3", "G7_FaultInject"):
         cert_proof["gates"][g]["verdict"] = "PASS"
         cert_proof["gates"][g]["exit_code"] = 0
@@ -854,7 +1087,7 @@ def run_selftest() -> int:
     cert_proof["signatures"].extend([
         {
             "role": "TRUSTED_CONTROLLER",
-            "signer_id": "controller-key-v2",
+            "signer_id": "controller-key-v3",
             "signed_at": "2026-12-03T13:00:00Z",
             "signature_ref": "sig:ed25519:aaaaaaaaaaaaaaaa",
         },
@@ -874,6 +1107,7 @@ def run_selftest() -> int:
     p_tpl_g["bridge_language"]["refusal_kind"] = "PLATFORM_DIFF_ACCEPTED"
     p_tpl_g["bridge_language"]["arch_patterns"] = ["P-06", "P-10.S1"]
     p_tpl_g["bridge_language"]["eng_idioms"] = ["HB-02", "HB-12"]
+    sync_proof_digests(p_tpl_g)
     check("POS-04 TEMPLATE_G non-security platform diff acceptance (W3-02)", True, lint_proof_data(p_tpl_g, proof_schema, req_obj))
 
     # POS-05: TEMPLATE_C with T2 security-page detach (WMS W4-03: X2,Y1,Z1,T2)
@@ -881,9 +1115,11 @@ def run_selftest() -> int:
     req_t2["verification"]["g7_cases"][0]["fault_type"] = "SECURITY_PAGE_SWITCH"
     p_tpl_c_t2 = copy.deepcopy(proof_obj)
     p_tpl_c_t2["req_sha256"] = canonical_sha256(req_t2)
+    p_tpl_c_t2["gates"]["G7_FaultInject"]["fault_cases"][0]["fault_type"] = "SECURITY_PAGE_SWITCH"
     p_tpl_c_t2["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y1", "Z": "Z1", "T": "T2", "template": "TEMPLATE_C"}
     p_tpl_c_t2["bridge_language"]["arch_patterns"] = ["P-03", "P-03.S1"]
     p_tpl_c_t2["bridge_language"]["eng_idioms"] = ["HB-03", "HB-08", "HB-12"]
+    sync_proof_digests(p_tpl_c_t2)
     check("POS-05 TEMPLATE_C with T2 security-page detach (W4-03)", True, lint_proof_data(p_tpl_c_t2, proof_schema, req_t2))
 
     # POS-06: TEMPLATE_A with Y1 pure local lookup table (X1,Y1,Z1,T0)
@@ -891,9 +1127,10 @@ def run_selftest() -> int:
     p_tpl_a_y1["bridge_language"]["coords_4d"] = {"X": "X1", "Y": "Y1", "Z": "Z1", "T": "T0", "template": "TEMPLATE_A"}
     p_tpl_a_y1["bridge_language"]["arch_patterns"] = []
     p_tpl_a_y1["bridge_language"]["eng_idioms"] = ["HB-09", "HB-12"]
+    sync_proof_digests(p_tpl_a_y1)
     check("POS-06 TEMPLATE_A with Y1 pure local table (X1,Y1,Z1,T0)", True, lint_proof_data(p_tpl_a_y1, proof_schema, req_obj))
 
-    # POS-07: NON_TEMPLATE_LEGAL valid non-template coordinate (X1,Y3,Z2,T0)
+    # POS-07: NON_TEMPLATE_LEGAL valid coordinates: (X1,Y3,Z2,T0), (X2,Y2,Z1,T1), and TEMPLATE_G (X3,Y3,Z1,T0)
     p_non_tpl = copy.deepcopy(proof_obj)
     p_non_tpl["bridge_language"]["coords_4d"] = {
         "X": "X1", "Y": "Y3", "Z": "Z2", "T": "T0",
@@ -902,29 +1139,52 @@ def run_selftest() -> int:
     }
     p_non_tpl["bridge_language"]["arch_patterns"] = ["P-02", "P-11"]
     p_non_tpl["bridge_language"]["eng_idioms"] = ["HB-02", "HB-06", "HB-12"]
-    check("POS-07 NON_TEMPLATE_LEGAL valid coordinate (X1,Y3,Z2,T0)", True, lint_proof_data(p_non_tpl, proof_schema, req_obj))
+    sync_proof_digests(p_non_tpl)
+    check("POS-07a NON_TEMPLATE_LEGAL valid coordinate (X1,Y3,Z2,T0)", True, lint_proof_data(p_non_tpl, proof_schema, req_obj))
 
-    # POS-08: WMS-15 full 15/15 coordinate + template coverage check under v2.1.0
+    p_non_tpl2 = copy.deepcopy(proof_obj)
+    p_non_tpl2["bridge_language"]["coords_4d"] = {
+        "X": "X2", "Y": "Y2", "Z": "Z1", "T": "T1",
+        "template": "NON_TEMPLATE_LEGAL",
+        "non_template_justification": "Same-UID cross-process private helper link without host ACL escalation, retaining UNEXPECTED_UID check."
+    }
+    p_non_tpl2["bridge_language"]["arch_patterns"] = ["P-07.S1"]
+    p_non_tpl2["bridge_language"]["eng_idioms"] = ["HB-03", "HB-07", "HB-12"]
+    sync_proof_digests(p_non_tpl2)
+    check("POS-07b NON_TEMPLATE_LEGAL valid coordinate (X2,Y2,Z1,T1)", True, lint_proof_data(p_non_tpl2, proof_schema, req_obj))
+
+    p_tpl_g_y3 = copy.deepcopy(proof_obj)
+    p_tpl_g_y3["bridge_language"]["coords_4d"] = {"X": "X3", "Y": "Y3", "Z": "Z1", "T": "T0", "template": "TEMPLATE_G"}
+    p_tpl_g_y3["bridge_language"]["disposition"] = "REJECTED"
+    p_tpl_g_y3["bridge_language"]["refusal_kind"] = "CAPABILITY_ABSENT"
+    p_tpl_g_y3["bridge_language"]["arch_patterns"] = ["P-10"]
+    p_tpl_g_y3["bridge_language"]["eng_idioms"] = ["HB-02", "HB-12"]
+    p_tpl_g_y3["certification_status"] = "DESIGN_FALSIFIED"
+    sync_proof_digests(p_tpl_g_y3)
+    check("POS-07c TEMPLATE_G valid coordinate (X3,Y3,Z1,T0) DESIGN_FALSIFIED", True, lint_proof_data(p_tpl_g_y3, proof_schema, req_obj))
+
+    # POS-08: WMS-15 full 15/15 items (20 slices incl. W3-06-deny) under v3.0.0
     wms15_specs = [
-        ("W4-01a", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", ["P-12", "P-02"], ["HB-01", "HB-12"]),
-        ("W4-01b-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-11", "P-06"], ["HB-02", "HB-12"]),
-        ("W4-01b-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
-        ("W4-02-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-12", "P-04"], ["HB-02", "HB-12"]),
-        ("W4-02-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
-        ("W4-03", "X2", "Y1", "Z1", "T2", "TEMPLATE_C", "SUPPORTED", "NONE", ["P-03", "P-03.S1"], ["HB-03", "HB-08", "HB-12"]),
-        ("W4-04", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-12", "P-04.S1"], ["HB-04", "HB-08", "HB-12"]),
-        ("W3-01", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-06", "P-11"], ["HB-02", "HB-06", "HB-12"]),
-        ("W3-02", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "PLATFORM_DIFF_ACCEPTED", ["P-06", "P-10.S1"], ["HB-02", "HB-12"]),
-        ("W3-03", "X2", "Y2", "Z2", "T2", "TEMPLATE_D", "PARTIAL_RESIDUAL", "NONE", ["P-07.S1", "P-13"], ["HB-03", "HB-07", "HB-11", "HB-12"]),
-        ("W3-04-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
-        ("W3-05", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
-        ("W3-06-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", ["P-11", "P-05"], ["HB-02", "HB-06", "HB-12"]),
-        ("W3-07", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-12", "P-04"], ["HB-02", "HB-04", "HB-12"]),
-        ("W3-08-deny", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "CAPABILITY_ABSENT", ["P-10.S1"], ["HB-02", "HB-12"]),
-        ("W3-09-allow", "X2", "Y1", "Z1", "T2", "TEMPLATE_C", "PARTIAL_RESIDUAL", "NONE", ["P-03"], ["HB-08", "HB-11", "HB-12"]),
-        ("W3-09-deny", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "PLATFORM_DIFF_ACCEPTED", ["P-10.S1"], ["HB-02", "HB-12"]),
-        ("W3-10-allow", "X1", "Y1", "Z1", "T0", "TEMPLATE_A", "SUPPORTED", "NONE", [], ["HB-09", "HB-12"]),
-        ("W3-10-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W4-01a", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", "SPEC_APPROVED", ["P-12", "P-02"], ["HB-01", "HB-02", "HB-12"]),
+        ("W4-01b-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-11", "P-06"], ["HB-02", "HB-12"]),
+        ("W4-01b-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W4-02-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-12", "P-04"], ["HB-02", "HB-12"]),
+        ("W4-02-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W4-03", "X2", "Y1", "Z1", "T2", "TEMPLATE_C", "SUPPORTED", "NONE", "SPEC_APPROVED", ["P-03", "P-03.S1"], ["HB-03", "HB-08", "HB-12"]),
+        ("W4-04", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-12", "P-04.S1"], ["HB-04", "HB-08", "HB-12"]),
+        ("W3-01", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-06", "P-11"], ["HB-02", "HB-06", "HB-12"]),
+        ("W3-02", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "PLATFORM_DIFF_ACCEPTED", "SPEC_APPROVED", ["P-06", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-03", "X2", "Y2", "Z2", "T2", "TEMPLATE_D", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-07.S1", "P-13"], ["HB-03", "HB-07", "HB-11", "HB-12"]),
+        ("W3-04-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-05", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-06-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", "SPEC_APPROVED", ["P-11", "P-05"], ["HB-02", "HB-06", "HB-12"]),
+        ("W3-06-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-07", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-12", "P-04"], ["HB-02", "HB-04", "HB-12"]),
+        ("W3-08-deny", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "CAPABILITY_ABSENT", "DESIGN_FALSIFIED", ["P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-09-allow", "X2", "Y1", "Z1", "T2", "TEMPLATE_C", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-03"], ["HB-08", "HB-11", "HB-12"]),
+        ("W3-09-deny", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "PLATFORM_DIFF_ACCEPTED", "SPEC_APPROVED", ["P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-10-allow", "X1", "Y1", "Z1", "T0", "TEMPLATE_A", "SUPPORTED", "NONE", "SPEC_APPROVED", [], ["HB-09", "HB-12"]),
+        ("W3-10-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
     ]
     req_full_g7 = copy.deepcopy(req_obj)
     req_full_g7["verification"]["g7_cases"].append({
@@ -935,76 +1195,98 @@ def run_selftest() -> int:
     })
     req_full_g7_sha = canonical_sha256(req_full_g7)
     wms_errs = []
-    for wid, wx, wy, wz, wt, wtpl, wdisp, wref, wpats, whbs in wms15_specs:
+    for wid, wx, wy, wz, wt, wtpl, wdisp, wref, wcert, wpats, whbs in wms15_specs:
         wp = copy.deepcopy(proof_obj)
         wp["req_sha256"] = req_full_g7_sha
         wp["gates"]["G7_FaultInject"]["fault_cases"].append({
-            "case_id": "FLT-SECPAGE-TEST", "fault_observed": False, "verdict": "UNKNOWN"
+            "case_id": "FLT-SECPAGE-TEST",
+            "fault_type": "SECURITY_PAGE_SWITCH",
+            "bound_apis": ["API-CLIP-GET"],
+            "fault_observed": False,
+            "verdict": "UNKNOWN",
         })
         wp["bridge_language"]["coords_4d"] = {"X": wx, "Y": wy, "Z": wz, "T": wt, "template": wtpl}
         wp["bridge_language"]["disposition"] = wdisp
         wp["bridge_language"]["refusal_kind"] = wref
         wp["bridge_language"]["arch_patterns"] = wpats
         wp["bridge_language"]["eng_idioms"] = whbs
+        wp["certification_status"] = wcert
+        sync_proof_digests(wp)
         e = lint_proof_data(wp, proof_schema, req_full_g7)
         if e:
             wms_errs.append(f"{wid}: {e[0]}")
-    check("POS-08 WMS-15 all 15/15 items (19 slices) FULL_FIT under v2.1.0", True, wms_errs)
+    check("POS-08 WMS-15 all 15/15 items (20 slices incl. W3-06-deny) FULL_FIT under v3.0.0", True, wms_errs)
 
-    # Negative tests (deliberate tampering / policy violations)
-    # NEG-01: Unknown extra field in REQ (additionalProperties: false)
+    # POS-09 / POS-10: Real negative refusal example W3-05 (DESIGN_FALSIFIED + runtime FALSIFIED_UNSUPPORTED)
+    check("POS-09 valid examples/w305-displayhash.req.yaml", True, lint_req_data(w305_req_obj, req_schema))
+    check("POS-10a valid examples/w305-displayhash.proof.json (DESIGN_FALSIFIED)", True, lint_proof_data(w305_proof_obj, proof_schema, w305_req_obj))
+
+    w305_verified = copy.deepcopy(w305_proof_obj)
+    w305_verified["scope"]["artifact_sha256"] = "5555555555555555555555555555555555555555555555555555555555555555"
+    sync_proof_digests(w305_verified)
+    for g in ("G4A_BuildHost", "G4B_DeployRollback", "G4_Aggregate", "G5_DualOracle"):
+        w305_verified["gates"][g]["verdict"] = "PASS"
+        w305_verified["gates"][g]["exit_code"] = 0
+        w305_verified["gates"][g]["reason_code"] = "PASS"
+    w305_verified["gates"]["G5_DualOracle"]["oh_targets_tested"] = ["DAYU600-OH7.0.0.39-arm64"]
+    w305_verified["gates"]["G5_DualOracle"]["executed_assertion_ids"] = list(w305_verified["gates"]["G5_DualOracle"]["required_assertion_ids"])
+    w305_verified["evidence_level"] = "independent_oracle"
+    w305_verified["verification_state"] = "VERIFIED"
+    w305_verified["certification_status"] = "FALSIFIED_UNSUPPORTED"
+    w305_verified["signatures"].append({
+        "role": "TRUSTED_CONTROLLER",
+        "signer_id": "controller-key-v3",
+        "signed_at": "2026-12-03T13:15:00Z",
+        "signature_ref": "sig:ed25519:cccccccccccccccc",
+    })
+    check("POS-10b verified W3-05 FALSIFIED_UNSUPPORTED with G5 negative probe", True, lint_proof_data(w305_verified, proof_schema, w305_req_obj))
+
+    # POS-11: 69-difference ledger validation
+    check("POS-11 valid examples/differences-69.json ledger", True, validate_differences_ledger(diff69_obj, root))
+
+    # ---------------- Core Negative Tests (NEG-01..NEG-22) ----------------
     m1 = copy.deepcopy(req_obj)
     m1["rogue_field"] = "forbidden"
     check("NEG-01 REQ unknown additionalProperty", False, lint_req_data(m1, req_schema))
 
-    # NEG-02: Owner self-approval
     m2 = copy.deepcopy(req_obj)
     m2["approvers"] = [m2["owner"], "security-reviewer-b"]
     check("NEG-02 REQ owner in approvers", False, lint_req_data(m2, req_schema))
 
-    # NEG-03: bridge_log_only_allowed = true
     m3 = copy.deepcopy(req_obj)
     m3["nfr"]["observability"]["bridge_log_only_allowed"] = True
     check("NEG-03 REQ bridge_log_only_allowed=true", False, lint_req_data(m3, req_schema))
 
-    # NEG-04: Anchor line_start > line_end
     m4 = copy.deepcopy(req_obj)
     m4["apis"][0]["aosp_anchor"]["line_start"] = 100
     m4["apis"][0]["aosp_anchor"]["line_end"] = 50
     check("NEG-04 REQ anchor line_start > line_end", False, lint_req_data(m4, req_schema))
 
-    # NEG-05: Dangling assertion_id in G7 case
     m5 = copy.deepcopy(req_obj)
     m5["verification"]["g7_cases"][0]["assertion_ids"] = ["AST-DOES-NOT-EXIST"]
     check("NEG-05 REQ dangling G7 assertion_id", False, lint_req_data(m5, req_schema))
 
-    # NEG-06: Smuggling PASS_WITH_OBLIGATION in G3
     m6 = copy.deepcopy(proof_obj)
     m6["gates"]["G3_F_Garf"]["verdict"] = "PASS_WITH_OBLIGATION"
     check("NEG-06 Proof PASS_WITH_OBLIGATION rejected", False, lint_proof_data(m6, proof_schema, req_obj))
 
-    # NEG-07: Claiming G4_Aggregate=PASS when G4B is UNKNOWN
     m7 = copy.deepcopy(proof_obj)
     m7["gates"]["G4A_BuildHost"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
     m7["gates"]["G4_Aggregate"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
     check("NEG-07 Proof G4=PASS without G4B=PASS", False, lint_proof_data(m7, proof_schema, req_obj))
 
-    # NEG-08: Claiming CERTIFIED_WITHIN_SCOPE when G6 missing A' revisit
     m8 = copy.deepcopy(cert_proof)
     m8["gates"]["G6_ZeroRegress3x3"]["baseline_revisit_A_prime"] = "UNKNOWN"
     check("NEG-08 Proof G6 PASS without A' revisit", False, lint_proof_data(m8, proof_schema, req_obj))
 
-    # NEG-09: Claiming G7 PASS when fault_observed=false
     m9 = copy.deepcopy(cert_proof)
     m9["gates"]["G7_FaultInject"]["fault_cases"][0]["fault_observed"] = False
     check("NEG-09 Proof G7 PASS with fault_observed=false", False, lint_proof_data(m9, proof_schema, req_obj))
 
-    # NEG-10: Inflated evidence_level=independent_oracle while G5 is UNKNOWN
     m10 = copy.deepcopy(proof_obj)
     m10["evidence_level"] = "independent_oracle"
     check("NEG-10 Proof inflated evidence_level", False, lint_proof_data(m10, proof_schema, req_obj))
 
-    # NEG-11: Strict YAML rejects anchors/aliases and duplicate keys
     yaml_err_anchor = []
     try:
         parse_strict_yaml("a: &anc 1\nb: *anc\n")
@@ -1019,92 +1301,169 @@ def run_selftest() -> int:
         yaml_err_dup.append(str(exc))
     check("NEG-12 Strict YAML rejects duplicate keys", False, yaml_err_dup)
 
-    # NEG-13: Y4 kernel/host enhancement forbidden in TRACK_B
     m13 = copy.deepcopy(proof_obj)
     m13["bridge_language"]["host_patch_tier"] = "NARROW_GATE_EDIT"
     m13["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y4", "Z": "Z2", "T": "T2", "template": "TEMPLATE_E"}
+    sync_proof_digests(m13)
     check("NEG-13 Coords Y4 forbidden in TRACK_B", False, lint_proof_data(m13, proof_schema, req_obj))
 
-    # NEG-14: Z3 sovereign red-zone with X2 (must be X3)
     m14 = copy.deepcopy(proof_obj)
     m14["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y1", "Z": "Z3", "T": "T0", "template": "TEMPLATE_F"}
+    sync_proof_digests(m14)
     check("NEG-14 Coords Z3 requires X3 refusal", False, lint_proof_data(m14, proof_schema, req_obj))
 
-    # NEG-15: T1 without G7 PROCESS_KILL / SERVICE_RESTART case in REQ
-    req_no_kill = copy.deepcopy(req_obj)
-    for gc in req_no_kill["verification"]["g7_cases"]:
-        gc["fault_type"] = "UNEXPECTED_UID"
     m15 = copy.deepcopy(proof_obj)
-    m15["req_sha256"] = canonical_sha256(req_no_kill)
-    check("NEG-15 Coords T1 without G7 death-reclamation case", False, lint_proof_data(m15, proof_schema, req_no_kill))
+    for fc in m15["gates"]["G7_FaultInject"]["fault_cases"]:
+        fc["fault_type"] = "UNEXPECTED_UID"
+    check("NEG-15 Coords T1 without G7 death-reclamation case", False, lint_proof_data(m15, proof_schema))
 
-    # NEG-16: Template mismatch against (X,Y,Z,T) tuple
     m16 = copy.deepcopy(proof_obj)
     m16["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y3", "Z": "Z2", "T": "T1", "template": "TEMPLATE_A"}
+    sync_proof_digests(m16)
     check("NEG-16 Coords template tuple mismatch", False, lint_proof_data(m16, proof_schema, req_obj))
 
-    # NEG-17: Rule 5 catches WMS W3-03 CASE-3C missing UNEXPECTED_UID (callingUid red-team bug!)
-    req_no_uid = copy.deepcopy(req_obj)
-    req_no_uid["verification"]["g7_cases"] = [
-        {
-            "case_id": "FLT-CLIP-BG-UID",
-            "fault_type": "TIMEOUT_TTL",
-            "observation_proof": "Sync group expires after 3000ms timeout.",
-            "assertion_ids": ["AST-CLIP-BG-DENY"],
-        },
-        {
-            "case_id": "FLT-CLIP-KILL-SUB",
-            "fault_type": "PROCESS_KILL",
-            "observation_proof": "SIGKILL host reclaims six resource classes.",
-            "assertion_ids": ["AST-CLIP-LISTENER-RECLAIM"],
-        },
-    ]
     m17 = copy.deepcopy(proof_obj)
-    m17["req_sha256"] = canonical_sha256(req_no_uid)
+    m17["gates"]["G7_FaultInject"]["fault_cases"][0]["fault_type"] = "TIMEOUT_TTL"
     m17["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y2", "Z": "Z2", "T": "T2", "template": "TEMPLATE_D"}
     m17["bridge_language"]["arch_patterns"] = ["P-07.S1", "P-13"]
     m17["bridge_language"]["eng_idioms"] = ["HB-03", "HB-07", "HB-12"]
-    check("NEG-17 Rule 5 rejects Z2/Y2/HB-07 missing UNEXPECTED_UID (W3-03 CASE-3C)", False, lint_proof_data(m17, proof_schema, req_no_uid))
+    sync_proof_digests(m17)
+    check("NEG-17 Rule 5 rejects Z2/Y2/HB-07 missing UNEXPECTED_UID (W3-03 CASE-3C)", False, lint_proof_data(m17, proof_schema))
 
-    # NEG-18: X2 + T0 state-time contradiction rejected even under NON_TEMPLATE_LEGAL
     m18 = copy.deepcopy(proof_obj)
     m18["bridge_language"]["coords_4d"] = {
         "X": "X2", "Y": "Y1", "Z": "Z1", "T": "T0",
         "template": "NON_TEMPLATE_LEGAL",
         "non_template_justification": "Attempting illegal stateful single-shot combination."
     }
+    sync_proof_digests(m18)
     check("NEG-18 X2+T0 state-time contradiction rejected", False, lint_proof_data(m18, proof_schema, req_obj))
 
-    # NEG-19: TEMPLATE_G misused with SECURITY_SOVEREIGNTY
     m19 = copy.deepcopy(p_tpl_g)
     m19["bridge_language"]["refusal_kind"] = "SECURITY_SOVEREIGNTY"
+    m19["certification_status"] = "DESIGN_FALSIFIED"
+    sync_proof_digests(m19)
     check("NEG-19 TEMPLATE_G rejects SECURITY_SOVEREIGNTY", False, lint_proof_data(m19, proof_schema, req_obj))
 
-    # NEG-20: FALSIFIED_UNSUPPORTED with X2 rejected
     m20 = copy.deepcopy(proof_obj)
     m20["certification_status"] = "FALSIFIED_UNSUPPORTED"
     check("NEG-20 FALSIFIED_UNSUPPORTED requires X=X3", False, lint_proof_data(m20, proof_schema, req_obj))
 
-    # NEG-21: evidence_level=build falsely claiming HOST_VERIFIED
     m21 = copy.deepcopy(proof_obj)
+    m21["scope"]["artifact_sha256"] = "3333333333333333333333333333333333333333333333333333333333333333"
+    sync_proof_digests(m21)
     m21["gates"]["G4A_BuildHost"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
     m21["evidence_level"] = "build"
     m21["verification_state"] = "PARTIALLY_VERIFIED"
     m21["certification_status"] = "HOST_VERIFIED"
     check("NEG-21 evidence_level=build cannot claim HOST_VERIFIED", False, lint_proof_data(m21, proof_schema, req_obj))
 
-    # NEG-22: P <-> HB Serves closure violation (P-03 paired with HB-10)
     m22 = copy.deepcopy(p_tpl_c_t2)
     m22["bridge_language"]["eng_idioms"] = ["HB-10", "HB-12"]
+    sync_proof_digests(m22)
     check("NEG-22 Serves closure rejects HB-10 paired with P-03", False, lint_proof_data(m22, proof_schema, req_t2))
+
+    # ---------------- IEEE Round 2 Adversarial Counterexamples (A01..A12) ----------------
+    # A01: Rule 5 / T2 bypass with --req omitted
+    a01 = copy.deepcopy(proof_obj)
+    a01["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y2", "Z": "Z2", "T": "T2", "template": "TEMPLATE_D"}
+    a01["bridge_language"]["arch_patterns"] = ["P-07.S1", "P-13"]
+    a01["bridge_language"]["eng_idioms"] = ["HB-03", "HB-07", "HB-12"]
+    a01["gates"]["G7_FaultInject"]["fault_cases"] = [
+        {"case_id": "FLT-ONLY-KILL", "fault_type": "PROCESS_KILL", "bound_apis": ["API-CLIP-GET"], "fault_observed": False, "verdict": "UNKNOWN"}
+    ]
+    sync_proof_digests(a01)
+    check("ADV-A01 Rule 5 & T2 enforced even without --req", False, lint_proof_data(a01, proof_schema, req=None))
+
+    # A02: FALSIFIED_UNSUPPORTED with all runtime gates UNKNOWN & E1/UNVERIFIED
+    a02 = copy.deepcopy(w305_proof_obj)
+    a02["certification_status"] = "FALSIFIED_UNSUPPORTED"
+    check("ADV-A02 FALSIFIED_UNSUPPORTED rejected at E1/UNVERIFIED without G5 PASS", False, lint_proof_data(a02, proof_schema, w305_req_obj))
+
+    # A03: FALSIFIED_UNSUPPORTED + SUPPORTED + PLATFORM_DIFF_ACCEPTED
+    a03 = copy.deepcopy(proof_obj)
+    a03["bridge_language"]["coords_4d"] = {"X": "X3", "Y": "Y1", "Z": "Z1", "T": "T0", "template": "TEMPLATE_G"}
+    a03["bridge_language"]["disposition"] = "SUPPORTED"
+    a03["bridge_language"]["refusal_kind"] = "PLATFORM_DIFF_ACCEPTED"
+    a03["bridge_language"]["arch_patterns"] = ["P-10.S1"]
+    a03["bridge_language"]["eng_idioms"] = ["HB-02", "HB-12"]
+    a03["certification_status"] = "FALSIFIED_UNSUPPORTED"
+    sync_proof_digests(a03)
+    check("ADV-A03 FALSIFIED_UNSUPPORTED + SUPPORTED + PLATFORM_DIFF_ACCEPTED rejected", False, lint_proof_data(a03, proof_schema, req_obj))
+
+    # A04: BUILD_VERIFIED with E1/UNVERIFIED & null artifact
+    a04 = copy.deepcopy(proof_obj)
+    a04["certification_status"] = "BUILD_VERIFIED"
+    check("ADV-A04 BUILD_VERIFIED rejected with source_only/UNVERIFIED and null artifact", False, lint_proof_data(a04, proof_schema, req_obj))
+
+    # A05: DEVICE_PARTIAL without G4A / HOST_VERIFIED
+    a05 = copy.deepcopy(proof_obj)
+    a05["scope"]["artifact_sha256"] = "3333333333333333333333333333333333333333333333333333333333333333"
+    sync_proof_digests(a05)
+    a05["gates"]["G4B_DeployRollback"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
+    a05["evidence_level"] = "device"
+    a05["verification_state"] = "PARTIALLY_VERIFIED"
+    a05["certification_status"] = "DEVICE_PARTIAL"
+    check("ADV-A05 DEVICE_PARTIAL rejected without G4A=PASS", False, lint_proof_data(a05, proof_schema, req_obj))
+
+    # A06: G4A=PASS, G4B=PASS while G4_Aggregate=UNKNOWN
+    a06 = copy.deepcopy(proof_obj)
+    a06["gates"]["G4A_BuildHost"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
+    a06["gates"]["G4B_DeployRollback"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
+    check("ADV-A06 Bidirectional G4 rejects G4A=PASS,G4B=PASS with G4_Aggregate=UNKNOWN", False, lint_proof_data(a06, proof_schema, req_obj))
+
+    # A07: P-03/P-03.S1 coded as T1 to evade security-page G7 test
+    a07 = copy.deepcopy(proof_obj)
+    a07["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y1", "Z": "Z1", "T": "T1", "template": "TEMPLATE_C"}
+    a07["bridge_language"]["arch_patterns"] = ["P-03", "P-03.S1"]
+    a07["bridge_language"]["eng_idioms"] = ["HB-03", "HB-08", "HB-12"]
+    sync_proof_digests(a07)
+    check("ADV-A07 Pattern-driven T2 rejects P-03/P-03.S1 downgraded to T1", False, lint_proof_data(a07, proof_schema, req_obj))
+
+    # A08: P-03 + P-04 with only HB-06 serving P-04 (P-03 uncovered)
+    a08 = copy.deepcopy(p_tpl_c_t2)
+    a08["bridge_language"]["arch_patterns"] = ["P-03", "P-04"]
+    a08["bridge_language"]["eng_idioms"] = ["HB-06", "HB-12"]
+    sync_proof_digests(a08)
+    check("ADV-A08 Bidirectional P<->HB coverage rejects uncovered P-03", False, lint_proof_data(a08, proof_schema, req_t2))
+
+    # A09: Deleting V-OH-KIT while keeping context_digest / realization_digest unchanged
+    a09 = copy.deepcopy(proof_obj)
+    a09["bridge_language"]["deployment_vehicles"] = ["V-APP-BRIDGE"]
+    check("ADV-A09 Tampering deployment_vehicles caught by realization_digest/context_digest", False, lint_proof_data(a09, proof_schema, req_obj))
+
+    # A10: Deprecated alias P-06.S1 rejected with DEPRECATED_PATTERN_ALIAS
+    a10 = copy.deepcopy(proof_obj)
+    a10["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y2", "Z": "Z2", "T": "T2", "template": "TEMPLATE_D"}
+    a10["bridge_language"]["arch_patterns"] = ["P-06.S1"]
+    a10["bridge_language"]["eng_idioms"] = ["HB-07", "HB-12"]
+    sync_proof_digests(a10)
+    a10_errs = lint_proof_data(a10, proof_schema)
+    check("ADV-A10 Deprecated alias P-06.S1 explicitly rejected", False, a10_errs if any("DEPRECATED_PATTERN_ALIAS" in e for e in a10_errs) else [])
+
+    # A11: Non-existent catalog member P-01.S1 with only HB-12
+    a11 = copy.deepcopy(proof_obj)
+    a11["bridge_language"]["arch_patterns"] = ["P-01.S1"]
+    a11["bridge_language"]["eng_idioms"] = ["HB-12"]
+    sync_proof_digests(a11)
+    check("ADV-A11 Non-existent P-01.S1 with only HB-12 rejected", False, lint_proof_data(a11, proof_schema))
+
+    # A12: HIL_GREEN with E1/UNVERIFIED & artifact=null
+    a12 = copy.deepcopy(cert_proof)
+    a12["scope"]["artifact_sha256"] = None
+    sync_proof_digests(a12)
+    a12["evidence_level"] = "source_only"
+    a12["verification_state"] = "UNVERIFIED"
+    a12["certification_status"] = "HIL_GREEN"
+    check("ADV-A12 HIL_GREEN rejected with source_only/UNVERIFIED and null artifact", False, lint_proof_data(a12, proof_schema, req_obj))
 
     print(f"\nSELFTEST SUMMARY: {passed} passed, {failed} failed (total {passed + failed})")
     return 0 if failed == 0 else 1
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="NanHai BridgeLanguage static contract & proof validator")
-    parser.add_argument("--selftest", action="store_true", help="Run built-in positive and negative validation tests")
+    parser = argparse.ArgumentParser(description="NanHai BridgeLanguage static contract & proof validator (v3.0.0)")
+    parser.add_argument("--selftest", action="store_true", help="Run built-in positive, negative, and A01..A12 adversarial tests")
     sub = parser.add_subparsers(dest="cmd")
 
     p_req = sub.add_parser("req", help="Validate a REQ-<ID>.yaml card")
@@ -1114,6 +1473,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p_proof = sub.add_parser("proof", help="Validate a proof-card JSON file")
     p_proof.add_argument("file", help="Path to proof card JSON file")
     p_proof.add_argument("--req", help="Optional path to paired REQ YAML/JSON file for cross-verification")
+
+    p_diff = sub.add_parser("differences", help="Validate the 69-difference ledger JSON file")
+    p_diff.add_argument("file", help="Path to differences-69.json ledger")
 
     args = parser.parse_args(argv)
 
@@ -1136,7 +1498,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if args.print_digest:
             print(digest)
         else:
-            print(f"PASS req_id={req_obj['req_id']} rev={req_obj['revision']} sha256={digest}")
+            print(f"PASS req_id={req_obj['req_id']} diff_id={req_obj['diff_id']} rev={req_obj['revision']} sha256={digest}")
         return 0
 
     if args.cmd == "proof":
@@ -1164,6 +1526,20 @@ def main(argv: Optional[List[str]] = None) -> int:
             f"PASS req_id={proof_obj['req_id']} status={proof_obj['certification_status']} "
             f"evidence={proof_obj['evidence_level']}"
         )
+        return 0
+
+    if args.cmd == "differences":
+        try:
+            diff_obj = parse_strict_json(Path(args.file).read_text(encoding="utf-8"))
+        except Exception as exc:
+            print(f"ERROR [31 SCHEMA_VIOLATION]: failed to parse {args.file}: {exc}", file=sys.stderr)
+            return 31
+        errs = validate_differences_ledger(diff_obj, _repo_root())
+        if errs:
+            for e in errs:
+                print(f"ERROR [31 SCHEMA_VIOLATION]: {e}", file=sys.stderr)
+            return 31
+        print(f"PASS differences_ledger count={len(diff_obj['items'])} schema={diff_obj['schema']}")
         return 0
 
     parser.print_help()
