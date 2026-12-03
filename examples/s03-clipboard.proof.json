@@ -1,9 +1,9 @@
 {
-  "schema": "bridge-proof-card/v2",
-  "spec_version": "2.0.0",
+  "schema": "bridge-proof-card/v2.1",
+  "spec_version": "2.1.0",
   "req_id": "REQ-CLIPBOARD-S03",
   "req_revision": 1,
-  "req_sha256": "a840504e394dd6cf70cc2017bd7dc58fcf40ea2c81dd0b6d2d3504a5c5d71b99",
+  "req_sha256": "081a4270021d19dd41ccc59e2e0fbbfa59b279bb56e5464132b2de0ddece5b30",
   "attempt_id": "9a1c3f5b7d9e1024a840504e394dd6cf70cc2017bd7dc58fcf40ea2c81dd0b6d",
   "context_digest": "4f8b2c6e0a1d3579b2468ace13579bdf02468ace13579bdf2468ace013579bdf",
   "scope": {
@@ -12,6 +12,7 @@
     "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
     "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
     "artifact_sha256": null,
+    "hardware_sensitive": false,
     "device_profiles": [
       "Pixel9-Android15-LockedProfile",
       "DAYU600-OH7.0.0.39-arm64"
@@ -36,6 +37,8 @@
       "T": "T1",
       "template": "TEMPLATE_B"
     },
+    "disposition": "SUPPORTED",
+    "refusal_kind": "NONE",
     "mismatch_set": [
       "SIGNATURE",
       "SEMANTIC",
@@ -60,9 +63,9 @@
       "HB-09",
       "HB-12"
     ],
-    "physical_vehicles": [
-      "app-bridge",
-      "oh-kit"
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
     ],
     "host_patch_tier": "ZERO_PATCH",
     "kill_switch": "persist.bridge.s03.clipboard.enabled"
@@ -75,7 +78,7 @@
       "summary": "AOSP IClipboard and OH Pasteboard NDK anchors verified; mismatch taxonomy, latency budget (p95<=15ms), and non-goals frozen.",
       "evidence_refs": [
         "examples/s03-clipboard.req.yaml",
-        "spec/BRIDGE_PATTERNS_CANONICAL.md#P-11"
+        "spec/03-DESIGN-PATTERNS.md#P-11"
       ]
     },
     "G2_M_KellDraw": {
@@ -84,14 +87,14 @@
       "reason_code": "PASS",
       "summary": "Pure Adaptor via dlopen(oh_pasteboard.h) with 0 OHOS patches, native OHOS path non-interference, and persist.bridge.s03.clipboard.enabled kill-switch.",
       "evidence_refs": [
-        "spec/BRIDGE_PATTERNS_CANONICAL.md#HB-06"
+        "spec/03-DESIGN-PATTERNS.md#HB-06"
       ]
     },
     "G3_F_Garf": {
       "verdict": "PASS",
       "exit_code": 0,
       "reason_code": "PASS",
-      "summary": "Background read authorization delegated strictly to OH Pasteboard SA & AccessToken; zero plaintext payload logging; high/medium threats mapped to G7 cases.",
+      "summary": "Background read authorization delegated strictly to OH Pasteboard SA & AccessToken; zero plaintext payload logging; threats mapped to G7 UNEXPECTED_UID and PROCESS_KILL cases.",
       "evidence_refs": [
         "examples/s03-clipboard.req.yaml#security_privacy"
       ]
@@ -179,6 +182,7 @@
     }
   },
   "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
   "certification_status": "SPEC_APPROVED",
   "signatures": [
     {

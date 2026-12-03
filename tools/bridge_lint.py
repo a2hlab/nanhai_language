@@ -593,9 +593,10 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
             if not fc["fault_observed"] or fc["verdict"] != "PASS":
                 errs.append(f"G7_VIOLATION: G7 PASS requires fault_observed=true & verdict=PASS for {fc['case_id']}")
 
-    # 6. Certification status <-> Gates & Evidence level monotonicity
+    # 6. Certification status <-> Gates & Evidence/Verification monotonicity (v2.1)
     cert = proof["certification_status"]
     ev = proof["evidence_level"]
+    vstate = proof["verification_state"]
     p1_pass = all(gates[k]["verdict"] == "PASS" for k in ("G1_T_Becker", "G2_M_KellDraw", "G3_F_Garf"))
     all_pass = all(
         gates[k]["verdict"] == "PASS"
@@ -614,20 +615,31 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
 
     if cert == "SPEC_APPROVED" and not p1_pass:
         errs.append("STATUS_VIOLATION: SPEC_APPROVED requires G1, G2, G3 all PASS")
-    if cert == "HOST_VERIFIED" and not (p1_pass and g4a_v == "PASS"):
-        errs.append("STATUS_VIOLATION: HOST_VERIFIED requires Phase I PASS and G4A_BuildHost PASS")
+    if cert == "BUILD_VERIFIED" and not p1_pass:
+        errs.append("STATUS_VIOLATION: BUILD_VERIFIED requires Phase I PASS")
+    if cert == "HOST_VERIFIED":
+        if not (p1_pass and g4a_v == "PASS"):
+            errs.append("STATUS_VIOLATION: HOST_VERIFIED requires Phase I PASS and G4A_BuildHost PASS")
+        if ev in ("source_only", "build"):
+            errs.append(f"EVIDENCE_MONOTONICITY: HOST_VERIFIED requires evidence_level >= host, got {ev}")
+    if cert == "DEVICE_PARTIAL" and not (p1_pass and g4b_v == "PASS"):
+        errs.append("STATUS_VIOLATION: DEVICE_PARTIAL requires Phase I PASS and G4B_DeployRollback PASS")
     if cert == "HIL_GREEN" and not all_pass:
-        errs.append("STATUS_VIOLATION: HIL_GREEN requires all 8 subgates + G4_Aggregate PASS")
+        errs.append("STATUS_VIOLATION: HIL_GREEN requires all 8 execution checkpoints + G4_Aggregate PASS")
     if cert == "CERTIFIED_WITHIN_SCOPE":
         if not all_pass:
-            errs.append("STATUS_VIOLATION: CERTIFIED_WITHIN_SCOPE requires all gates PASS")
-        if ev != "independent_oracle":
-            errs.append(f"EVIDENCE_MONOTONICITY: CERTIFIED_WITHIN_SCOPE requires evidence_level=independent_oracle, got {ev}")
+            errs.append("STATUS_VIOLATION: CERTIFIED_WITHIN_SCOPE requires all 8 execution checkpoints PASS")
+        if ev != "independent_oracle" or vstate != "VERIFIED":
+            errs.append(
+                f"EVIDENCE_MONOTONICITY: CERTIFIED_WITHIN_SCOPE requires evidence_level=independent_oracle and verification_state=VERIFIED, got ({ev}, {vstate})"
+            )
         if proof["scope"]["artifact_sha256"] is None:
             errs.append("SCOPE_INCOMPLETE: CERTIFIED_WITHIN_SCOPE requires non-null scope.artifact_sha256")
         roles = {s["role"] for s in proof["signatures"]}
         if "TRUSTED_CONTROLLER" not in roles or "OUTER_LOOP_SIGNER" not in roles:
             errs.append("SIGNATURE_MISSING: CERTIFIED_WITHIN_SCOPE requires TRUSTED_CONTROLLER and OUTER_LOOP_SIGNER signatures")
+    if ev == "source_only" and vstate != "UNVERIFIED":
+        errs.append(f"EVIDENCE_MONOTONICITY: source_only must have verification_state=UNVERIFIED, got {vstate}")
     if ev == "independent_oracle" and gates["G5_DualOracle"]["verdict"] != "PASS":
         errs.append("EVIDENCE_MONOTONICITY: evidence_level=independent_oracle requires G5_DualOracle=PASS")
     if ev == "device" and g4b_v != "PASS":
@@ -640,30 +652,47 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
         if proof["scope"]["merge_base_sha"] != proof["scope"]["main_sha"]:
             errs.append("BASE_DRIFT: merge_base_sha must equal main_sha")
 
-    # 7b. 4D Coordinate (X, Y, Z, T) & 6 Standard Template Mechanical Enforcement
-    coords = proof["bridge_language"]["coords_4d"]
+    # 7b. 4D Coordinate (X, Y, Z, T), 108-cell Legality & 7 Templates (A-G) Mechanical Enforcement (v2.1)
+    bl = proof["bridge_language"]
+    coords = bl["coords_4d"]
     cx, cy, cz, ct, tpl = coords["X"], coords["Y"], coords["Z"], coords["T"], coords["template"]
+    disp = bl["disposition"]
+    refusal = bl["refusal_kind"]
+    arch_pats = set(bl["arch_patterns"])
+    eng_idioms = set(bl["eng_idioms"])
 
-    # Rule 1: Z3 sovereign red-zone strictly requires X3 explicit refusal
-    if cz == "Z3" and cx != "X3":
-        errs.append(f"COORDS_SECURITY: Z3 (sovereign red-zone) strictly requires X=X3 explicit refusal, got X={cx}")
+    # Rule 1 (24 illegal cells): Z3 sovereign red-zone strictly requires X3 + SECURITY_SOVEREIGNTY
+    if cz == "Z3":
+        if cx != "X3":
+            errs.append(f"COORDS_SECURITY: Z3 (sovereign red-zone) strictly requires X=X3 explicit refusal, got X={cx}")
+        if refusal != "SECURITY_SOVEREIGNTY":
+            errs.append(f"COORDS_SECURITY: Z3 requires refusal_kind=SECURITY_SOVEREIGNTY, got {refusal}")
 
-    # Rule 2: Template tuple lookup conformance
+    # Rule 1b (8 illegal cells): X2 (cross-call state) contradicts T0 (single stateless call)
+    if cx == "X2" and ct == "T0":
+        errs.append("COORDS_CONTRADICTION: X2 (stateful bridge S_B!=empty) contradicts T0 (single stateless call)")
+
+    # Rule 2: Template tuple lookup conformance (A-G + NON_TEMPLATE_LEGAL)
     template_rules = {
-        "TEMPLATE_A": ({"X1"}, {"Y3"}, {"Z1"}, {"T0"}),
+        "TEMPLATE_A": ({"X1"}, {"Y1", "Y3"}, {"Z1"}, {"T0"}),
         "TEMPLATE_B": ({"X1", "X2"}, {"Y3"}, {"Z1", "Z2"}, {"T1"}),
-        "TEMPLATE_C": ({"X2"}, {"Y1"}, {"Z1"}, {"T1"}),
+        "TEMPLATE_C": ({"X2"}, {"Y1"}, {"Z1"}, {"T1", "T2"}),
         "TEMPLATE_D": ({"X2"}, {"Y2"}, {"Z2"}, {"T1", "T2"}),
         "TEMPLATE_E": ({"X2"}, {"Y3", "Y4"}, {"Z2"}, {"T2"}),
-        "TEMPLATE_F": ({"X3"}, {"Y1"}, {"Z3"}, {"T0"}),
+        "TEMPLATE_F": ({"X3"}, {"Y1", "Y3"}, {"Z3"}, {"T0"}),
+        "TEMPLATE_G": ({"X3"}, {"Y1", "Y3"}, {"Z1", "Z2"}, {"T0"}),
     }
-    ax, ay, az, at = template_rules[tpl]
-    if not (cx in ax and cy in ay and cz in az and ct in at):
-        errs.append(f"TEMPLATE_MISMATCH: ({cx},{cy},{cz},{ct}) is not valid for {tpl}")
+    if tpl == "NON_TEMPLATE_LEGAL":
+        if not coords.get("non_template_justification"):
+            errs.append("NON_TEMPLATE_JUSTIFICATION: NON_TEMPLATE_LEGAL requires non_template_justification")
+    else:
+        ax, ay, az, at = template_rules[tpl]
+        if not (cx in ax and cy in ay and cz in az and ct in at):
+            errs.append(f"TEMPLATE_MISMATCH: ({cx},{cy},{cz},{ct}) is not valid for {tpl}")
 
     # Rule 3: Y4 public kernel / host enhancement forbids ZERO_PATCH or TRACK_B
     if cy == "Y4":
-        if proof["bridge_language"]["host_patch_tier"] == "ZERO_PATCH":
+        if bl["host_patch_tier"] == "ZERO_PATCH":
             errs.append("COORDS_POLICY: Y4 (kernel/host enhancement) contradicts host_patch_tier=ZERO_PATCH")
         if req is not None and req["track"] == "TRACK_B":
             errs.append("POLICY_DENIED: Y4 (kernel/host enhancement) is strictly forbidden in TRACK_B batch trains")
@@ -681,8 +710,54 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
             if ct == "T2" and not ((req_fault_types & death_types) and (req_fault_types & preempt_types)):
                 errs.append("COORDS_G7_REQUIRED: T2 requires G7 death/restart AND preemption/security-switch/TTL cases")
 
+    # Rule 5 (WMS-15 GAP-3 hard fix): Z2 / Y2 / privileged cross-process patterns/idioms MUST include G7 UNEXPECTED_UID
+    auth_patterns = {"P-02", "P-07.S1", "P-12", "P-13", "P-06.S1"}
+    if cz == "Z2" or cy == "Y2" or (arch_pats & auth_patterns) or ("HB-07" in eng_idioms):
+        if req is not None:
+            req_fault_types = {c["fault_type"] for c in req["verification"]["g7_cases"]}
+            if "UNEXPECTED_UID" not in req_fault_types:
+                errs.append(
+                    "RULE5_CALLING_UID_AUTH: Z2/Y2/P-02/P-07.S1/P-12/P-13/HB-07 requires at least one G7 UNEXPECTED_UID authorization case"
+                )
+
+    # Rule 6: X3, TEMPLATE_G, and FALSIFIED_UNSUPPORTED refusal_kind consistency
+    if cx == "X3" and refusal == "NONE":
+        errs.append("COORDS_REFUSAL: X3 requires refusal_kind != NONE")
+    if tpl == "TEMPLATE_G" and refusal not in ("CAPABILITY_ABSENT", "PLATFORM_DIFF_ACCEPTED"):
+        errs.append(f"TEMPLATE_G_REFUSAL: TEMPLATE_G requires refusal_kind in (CAPABILITY_ABSENT, PLATFORM_DIFF_ACCEPTED), got {refusal}")
+    if cert == "FALSIFIED_UNSUPPORTED" and cx != "X3":
+        errs.append(f"FALSIFIED_COORDS: FALSIFIED_UNSUPPORTED requires X=X3, got X={cx}")
+    if disp == "REJECTED" and refusal == "NONE":
+        errs.append("DISPOSITION_REFUSAL: disposition=REJECTED requires refusal_kind != NONE")
+
+    # Rule 7: P <-> HB Serves closure check (for non-HB-12 source idioms)
+    serves_map = {
+        "HB-01": {"P-01", "P-06", "P-07", "P-10", "P-11", "P-12"},
+        "HB-02": {"P-02", "P-04", "P-05", "P-06", "P-08", "P-10", "P-10.S1", "P-11", "P-12"},
+        "HB-03": {"P-01", "P-03", "P-03.S1", "P-03.S2", "P-04", "P-04.S1", "P-07", "P-07.S1", "P-13", "P-06.S1"},
+        "HB-04": {"P-01", "P-02", "P-04", "P-05", "P-06", "P-07", "P-07.S1", "P-11", "P-12", "P-13", "P-06.S1"},
+        "HB-05": {"P-03", "P-10", "P-11", "P-12"},
+        "HB-06": {"P-04", "P-04.S1", "P-06", "P-09", "P-10", "P-11", "P-12"},
+        "HB-07": {"P-07.S1", "P-13", "P-06.S1"},
+        "HB-08": {"P-03", "P-03.S1", "P-03.S2", "P-04", "P-04.S1", "P-07.S1"},
+        "HB-09": {"P-02", "P-05", "P-09", "P-10", "P-11"},
+        "HB-10": {"P-02", "P-12"},
+        "HB-11": {"P-01", "P-03", "P-04", "P-05", "P-06", "P-07", "P-07.S1", "P-11", "P-12", "P-13", "P-06.S1"},
+    }
+    if arch_pats:
+        for hid in eng_idioms:
+            if hid == "HB-12":
+                continue
+            allowed_p = serves_map.get(hid, set())
+            if not (arch_pats & allowed_p):
+                errs.append(f"SERVES_CLOSURE: idiom {hid} does not serve any declared arch_patterns {sorted(arch_pats)}")
+
     # 8. Optional REQ cross-validation
     if req is not None:
+        if proof["scope"]["hardware_sensitive"] != req["hardware_sensitive"]:
+            errs.append(
+                f"CROSS_REF: proof.scope.hardware_sensitive ({proof['scope']['hardware_sensitive']}) != req.hardware_sensitive ({req['hardware_sensitive']})"
+            )
         if proof["req_id"] != req["req_id"]:
             errs.append(f"CROSS_REF: proof.req_id ({proof['req_id']}) != req.req_id ({req['req_id']})")
         if proof["req_revision"] != req["revision"]:
@@ -774,6 +849,7 @@ def run_selftest() -> int:
         fc["fault_observed"] = True
         fc["verdict"] = "PASS"
     cert_proof["evidence_level"] = "independent_oracle"
+    cert_proof["verification_state"] = "VERIFIED"
     cert_proof["certification_status"] = "CERTIFIED_WITHIN_SCOPE"
     cert_proof["signatures"].extend([
         {
@@ -790,6 +866,90 @@ def run_selftest() -> int:
         },
     ])
     check("POS-03 valid full CERTIFIED_WITHIN_SCOPE proof card", True, lint_proof_data(cert_proof, proof_schema, req_obj))
+
+    # POS-04: TEMPLATE_G non-security platform diff acceptance (WMS W3-02: X3,Y1,Z1,T0)
+    p_tpl_g = copy.deepcopy(proof_obj)
+    p_tpl_g["bridge_language"]["coords_4d"] = {"X": "X3", "Y": "Y1", "Z": "Z1", "T": "T0", "template": "TEMPLATE_G"}
+    p_tpl_g["bridge_language"]["disposition"] = "REJECTED"
+    p_tpl_g["bridge_language"]["refusal_kind"] = "PLATFORM_DIFF_ACCEPTED"
+    p_tpl_g["bridge_language"]["arch_patterns"] = ["P-06", "P-10.S1"]
+    p_tpl_g["bridge_language"]["eng_idioms"] = ["HB-02", "HB-12"]
+    check("POS-04 TEMPLATE_G non-security platform diff acceptance (W3-02)", True, lint_proof_data(p_tpl_g, proof_schema, req_obj))
+
+    # POS-05: TEMPLATE_C with T2 security-page detach (WMS W4-03: X2,Y1,Z1,T2)
+    req_t2 = copy.deepcopy(req_obj)
+    req_t2["verification"]["g7_cases"][0]["fault_type"] = "SECURITY_PAGE_SWITCH"
+    p_tpl_c_t2 = copy.deepcopy(proof_obj)
+    p_tpl_c_t2["req_sha256"] = canonical_sha256(req_t2)
+    p_tpl_c_t2["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y1", "Z": "Z1", "T": "T2", "template": "TEMPLATE_C"}
+    p_tpl_c_t2["bridge_language"]["arch_patterns"] = ["P-03", "P-03.S1"]
+    p_tpl_c_t2["bridge_language"]["eng_idioms"] = ["HB-03", "HB-08", "HB-12"]
+    check("POS-05 TEMPLATE_C with T2 security-page detach (W4-03)", True, lint_proof_data(p_tpl_c_t2, proof_schema, req_t2))
+
+    # POS-06: TEMPLATE_A with Y1 pure local lookup table (X1,Y1,Z1,T0)
+    p_tpl_a_y1 = copy.deepcopy(proof_obj)
+    p_tpl_a_y1["bridge_language"]["coords_4d"] = {"X": "X1", "Y": "Y1", "Z": "Z1", "T": "T0", "template": "TEMPLATE_A"}
+    p_tpl_a_y1["bridge_language"]["arch_patterns"] = []
+    p_tpl_a_y1["bridge_language"]["eng_idioms"] = ["HB-09", "HB-12"]
+    check("POS-06 TEMPLATE_A with Y1 pure local table (X1,Y1,Z1,T0)", True, lint_proof_data(p_tpl_a_y1, proof_schema, req_obj))
+
+    # POS-07: NON_TEMPLATE_LEGAL valid non-template coordinate (X1,Y3,Z2,T0)
+    p_non_tpl = copy.deepcopy(proof_obj)
+    p_non_tpl["bridge_language"]["coords_4d"] = {
+        "X": "X1", "Y": "Y3", "Z": "Z2", "T": "T0",
+        "template": "NON_TEMPLATE_LEGAL",
+        "non_template_justification": "Synchronous stateless official SA query gated by install-time ACL."
+    }
+    p_non_tpl["bridge_language"]["arch_patterns"] = ["P-02", "P-11"]
+    p_non_tpl["bridge_language"]["eng_idioms"] = ["HB-02", "HB-06", "HB-12"]
+    check("POS-07 NON_TEMPLATE_LEGAL valid coordinate (X1,Y3,Z2,T0)", True, lint_proof_data(p_non_tpl, proof_schema, req_obj))
+
+    # POS-08: WMS-15 full 15/15 coordinate + template coverage check under v2.1.0
+    wms15_specs = [
+        ("W4-01a", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", ["P-12", "P-02"], ["HB-01", "HB-12"]),
+        ("W4-01b-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-11", "P-06"], ["HB-02", "HB-12"]),
+        ("W4-01b-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W4-02-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-12", "P-04"], ["HB-02", "HB-12"]),
+        ("W4-02-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W4-03", "X2", "Y1", "Z1", "T2", "TEMPLATE_C", "SUPPORTED", "NONE", ["P-03", "P-03.S1"], ["HB-03", "HB-08", "HB-12"]),
+        ("W4-04", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-12", "P-04.S1"], ["HB-04", "HB-08", "HB-12"]),
+        ("W3-01", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-06", "P-11"], ["HB-02", "HB-06", "HB-12"]),
+        ("W3-02", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "PLATFORM_DIFF_ACCEPTED", ["P-06", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-03", "X2", "Y2", "Z2", "T2", "TEMPLATE_D", "PARTIAL_RESIDUAL", "NONE", ["P-07.S1", "P-13"], ["HB-03", "HB-07", "HB-11", "HB-12"]),
+        ("W3-04-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-05", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-06-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", ["P-11", "P-05"], ["HB-02", "HB-06", "HB-12"]),
+        ("W3-07", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", ["P-12", "P-04"], ["HB-02", "HB-04", "HB-12"]),
+        ("W3-08-deny", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "CAPABILITY_ABSENT", ["P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-09-allow", "X2", "Y1", "Z1", "T2", "TEMPLATE_C", "PARTIAL_RESIDUAL", "NONE", ["P-03"], ["HB-08", "HB-11", "HB-12"]),
+        ("W3-09-deny", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "PLATFORM_DIFF_ACCEPTED", ["P-10.S1"], ["HB-02", "HB-12"]),
+        ("W3-10-allow", "X1", "Y1", "Z1", "T0", "TEMPLATE_A", "SUPPORTED", "NONE", [], ["HB-09", "HB-12"]),
+        ("W3-10-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
+    ]
+    req_full_g7 = copy.deepcopy(req_obj)
+    req_full_g7["verification"]["g7_cases"].append({
+        "case_id": "FLT-SECPAGE-TEST",
+        "fault_type": "SECURITY_PAGE_SWITCH",
+        "observation_proof": "Verify immediate hide and detach on secure page entry.",
+        "assertion_ids": ["AST-CLIP-BG-DENY"],
+    })
+    req_full_g7_sha = canonical_sha256(req_full_g7)
+    wms_errs = []
+    for wid, wx, wy, wz, wt, wtpl, wdisp, wref, wpats, whbs in wms15_specs:
+        wp = copy.deepcopy(proof_obj)
+        wp["req_sha256"] = req_full_g7_sha
+        wp["gates"]["G7_FaultInject"]["fault_cases"].append({
+            "case_id": "FLT-SECPAGE-TEST", "fault_observed": False, "verdict": "UNKNOWN"
+        })
+        wp["bridge_language"]["coords_4d"] = {"X": wx, "Y": wy, "Z": wz, "T": wt, "template": wtpl}
+        wp["bridge_language"]["disposition"] = wdisp
+        wp["bridge_language"]["refusal_kind"] = wref
+        wp["bridge_language"]["arch_patterns"] = wpats
+        wp["bridge_language"]["eng_idioms"] = whbs
+        e = lint_proof_data(wp, proof_schema, req_full_g7)
+        if e:
+            wms_errs.append(f"{wid}: {e[0]}")
+    check("POS-08 WMS-15 all 15/15 items (19 slices) FULL_FIT under v2.1.0", True, wms_errs)
 
     # Negative tests (deliberate tampering / policy violations)
     # NEG-01: Unknown extra field in REQ (additionalProperties: false)
@@ -882,6 +1042,61 @@ def run_selftest() -> int:
     m16 = copy.deepcopy(proof_obj)
     m16["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y3", "Z": "Z2", "T": "T1", "template": "TEMPLATE_A"}
     check("NEG-16 Coords template tuple mismatch", False, lint_proof_data(m16, proof_schema, req_obj))
+
+    # NEG-17: Rule 5 catches WMS W3-03 CASE-3C missing UNEXPECTED_UID (callingUid red-team bug!)
+    req_no_uid = copy.deepcopy(req_obj)
+    req_no_uid["verification"]["g7_cases"] = [
+        {
+            "case_id": "FLT-CLIP-BG-UID",
+            "fault_type": "TIMEOUT_TTL",
+            "observation_proof": "Sync group expires after 3000ms timeout.",
+            "assertion_ids": ["AST-CLIP-BG-DENY"],
+        },
+        {
+            "case_id": "FLT-CLIP-KILL-SUB",
+            "fault_type": "PROCESS_KILL",
+            "observation_proof": "SIGKILL host reclaims six resource classes.",
+            "assertion_ids": ["AST-CLIP-LISTENER-RECLAIM"],
+        },
+    ]
+    m17 = copy.deepcopy(proof_obj)
+    m17["req_sha256"] = canonical_sha256(req_no_uid)
+    m17["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y2", "Z": "Z2", "T": "T2", "template": "TEMPLATE_D"}
+    m17["bridge_language"]["arch_patterns"] = ["P-07.S1", "P-13"]
+    m17["bridge_language"]["eng_idioms"] = ["HB-03", "HB-07", "HB-12"]
+    check("NEG-17 Rule 5 rejects Z2/Y2/HB-07 missing UNEXPECTED_UID (W3-03 CASE-3C)", False, lint_proof_data(m17, proof_schema, req_no_uid))
+
+    # NEG-18: X2 + T0 state-time contradiction rejected even under NON_TEMPLATE_LEGAL
+    m18 = copy.deepcopy(proof_obj)
+    m18["bridge_language"]["coords_4d"] = {
+        "X": "X2", "Y": "Y1", "Z": "Z1", "T": "T0",
+        "template": "NON_TEMPLATE_LEGAL",
+        "non_template_justification": "Attempting illegal stateful single-shot combination."
+    }
+    check("NEG-18 X2+T0 state-time contradiction rejected", False, lint_proof_data(m18, proof_schema, req_obj))
+
+    # NEG-19: TEMPLATE_G misused with SECURITY_SOVEREIGNTY
+    m19 = copy.deepcopy(p_tpl_g)
+    m19["bridge_language"]["refusal_kind"] = "SECURITY_SOVEREIGNTY"
+    check("NEG-19 TEMPLATE_G rejects SECURITY_SOVEREIGNTY", False, lint_proof_data(m19, proof_schema, req_obj))
+
+    # NEG-20: FALSIFIED_UNSUPPORTED with X2 rejected
+    m20 = copy.deepcopy(proof_obj)
+    m20["certification_status"] = "FALSIFIED_UNSUPPORTED"
+    check("NEG-20 FALSIFIED_UNSUPPORTED requires X=X3", False, lint_proof_data(m20, proof_schema, req_obj))
+
+    # NEG-21: evidence_level=build falsely claiming HOST_VERIFIED
+    m21 = copy.deepcopy(proof_obj)
+    m21["gates"]["G4A_BuildHost"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
+    m21["evidence_level"] = "build"
+    m21["verification_state"] = "PARTIALLY_VERIFIED"
+    m21["certification_status"] = "HOST_VERIFIED"
+    check("NEG-21 evidence_level=build cannot claim HOST_VERIFIED", False, lint_proof_data(m21, proof_schema, req_obj))
+
+    # NEG-22: P <-> HB Serves closure violation (P-03 paired with HB-10)
+    m22 = copy.deepcopy(p_tpl_c_t2)
+    m22["bridge_language"]["eng_idioms"] = ["HB-10", "HB-12"]
+    check("NEG-22 Serves closure rejects HB-10 paired with P-03", False, lint_proof_data(m22, proof_schema, req_t2))
 
     print(f"\nSELFTEST SUMMARY: {passed} passed, {failed} failed (total {passed + failed})")
     return 0 if failed == 0 else 1

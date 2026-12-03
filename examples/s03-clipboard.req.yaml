@@ -11,10 +11,11 @@ source:
   origin: "APP_COMPAT"
   problem: "In-process ClipboardManager stubs fail cross-process copy/paste between Android apps and native OpenHarmony apps; bridge must delegate to OH Pasteboard via runtime dlopen ABI."
   evidence_refs:
-    - "spec/BRIDGE_PATTERNS_CANONICAL.md#P-11"
-    - "spec/BRIDGE_PATTERNS_CANONICAL.md#HB-06"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "spec/03-DESIGN-PATTERNS.md#HB-06"
 priority: "MUST"
 track: "TRACK_B"
+hardware_sensitive: false
 apis:
   - api_id: "API-CLIP-SET"
     fqn: "android.content.IClipboard"

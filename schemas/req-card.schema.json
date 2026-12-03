@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://a2hlab.github.io/nanhai_language/schemas/req-card.schema.json",
-  "title": "NanHai BridgeLanguage Requirement Card Schema (v2.0)",
+  "title": "NanHai BridgeLanguage Requirement Card Schema (v2.1)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -15,6 +15,7 @@
     "source",
     "priority",
     "track",
+    "hardware_sensitive",
     "apis",
     "scenarios",
     "non_goals",
@@ -63,6 +64,22 @@
     },
     "priority": { "enum": ["MUST", "SHOULD", "COULD"] },
     "track": { "enum": ["TRACK_B", "TRACK_C"] },
+    "hardware_sensitive": { "type": "boolean" },
+    "slice_group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["parent_gap_id", "slice_role", "companion_req_ids"],
+      "properties": {
+        "parent_gap_id": { "type": "string", "pattern": "^[A-Z][0-9A-Z-]{1,16}$" },
+        "slice_role": { "enum": ["ALLOW_SLICE", "REFUSAL_SLICE", "APPROX_SLICE", "RESIDUAL_SLICE"] },
+        "companion_req_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/reqId" }
+        }
+      }
+    },
     "apis": {
       "type": "array",
       "minItems": 1,
