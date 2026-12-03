@@ -1,0 +1,959 @@
+#!/usr/bin/env python3
+"""
+NanHai BridgeLanguage Offline Contract & Proof Card Static Validator (bridge_lint.py)
+
+Zero external pip dependencies — pure Python 3.9+ standard library.
+Implements:
+  1. Strict YAML 1.2 JSON-compatible subset parser (rejects anchors, aliases, custom tags,
+     non-finite floats, and duplicate keys).
+  2. Draft 2020-12 JSON Schema subset validator aligned with schemas/req-card.schema.json
+     and schemas/proof-card.schema.json.
+  3. Deep semantic cross-reference, fail-closed gate monotonicity, G4A/G4B & G6 3x3 matrix,
+     and REQ<->Proof canonical digest verification.
+  4. Built-in --selftest verifying both positive PASS cases and 10 deliberate negative FAIL cases.
+"""
+
+from __future__ import annotations
+
+import argparse
+import copy
+import datetime
+import hashlib
+import json
+import math
+import os
+import re
+import sys
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+
+# ---------------------------------------------------------------------------
+# Canonical JCS-compatible JSON serialization & SHA-256
+# ---------------------------------------------------------------------------
+
+def canonical_json(obj: Any) -> str:
+    return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def canonical_sha256(obj: Any) -> str:
+    return hashlib.sha256(canonical_json(obj).encode("utf-8")).hexdigest()
+
+
+# ---------------------------------------------------------------------------
+# Strict YAML 1.2 JSON-Compatible Subset Parser (Pure Stdlib)
+# ---------------------------------------------------------------------------
+
+class YamlParseError(ValueError):
+    pass
+
+
+_RFC3339_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$"
+)
+
+
+def _strip_comment(line: str) -> str:
+    in_single = False
+    in_double = False
+    escaped = False
+    for idx, ch in enumerate(line):
+        if escaped:
+            escaped = False
+            continue
+        if in_double:
+            if ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_double = False
+            continue
+        if in_single:
+            if ch == "'":
+                in_single = False
+            continue
+        if ch == '"':
+            in_double = True
+        elif ch == "'":
+            in_single = True
+        elif ch == "#" and (idx == 0 or line[idx - 1].isspace()):
+            return line[:idx].rstrip()
+    return line.rstrip()
+
+
+def _parse_scalar(raw: str, line_no: int) -> Any:
+    val = raw.strip()
+    if not val:
+        return ""
+    if val[0] in ("&", "*", "!"):
+        raise YamlParseError(f"Line {line_no}: anchors/aliases/custom tags are forbidden in strict YAML subset: {val!r}")
+    if val.startswith('"'):
+        try:
+            return json.loads(val)
+        except json.JSONDecodeError as exc:
+            raise YamlParseError(f"Line {line_no}: invalid double-quoted string: {exc}") from exc
+    if val.startswith("'"):
+        if len(val) < 2 or not val.endswith("'"):
+            raise YamlParseError(f"Line {line_no}: unterminated single-quoted string")
+        return val[1:-1].replace("''", "'")
+    if val == "[]":
+        return []
+    if val == "{}":
+        return {}
+    if val.startswith("[") or val.startswith("{"):
+        try:
+            parsed = json.loads(val)
+        except json.JSONDecodeError as exc:
+            raise YamlParseError(f"Line {line_no}: inline flow syntax must be valid JSON: {exc}") from exc
+        return parsed
+    lower = val.lower()
+    if lower in (".nan", "nan", ".inf", "-.inf", "+.inf", "inf", "-inf", "+inf"):
+        raise YamlParseError(f"Line {line_no}: non-finite numeric literal is forbidden: {val!r}")
+    if val == "null" or val == "~":
+        return None
+    if val == "true":
+        return True
+    if val == "false":
+        return False
+    if re.fullmatch(r"[+-]?\d+", val):
+        return int(val)
+    if re.fullmatch(r"[+-]?(?:\d+\.\d*|\.\d+)(?:[eE][+-]?\d+)?|[+-]?\d+[eE][+-]?\d+", val):
+        num = float(val)
+        if not math.isfinite(num):
+            raise YamlParseError(f"Line {line_no}: non-finite float: {val!r}")
+        return num
+    return val
+
+
+def _split_key_value(text: str, line_no: int) -> Tuple[str, str]:
+    in_single = False
+    in_double = False
+    escaped = False
+    for idx, ch in enumerate(text):
+        if escaped:
+            escaped = False
+            continue
+        if in_double:
+            if ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_double = False
+            continue
+        if in_single:
+            if ch == "'":
+                in_single = False
+            continue
+        if ch == '"':
+            in_double = True
+        elif ch == "'":
+            in_single = True
+        elif ch == ":" and (idx + 1 == len(text) or text[idx + 1].isspace()):
+            key_raw = text[:idx].strip()
+            val_raw = text[idx + 1 :].strip()
+            if not key_raw:
+                raise YamlParseError(f"Line {line_no}: empty mapping key")
+            key = _parse_scalar(key_raw, line_no)
+            if not isinstance(key, str):
+                raise YamlParseError(f"Line {line_no}: mapping key must be string, got {type(key).__name__}")
+            return key, val_raw
+    raise YamlParseError(f"Line {line_no}: expected 'key: value' mapping entry, got {text!r}")
+
+
+def parse_strict_yaml(text: str) -> Any:
+    stripped_all = text.lstrip()
+    if stripped_all.startswith("{") or stripped_all.startswith("["):
+        return parse_strict_json(text)
+
+    tokens: List[Tuple[int, int, str]] = []
+    for line_no, raw_line in enumerate(text.splitlines(), 1):
+        if "\t" in raw_line[: len(raw_line) - len(raw_line.lstrip(" \t"))]:
+            raise YamlParseError(f"Line {line_no}: tab indentation is forbidden")
+        cleaned = _strip_comment(raw_line)
+        if not cleaned.strip():
+            continue
+        if cleaned.strip() in ("---", "..."):
+            continue
+        indent = len(cleaned) - len(cleaned.lstrip(" "))
+        tokens.append((line_no, indent, cleaned[indent:]))
+
+    if not tokens:
+        raise YamlParseError("Empty YAML document")
+
+    def parse_block(idx: int, base_indent: int) -> Tuple[Any, int]:
+        line_no, indent, content = tokens[idx]
+        if indent != base_indent:
+            raise YamlParseError(f"Line {line_no}: unexpected indentation {indent}, expected {base_indent}")
+        if content == "-" or content.startswith("- "):
+            return parse_seq(idx, base_indent)
+        return parse_map(idx, base_indent)
+
+    def parse_seq(idx: int, base_indent: int) -> Tuple[List[Any], int]:
+        items: List[Any] = []
+        n = len(tokens)
+        while idx < n:
+            line_no, indent, content = tokens[idx]
+            if indent < base_indent:
+                break
+            if indent > base_indent:
+                raise YamlParseError(f"Line {line_no}: over-indented sequence entry")
+            if not (content == "-" or content.startswith("- ")):
+                break
+            rest = content[1:].lstrip(" ")
+            idx += 1
+            if not rest:
+                if idx >= n or tokens[idx][1] <= base_indent:
+                    items.append(None)
+                else:
+                    child, idx = parse_block(idx, tokens[idx][1])
+                    items.append(child)
+            elif rest[0] in ("&", "*", "!"):
+                raise YamlParseError(f"Line {line_no}: anchors/aliases/tags are forbidden: {rest!r}")
+            else:
+                # Check if inline mapping start inside sequence item: "- key: val"
+                has_map = False
+                if not (rest.startswith('"') or rest.startswith("'") or rest.startswith("[") or rest.startswith("{")):
+                    try:
+                        _split_key_value(rest, line_no)
+                        has_map = True
+                    except YamlParseError:
+                        has_map = False
+                if has_map:
+                    key, val_raw = _split_key_value(rest, line_no)
+                    item_map: Dict[str, Any] = {}
+                    sub_indent = base_indent + 2
+                    if val_raw:
+                        item_map[key] = _parse_scalar(val_raw, line_no)
+                    else:
+                        if idx < n and tokens[idx][1] > sub_indent:
+                            child, idx = parse_block(idx, tokens[idx][1])
+                            item_map[key] = child
+                        elif idx < n and tokens[idx][1] == sub_indent and (
+                            tokens[idx][2] == "-" or tokens[idx][2].startswith("- ")
+                        ):
+                            child, idx = parse_seq(idx, sub_indent)
+                            item_map[key] = child
+                        else:
+                            item_map[key] = None
+                    # Consume subsequent keys belonging to this list-item mapping
+                    while idx < n and tokens[idx][1] >= sub_indent:
+                        if tokens[idx][1] != sub_indent:
+                            raise YamlParseError(
+                                f"Line {tokens[idx][0]}: inconsistent mapping indentation inside list item"
+                            )
+                        k2, v2 = _split_key_value(tokens[idx][2], tokens[idx][0])
+                        if k2 in item_map:
+                            raise YamlParseError(f"Line {tokens[idx][0]}: duplicate mapping key {k2!r}")
+                        l2 = tokens[idx][0]
+                        idx += 1
+                        if v2:
+                            item_map[k2] = _parse_scalar(v2, l2)
+                        else:
+                            if idx < n and tokens[idx][1] > sub_indent:
+                                child, idx = parse_block(idx, tokens[idx][1])
+                                item_map[k2] = child
+                            elif idx < n and tokens[idx][1] == sub_indent and (
+                                tokens[idx][2] == "-" or tokens[idx][2].startswith("- ")
+                            ):
+                                child, idx = parse_seq(idx, sub_indent)
+                                item_map[k2] = child
+                            else:
+                                item_map[k2] = None
+                    items.append(item_map)
+                else:
+                    items.append(_parse_scalar(rest, line_no))
+        return items, idx
+
+    def parse_map(idx: int, base_indent: int) -> Tuple[Dict[str, Any], int]:
+        mapping: Dict[str, Any] = {}
+        n = len(tokens)
+        while idx < n:
+            line_no, indent, content = tokens[idx]
+            if indent < base_indent:
+                break
+            if indent > base_indent:
+                raise YamlParseError(f"Line {line_no}: unexpected indentation inside mapping")
+            if content == "-" or content.startswith("- "):
+                break
+            key, val_raw = _split_key_value(content, line_no)
+            if key in mapping:
+                raise YamlParseError(f"Line {line_no}: duplicate mapping key {key!r}")
+            idx += 1
+            if val_raw:
+                mapping[key] = _parse_scalar(val_raw, line_no)
+            else:
+                if idx < n and tokens[idx][1] > base_indent:
+                    child, idx = parse_block(idx, tokens[idx][1])
+                    mapping[key] = child
+                elif idx < n and tokens[idx][1] == base_indent and (
+                    tokens[idx][2] == "-" or tokens[idx][2].startswith("- ")
+                ):
+                    child, idx = parse_seq(idx, base_indent)
+                    mapping[key] = child
+                else:
+                    mapping[key] = None
+        return mapping, idx
+
+    result, next_idx = parse_block(0, tokens[0][1])
+    if next_idx != len(tokens):
+        raise YamlParseError(f"Line {tokens[next_idx][0]}: trailing unparsed content")
+    return result
+
+
+def parse_strict_json(text: str) -> Any:
+    def reject_dups(pairs: List[Tuple[str, Any]]) -> Dict[str, Any]:
+        out: Dict[str, Any] = {}
+        for k, v in pairs:
+            if k in out:
+                raise ValueError(f"Duplicate JSON key: {k!r}")
+            out[k] = v
+        return out
+
+    def reject_const(c: str) -> Any:
+        raise ValueError(f"Non-finite JSON constant forbidden: {c!r}")
+
+    return json.loads(text, object_pairs_hook=reject_dups, parse_constant=reject_const)
+
+
+# ---------------------------------------------------------------------------
+# Draft 2020-12 JSON Schema Subset Validator (Pure Stdlib)
+# ---------------------------------------------------------------------------
+
+def _check_type(val: Any, expected: Any) -> bool:
+    types = expected if isinstance(expected, list) else [expected]
+    for t in types:
+        if t == "null" and val is None:
+            return True
+        if t == "boolean" and isinstance(val, bool):
+            return True
+        if t == "integer" and isinstance(val, int) and not isinstance(val, bool):
+            return True
+        if t == "number" and isinstance(val, (int, float)) and not isinstance(val, bool):
+            return True
+        if t == "string" and isinstance(val, str):
+            return True
+        if t == "array" and isinstance(val, list):
+            return True
+        if t == "object" and isinstance(val, dict):
+            return True
+    return False
+
+
+def _resolve_ref(root_schema: Dict[str, Any], ref: str) -> Dict[str, Any]:
+    if not ref.startswith("#/"):
+        raise ValueError(f"Unsupported external $ref: {ref}")
+    cur: Any = root_schema
+    for part in ref[2:].split("/"):
+        cur = cur[part]
+    return cur
+
+
+def validate_schema(instance: Any, schema: Dict[str, Any], root: Optional[Dict[str, Any]] = None, path: str = "$") -> List[str]:
+    if root is None:
+        root = schema
+    errors: List[str] = []
+
+    if "$ref" in schema:
+        target = _resolve_ref(root, schema["$ref"])
+        return validate_schema(instance, target, root, path)
+
+    if "const" in schema:
+        expected = schema["const"]
+        if instance != expected or type(instance) is not type(expected):
+            errors.append(f"{path}: expected const {expected!r}, got {instance!r}")
+            return errors
+
+    if "enum" in schema:
+        if not any(instance == e and type(instance) is type(e) for e in schema["enum"]):
+            errors.append(f"{path}: value {instance!r} not in enum {schema['enum']}")
+            return errors
+
+    if "type" in schema:
+        if not _check_type(instance, schema["type"]):
+            errors.append(f"{path}: expected type {schema['type']}, got {type(instance).__name__}")
+            return errors
+
+    if isinstance(instance, str):
+        if "minLength" in schema and len(instance) < schema["minLength"]:
+            errors.append(f"{path}: string length {len(instance)} < minLength {schema['minLength']}")
+        if "maxLength" in schema and len(instance) > schema["maxLength"]:
+            errors.append(f"{path}: string length {len(instance)} > maxLength {schema['maxLength']}")
+        if "pattern" in schema and not re.search(schema["pattern"], instance):
+            errors.append(f"{path}: string {instance!r} does not match pattern {schema['pattern']!r}")
+        if schema.get("format") == "date-time":
+            if not _RFC3339_RE.match(instance):
+                errors.append(f"{path}: invalid RFC 3339 date-time {instance!r}")
+            else:
+                try:
+                    datetime.datetime.fromisoformat(instance.replace("Z", "+00:00"))
+                except ValueError:
+                    errors.append(f"{path}: non-existent calendar date-time {instance!r}")
+
+    elif isinstance(instance, (int, float)) and not isinstance(instance, bool):
+        if "minimum" in schema and instance < schema["minimum"]:
+            errors.append(f"{path}: {instance} < minimum {schema['minimum']}")
+        if "maximum" in schema and instance > schema["maximum"]:
+            errors.append(f"{path}: {instance} > maximum {schema['maximum']}")
+
+    elif isinstance(instance, list):
+        if "minItems" in schema and len(instance) < schema["minItems"]:
+            errors.append(f"{path}: array length {len(instance)} < minItems {schema['minItems']}")
+        if schema.get("uniqueItems"):
+            seen = set()
+            for item in instance:
+                key = canonical_json(item)
+                if key in seen:
+                    errors.append(f"{path}: duplicate array item {item!r}")
+                    break
+                seen.add(key)
+        if "items" in schema:
+            for idx, item in enumerate(instance):
+                errors.extend(validate_schema(item, schema["items"], root, f"{path}[{idx}]"))
+
+    elif isinstance(instance, dict):
+        props = schema.get("properties", {})
+        for req_key in schema.get("required", []):
+            if req_key not in instance:
+                errors.append(f"{path}: missing required property {req_key!r}")
+        if schema.get("additionalProperties") is False:
+            for k in instance:
+                if k not in props:
+                    errors.append(f"{path}: unexpected additional property {k!r}")
+        for k, v in instance.items():
+            if k in props:
+                errors.extend(validate_schema(v, props[k], root, f"{path}.{k}"))
+
+    return errors
+
+
+# ---------------------------------------------------------------------------
+# Semantic & Cross-Reference Validators (P0/P1 Hard Enforcement)
+# ---------------------------------------------------------------------------
+
+def _parse_iso(ts: str) -> datetime.datetime:
+    return datetime.datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
+
+def validate_req_semantics(req: Dict[str, Any]) -> List[str]:
+    errs: List[str] = []
+
+    # 1. Owner cannot approve own REQ
+    owner = req["owner"]
+    if owner in req["approvers"]:
+        errs.append(f"APPROVAL_CONFLICT: owner {owner!r} must not appear in approvers")
+    if owner in req["change_control"]["approved_by"]:
+        errs.append(f"APPROVAL_CONFLICT: owner {owner!r} must not appear in change_control.approved_by")
+
+    # 2. Timestamps ordering
+    try:
+        t_upd = _parse_iso(req["change_control"]["updated_at"])
+        t_app = _parse_iso(req["change_control"]["approved_at"])
+        if t_app < t_upd:
+            errs.append("TIMESTAMP_ORDER: change_control.approved_at must not precede updated_at")
+    except Exception:
+        pass
+
+    # 3. Revision lineage
+    rev = req["revision"]
+    base_rev = req["change_control"]["base_revision"]
+    if rev > 1:
+        if base_rev != rev - 1:
+            errs.append(f"REVISION_LINEAGE: revision {rev} requires base_revision == {rev - 1}")
+        if not req["change_control"]["supersedes"]:
+            errs.append("REVISION_LINEAGE: revision > 1 must list superseded revision in change_control.supersedes")
+
+    # 4. API IDs uniqueness & anchor line ordering
+    api_ids = set()
+    for i, api in enumerate(req["apis"]):
+        aid = api["api_id"]
+        if aid in api_ids:
+            errs.append(f"DUPLICATE_ID: apis[{i}].api_id {aid!r} is duplicated")
+        api_ids.add(aid)
+        for anchor_name in ("aosp_anchor", "oh_anchor"):
+            anc = api[anchor_name]
+            if anc["line_start"] > anc["line_end"]:
+                errs.append(f"ANCHOR_RANGE: {aid}.{anchor_name} line_start ({anc['line_start']}) > line_end ({anc['line_end']})")
+
+    # 5. Scenario api_refs integrity
+    for sc in req["scenarios"]:
+        for ref in sc["api_refs"]:
+            if ref not in api_ids:
+                errs.append(f"DANGLING_REF: scenario {sc['scenario_id']} references unknown api_id {ref!r}")
+
+    # 6. Dependency graph nodes & edges integrity
+    node_ids = set()
+    for n in req["dependencies"]["nodes"]:
+        if n["node_id"] in node_ids:
+            errs.append(f"DUPLICATE_ID: dependencies.nodes node_id {n['node_id']!r} is duplicated")
+        node_ids.add(n["node_id"])
+    for e in req["dependencies"]["edges"]:
+        if e["from"] not in node_ids or e["to"] not in node_ids:
+            errs.append(f"DANGLING_REF: dependency edge {e['from']} -> {e['to']} references unknown node_id")
+
+    # 7. Assertions & G7 cases referential integrity
+    assertion_ids = set()
+    for a in req["contract_assertions"]:
+        if a["assertion_id"] in assertion_ids:
+            errs.append(f"DUPLICATE_ID: contract_assertions assertion_id {a['assertion_id']!r} is duplicated")
+        assertion_ids.add(a["assertion_id"])
+        for ref in a["api_refs"]:
+            if ref not in api_ids:
+                errs.append(f"DANGLING_REF: assertion {a['assertion_id']} references unknown api_id {ref!r}")
+
+    if set(req["verification"]["assertion_ids"]) != assertion_ids:
+        errs.append("ASSERTION_MISMATCH: verification.assertion_ids must exactly equal contract_assertions IDs")
+
+    g7_ids = set()
+    for gc in req["verification"]["g7_cases"]:
+        if gc["case_id"] in g7_ids:
+            errs.append(f"DUPLICATE_ID: g7_cases case_id {gc['case_id']!r} is duplicated")
+        g7_ids.add(gc["case_id"])
+        for aid in gc["assertion_ids"]:
+            if aid not in assertion_ids:
+                errs.append(f"DANGLING_REF: g7_case {gc['case_id']} references unknown assertion_id {aid!r}")
+
+    # 8. Security permissions & threats integrity
+    for perm in req["security_privacy"]["permissions"]:
+        if perm["revocation_assertion_id"] not in assertion_ids:
+            errs.append(f"DANGLING_REF: permission revocation_assertion_id {perm['revocation_assertion_id']!r} unknown")
+
+    threat_ids = set()
+    for th in req["security_privacy"]["threats"]:
+        if th["threat_id"] in threat_ids:
+            errs.append(f"DUPLICATE_ID: threat_id {th['threat_id']!r} is duplicated")
+        threat_ids.add(th["threat_id"])
+        for aid in th["assertion_ids"]:
+            if aid not in assertion_ids:
+                errs.append(f"DANGLING_REF: threat {th['threat_id']} references unknown assertion_id {aid!r}")
+        for cid in th["g7_case_ids"]:
+            if cid not in g7_ids:
+                errs.append(f"DANGLING_REF: threat {th['threat_id']} references unknown g7_case_id {cid!r}")
+
+    # 9. Track-B policy consistency
+    budget = req["ownership"]["host_patch_budget"]
+    if budget["tier"] == "ZERO_PATCH" and budget["ohos_patch_files"]:
+        errs.append("POLICY_DENIED: host_patch_budget.tier is ZERO_PATCH but ohos_patch_files is non-empty")
+    if req["track"] == "TRACK_B":
+        if budget["tier"] != "ZERO_PATCH" or req["ownership"]["protected_paths_touched"]:
+            errs.append("POLICY_DENIED: TRACK_B requires ZERO_PATCH and protected_paths_touched=false")
+
+    # 10. Deprecation / Retirement checks
+    status = req["status"]
+    lc = req["lifecycle"]
+    if status == "DEPRECATED" and (not lc["deprecation_notice"] or not lc["migration_guide"]):
+        errs.append("LIFECYCLE_VIOLATION: DEPRECATED status requires deprecation_notice and migration_guide")
+    if status == "RETIRED" and lc["active_consumers"] != 0:
+        errs.append("LIFECYCLE_VIOLATION: RETIRED status requires active_consumers == 0")
+
+    return errs
+
+
+def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]] = None) -> List[str]:
+    errs: List[str] = []
+    gates = proof["gates"]
+
+    # 1. Exit code <-> verdict consistency
+    for gname, gobj in gates.items():
+        v = gobj["verdict"]
+        ec = gobj["exit_code"]
+        if v == "PASS" and ec != 0:
+            errs.append(f"GATE_ENVELOPE: {gname} verdict=PASS requires exit_code==0, got {ec}")
+        if v != "PASS" and ec == 0:
+            errs.append(f"GATE_ENVELOPE: {gname} verdict={v} must have non-zero exit_code, got 0")
+
+    # 2. G4 aggregate derivation law: G4 PASS iff G4A PASS && G4B PASS
+    g4a_v = gates["G4A_BuildHost"]["verdict"]
+    g4b_v = gates["G4B_DeployRollback"]["verdict"]
+    g4_v = gates["G4_Aggregate"]["verdict"]
+    if g4_v == "PASS" and not (g4a_v == "PASS" and g4b_v == "PASS"):
+        errs.append(f"G4_AGGREGATE_VIOLATION: G4_Aggregate=PASS requires both G4A=PASS ({g4a_v}) and G4B=PASS ({g4b_v})")
+
+    # 3. G5 completeness check
+    g5 = gates["G5_DualOracle"]
+    if g5["verdict"] == "PASS":
+        if set(g5["required_assertion_ids"]) != set(g5["executed_assertion_ids"]):
+            errs.append("G5_INCOMPLETE: G5 PASS requires executed_assertion_ids == required_assertion_ids")
+        if not g5["oh_targets_tested"]:
+            errs.append("G5_INCOMPLETE: G5 PASS requires non-empty oh_targets_tested")
+
+    # 4. G6 3x3 matrix + same_serial + A' revisit check
+    g6 = gates["G6_ZeroRegress3x3"]
+    if g6["verdict"] == "PASS":
+        if not g6["same_serial_enforced"]:
+            errs.append("G6_VIOLATION: G6 PASS requires same_serial_enforced=true")
+        if g6["baseline_revisit_A_prime"] != "PASS":
+            errs.append("G6_VIOLATION: G6 PASS requires baseline_revisit_A_prime=PASS")
+        for cfg, row in g6["matrix_3x3"].items():
+            for suite_name, sv in row.items():
+                if sv != "PASS":
+                    errs.append(f"G6_VIOLATION: G6 PASS requires matrix_3x3.{cfg}.{suite_name}==PASS, got {sv}")
+
+    # 5. G7 fault_observed check
+    g7 = gates["G7_FaultInject"]
+    if g7["verdict"] == "PASS":
+        for fc in g7["fault_cases"]:
+            if not fc["fault_observed"] or fc["verdict"] != "PASS":
+                errs.append(f"G7_VIOLATION: G7 PASS requires fault_observed=true & verdict=PASS for {fc['case_id']}")
+
+    # 6. Certification status <-> Gates & Evidence level monotonicity
+    cert = proof["certification_status"]
+    ev = proof["evidence_level"]
+    p1_pass = all(gates[k]["verdict"] == "PASS" for k in ("G1_T_Becker", "G2_M_KellDraw", "G3_F_Garf"))
+    all_pass = all(
+        gates[k]["verdict"] == "PASS"
+        for k in (
+            "G1_T_Becker",
+            "G2_M_KellDraw",
+            "G3_F_Garf",
+            "G4A_BuildHost",
+            "G4B_DeployRollback",
+            "G4_Aggregate",
+            "G5_DualOracle",
+            "G6_ZeroRegress3x3",
+            "G7_FaultInject",
+        )
+    )
+
+    if cert == "SPEC_APPROVED" and not p1_pass:
+        errs.append("STATUS_VIOLATION: SPEC_APPROVED requires G1, G2, G3 all PASS")
+    if cert == "HOST_VERIFIED" and not (p1_pass and g4a_v == "PASS"):
+        errs.append("STATUS_VIOLATION: HOST_VERIFIED requires Phase I PASS and G4A_BuildHost PASS")
+    if cert == "HIL_GREEN" and not all_pass:
+        errs.append("STATUS_VIOLATION: HIL_GREEN requires all 8 subgates + G4_Aggregate PASS")
+    if cert == "CERTIFIED_WITHIN_SCOPE":
+        if not all_pass:
+            errs.append("STATUS_VIOLATION: CERTIFIED_WITHIN_SCOPE requires all gates PASS")
+        if ev != "independent_oracle":
+            errs.append(f"EVIDENCE_MONOTONICITY: CERTIFIED_WITHIN_SCOPE requires evidence_level=independent_oracle, got {ev}")
+        if proof["scope"]["artifact_sha256"] is None:
+            errs.append("SCOPE_INCOMPLETE: CERTIFIED_WITHIN_SCOPE requires non-null scope.artifact_sha256")
+        roles = {s["role"] for s in proof["signatures"]}
+        if "TRUSTED_CONTROLLER" not in roles or "OUTER_LOOP_SIGNER" not in roles:
+            errs.append("SIGNATURE_MISSING: CERTIFIED_WITHIN_SCOPE requires TRUSTED_CONTROLLER and OUTER_LOOP_SIGNER signatures")
+    if ev == "independent_oracle" and gates["G5_DualOracle"]["verdict"] != "PASS":
+        errs.append("EVIDENCE_MONOTONICITY: evidence_level=independent_oracle requires G5_DualOracle=PASS")
+    if ev == "device" and g4b_v != "PASS":
+        errs.append("EVIDENCE_MONOTONICITY: evidence_level=device requires G4B_DeployRollback=PASS")
+    if ev == "host" and g4a_v != "PASS":
+        errs.append("EVIDENCE_MONOTONICITY: evidence_level=host requires G4A_BuildHost=PASS")
+
+    # 7. Branch ancestry invariant when certified or HIL green
+    if cert in ("HIL_GREEN", "CERTIFIED_WITHIN_SCOPE"):
+        if proof["scope"]["merge_base_sha"] != proof["scope"]["main_sha"]:
+            errs.append("BASE_DRIFT: merge_base_sha must equal main_sha")
+
+    # 7b. 4D Coordinate (X, Y, Z, T) & 6 Standard Template Mechanical Enforcement
+    coords = proof["bridge_language"]["coords_4d"]
+    cx, cy, cz, ct, tpl = coords["X"], coords["Y"], coords["Z"], coords["T"], coords["template"]
+
+    # Rule 1: Z3 sovereign red-zone strictly requires X3 explicit refusal
+    if cz == "Z3" and cx != "X3":
+        errs.append(f"COORDS_SECURITY: Z3 (sovereign red-zone) strictly requires X=X3 explicit refusal, got X={cx}")
+
+    # Rule 2: Template tuple lookup conformance
+    template_rules = {
+        "TEMPLATE_A": ({"X1"}, {"Y3"}, {"Z1"}, {"T0"}),
+        "TEMPLATE_B": ({"X1", "X2"}, {"Y3"}, {"Z1", "Z2"}, {"T1"}),
+        "TEMPLATE_C": ({"X2"}, {"Y1"}, {"Z1"}, {"T1"}),
+        "TEMPLATE_D": ({"X2"}, {"Y2"}, {"Z2"}, {"T1", "T2"}),
+        "TEMPLATE_E": ({"X2"}, {"Y3", "Y4"}, {"Z2"}, {"T2"}),
+        "TEMPLATE_F": ({"X3"}, {"Y1"}, {"Z3"}, {"T0"}),
+    }
+    ax, ay, az, at = template_rules[tpl]
+    if not (cx in ax and cy in ay and cz in az and ct in at):
+        errs.append(f"TEMPLATE_MISMATCH: ({cx},{cy},{cz},{ct}) is not valid for {tpl}")
+
+    # Rule 3: Y4 public kernel / host enhancement forbids ZERO_PATCH or TRACK_B
+    if cy == "Y4":
+        if proof["bridge_language"]["host_patch_tier"] == "ZERO_PATCH":
+            errs.append("COORDS_POLICY: Y4 (kernel/host enhancement) contradicts host_patch_tier=ZERO_PATCH")
+        if req is not None and req["track"] == "TRACK_B":
+            errs.append("POLICY_DENIED: Y4 (kernel/host enhancement) is strictly forbidden in TRACK_B batch trains")
+
+    # Rule 4: T1/T2 strictly require G7 death-reclamation / preemption fault injection cases
+    if ct in ("T1", "T2"):
+        if not g7["fault_cases"]:
+            errs.append(f"COORDS_G7_REQUIRED: {ct} requires G7 death/preemption fault_cases")
+        if req is not None:
+            req_fault_types = {c["fault_type"] for c in req["verification"]["g7_cases"]}
+            death_types = {"PROCESS_KILL", "SERVICE_RESTART"}
+            preempt_types = {"SECURITY_PAGE_SWITCH", "PERMISSION_REVOKE", "TIMEOUT_TTL"}
+            if ct == "T1" and not (req_fault_types & death_types):
+                errs.append("COORDS_G7_REQUIRED: T1 requires at least one G7 PROCESS_KILL or SERVICE_RESTART case")
+            if ct == "T2" and not ((req_fault_types & death_types) and (req_fault_types & preempt_types)):
+                errs.append("COORDS_G7_REQUIRED: T2 requires G7 death/restart AND preemption/security-switch/TTL cases")
+
+    # 8. Optional REQ cross-validation
+    if req is not None:
+        if proof["req_id"] != req["req_id"]:
+            errs.append(f"CROSS_REF: proof.req_id ({proof['req_id']}) != req.req_id ({req['req_id']})")
+        if proof["req_revision"] != req["revision"]:
+            errs.append(f"CROSS_REF: proof.req_revision ({proof['req_revision']}) != req.revision ({req['revision']})")
+        expected_sha = canonical_sha256(req)
+        if proof["req_sha256"] != expected_sha:
+            errs.append(f"DIGEST_MISMATCH: proof.req_sha256 ({proof['req_sha256']}) != canonical sha256(req) ({expected_sha})")
+        if set(g5["required_assertion_ids"]) != set(req["verification"]["assertion_ids"]):
+            errs.append("CROSS_REF: G5 required_assertion_ids != REQ verification.assertion_ids")
+        req_g7_ids = {c["case_id"] for c in req["verification"]["g7_cases"]}
+        proof_g7_ids = {c["case_id"] for c in g7["fault_cases"]}
+        if not req_g7_ids.issubset(proof_g7_ids):
+            errs.append("CROSS_REF: G7 fault_cases missing REQ verification.g7_cases entries")
+
+    return errs
+
+
+# ---------------------------------------------------------------------------
+# High-level Lint Runners & Built-in Self-Test
+# ---------------------------------------------------------------------------
+
+def _repo_root() -> Path:
+    return Path(__file__).resolve().parent.parent
+
+
+def load_schema(name: str) -> Dict[str, Any]:
+    path = _repo_root() / "schemas" / name
+    return parse_strict_json(path.read_text(encoding="utf-8"))
+
+
+def lint_req_data(req: Dict[str, Any], schema: Dict[str, Any]) -> List[str]:
+    errs = validate_schema(req, schema)
+    if not errs:
+        errs.extend(validate_req_semantics(req))
+    return errs
+
+
+def lint_proof_data(proof: Dict[str, Any], schema: Dict[str, Any], req: Optional[Dict[str, Any]] = None) -> List[str]:
+    errs = validate_schema(proof, schema)
+    if not errs:
+        errs.extend(validate_proof_semantics(proof, req))
+    return errs
+
+
+def run_selftest() -> int:
+    root = _repo_root()
+    req_schema = load_schema("req-card.schema.json")
+    proof_schema = load_schema("proof-card.schema.json")
+
+    req_path = root / "examples" / "s03-clipboard.req.yaml"
+    proof_path = root / "examples" / "s03-clipboard.proof.json"
+
+    req_obj = parse_strict_yaml(req_path.read_text(encoding="utf-8"))
+    proof_obj = parse_strict_json(proof_path.read_text(encoding="utf-8"))
+
+    passed = 0
+    failed = 0
+
+    def check(name: str, expect_ok: bool, errs: List[str]) -> None:
+        nonlocal passed, failed
+        ok = len(errs) == 0
+        if ok == expect_ok:
+            passed += 1
+            tag = "PASS (expected valid)" if expect_ok else f"PASS (expected reject: {errs[0]})"
+            print(f"[OK]   {name}: {tag}")
+        else:
+            failed += 1
+            print(f"[FAIL] {name}: expect_ok={expect_ok}, got_ok={ok}, errs={errs}")
+
+    # Positive tests
+    check("POS-01 valid examples/s03-clipboard.req.yaml", True, lint_req_data(req_obj, req_schema))
+    check("POS-02 valid examples/s03-clipboard.proof.json + REQ cross-check", True, lint_proof_data(proof_obj, proof_schema, req_obj))
+
+    # Positive test: full CERTIFIED_WITHIN_SCOPE card
+    cert_proof = copy.deepcopy(proof_obj)
+    cert_proof["scope"]["artifact_sha256"] = "3333333333333333333333333333333333333333333333333333333333333333"
+    for g in ("G4A_BuildHost", "G4B_DeployRollback", "G4_Aggregate", "G5_DualOracle", "G6_ZeroRegress3x3", "G7_FaultInject"):
+        cert_proof["gates"][g]["verdict"] = "PASS"
+        cert_proof["gates"][g]["exit_code"] = 0
+        cert_proof["gates"][g]["reason_code"] = "PASS"
+    cert_proof["gates"]["G5_DualOracle"]["oh_targets_tested"] = ["DAYU600-OH7.0.0.39-arm64"]
+    cert_proof["gates"]["G5_DualOracle"]["executed_assertion_ids"] = list(cert_proof["gates"]["G5_DualOracle"]["required_assertion_ids"])
+    cert_proof["gates"]["G6_ZeroRegress3x3"]["same_serial_enforced"] = True
+    cert_proof["gates"]["G6_ZeroRegress3x3"]["baseline_revisit_A_prime"] = "PASS"
+    for cfg in ("A_BASELINE", "B_DISABLED", "C_ENABLED"):
+        for suite in ("native", "apps", "performance"):
+            cert_proof["gates"]["G6_ZeroRegress3x3"]["matrix_3x3"][cfg][suite] = "PASS"
+    for fc in cert_proof["gates"]["G7_FaultInject"]["fault_cases"]:
+        fc["fault_observed"] = True
+        fc["verdict"] = "PASS"
+    cert_proof["evidence_level"] = "independent_oracle"
+    cert_proof["certification_status"] = "CERTIFIED_WITHIN_SCOPE"
+    cert_proof["signatures"].extend([
+        {
+            "role": "TRUSTED_CONTROLLER",
+            "signer_id": "controller-key-v2",
+            "signed_at": "2026-12-03T13:00:00Z",
+            "signature_ref": "sig:ed25519:aaaaaaaaaaaaaaaa",
+        },
+        {
+            "role": "OUTER_LOOP_SIGNER",
+            "signer_id": "outer-architect-01",
+            "signed_at": "2026-12-03T13:05:00Z",
+            "signature_ref": "sig:ed25519:bbbbbbbbbbbbbbbb",
+        },
+    ])
+    check("POS-03 valid full CERTIFIED_WITHIN_SCOPE proof card", True, lint_proof_data(cert_proof, proof_schema, req_obj))
+
+    # Negative tests (deliberate tampering / policy violations)
+    # NEG-01: Unknown extra field in REQ (additionalProperties: false)
+    m1 = copy.deepcopy(req_obj)
+    m1["rogue_field"] = "forbidden"
+    check("NEG-01 REQ unknown additionalProperty", False, lint_req_data(m1, req_schema))
+
+    # NEG-02: Owner self-approval
+    m2 = copy.deepcopy(req_obj)
+    m2["approvers"] = [m2["owner"], "security-reviewer-b"]
+    check("NEG-02 REQ owner in approvers", False, lint_req_data(m2, req_schema))
+
+    # NEG-03: bridge_log_only_allowed = true
+    m3 = copy.deepcopy(req_obj)
+    m3["nfr"]["observability"]["bridge_log_only_allowed"] = True
+    check("NEG-03 REQ bridge_log_only_allowed=true", False, lint_req_data(m3, req_schema))
+
+    # NEG-04: Anchor line_start > line_end
+    m4 = copy.deepcopy(req_obj)
+    m4["apis"][0]["aosp_anchor"]["line_start"] = 100
+    m4["apis"][0]["aosp_anchor"]["line_end"] = 50
+    check("NEG-04 REQ anchor line_start > line_end", False, lint_req_data(m4, req_schema))
+
+    # NEG-05: Dangling assertion_id in G7 case
+    m5 = copy.deepcopy(req_obj)
+    m5["verification"]["g7_cases"][0]["assertion_ids"] = ["AST-DOES-NOT-EXIST"]
+    check("NEG-05 REQ dangling G7 assertion_id", False, lint_req_data(m5, req_schema))
+
+    # NEG-06: Smuggling PASS_WITH_OBLIGATION in G3
+    m6 = copy.deepcopy(proof_obj)
+    m6["gates"]["G3_F_Garf"]["verdict"] = "PASS_WITH_OBLIGATION"
+    check("NEG-06 Proof PASS_WITH_OBLIGATION rejected", False, lint_proof_data(m6, proof_schema, req_obj))
+
+    # NEG-07: Claiming G4_Aggregate=PASS when G4B is UNKNOWN
+    m7 = copy.deepcopy(proof_obj)
+    m7["gates"]["G4A_BuildHost"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
+    m7["gates"]["G4_Aggregate"].update({"verdict": "PASS", "exit_code": 0, "reason_code": "PASS"})
+    check("NEG-07 Proof G4=PASS without G4B=PASS", False, lint_proof_data(m7, proof_schema, req_obj))
+
+    # NEG-08: Claiming CERTIFIED_WITHIN_SCOPE when G6 missing A' revisit
+    m8 = copy.deepcopy(cert_proof)
+    m8["gates"]["G6_ZeroRegress3x3"]["baseline_revisit_A_prime"] = "UNKNOWN"
+    check("NEG-08 Proof G6 PASS without A' revisit", False, lint_proof_data(m8, proof_schema, req_obj))
+
+    # NEG-09: Claiming G7 PASS when fault_observed=false
+    m9 = copy.deepcopy(cert_proof)
+    m9["gates"]["G7_FaultInject"]["fault_cases"][0]["fault_observed"] = False
+    check("NEG-09 Proof G7 PASS with fault_observed=false", False, lint_proof_data(m9, proof_schema, req_obj))
+
+    # NEG-10: Inflated evidence_level=independent_oracle while G5 is UNKNOWN
+    m10 = copy.deepcopy(proof_obj)
+    m10["evidence_level"] = "independent_oracle"
+    check("NEG-10 Proof inflated evidence_level", False, lint_proof_data(m10, proof_schema, req_obj))
+
+    # NEG-11: Strict YAML rejects anchors/aliases and duplicate keys
+    yaml_err_anchor = []
+    try:
+        parse_strict_yaml("a: &anc 1\nb: *anc\n")
+    except YamlParseError as exc:
+        yaml_err_anchor.append(str(exc))
+    check("NEG-11 Strict YAML rejects anchor/alias", False, yaml_err_anchor)
+
+    yaml_err_dup = []
+    try:
+        parse_strict_yaml("a: 1\na: 2\n")
+    except YamlParseError as exc:
+        yaml_err_dup.append(str(exc))
+    check("NEG-12 Strict YAML rejects duplicate keys", False, yaml_err_dup)
+
+    # NEG-13: Y4 kernel/host enhancement forbidden in TRACK_B
+    m13 = copy.deepcopy(proof_obj)
+    m13["bridge_language"]["host_patch_tier"] = "NARROW_GATE_EDIT"
+    m13["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y4", "Z": "Z2", "T": "T2", "template": "TEMPLATE_E"}
+    check("NEG-13 Coords Y4 forbidden in TRACK_B", False, lint_proof_data(m13, proof_schema, req_obj))
+
+    # NEG-14: Z3 sovereign red-zone with X2 (must be X3)
+    m14 = copy.deepcopy(proof_obj)
+    m14["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y1", "Z": "Z3", "T": "T0", "template": "TEMPLATE_F"}
+    check("NEG-14 Coords Z3 requires X3 refusal", False, lint_proof_data(m14, proof_schema, req_obj))
+
+    # NEG-15: T1 without G7 PROCESS_KILL / SERVICE_RESTART case in REQ
+    req_no_kill = copy.deepcopy(req_obj)
+    for gc in req_no_kill["verification"]["g7_cases"]:
+        gc["fault_type"] = "UNEXPECTED_UID"
+    m15 = copy.deepcopy(proof_obj)
+    m15["req_sha256"] = canonical_sha256(req_no_kill)
+    check("NEG-15 Coords T1 without G7 death-reclamation case", False, lint_proof_data(m15, proof_schema, req_no_kill))
+
+    # NEG-16: Template mismatch against (X,Y,Z,T) tuple
+    m16 = copy.deepcopy(proof_obj)
+    m16["bridge_language"]["coords_4d"] = {"X": "X2", "Y": "Y3", "Z": "Z2", "T": "T1", "template": "TEMPLATE_A"}
+    check("NEG-16 Coords template tuple mismatch", False, lint_proof_data(m16, proof_schema, req_obj))
+
+    print(f"\nSELFTEST SUMMARY: {passed} passed, {failed} failed (total {passed + failed})")
+    return 0 if failed == 0 else 1
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="NanHai BridgeLanguage static contract & proof validator")
+    parser.add_argument("--selftest", action="store_true", help="Run built-in positive and negative validation tests")
+    sub = parser.add_subparsers(dest="cmd")
+
+    p_req = sub.add_parser("req", help="Validate a REQ-<ID>.yaml card")
+    p_req.add_argument("file", help="Path to REQ YAML/JSON file")
+    p_req.add_argument("--print-digest", action="store_true", help="Print canonical SHA-256 digest on PASS")
+
+    p_proof = sub.add_parser("proof", help="Validate a proof-card JSON file")
+    p_proof.add_argument("file", help="Path to proof card JSON file")
+    p_proof.add_argument("--req", help="Optional path to paired REQ YAML/JSON file for cross-verification")
+
+    args = parser.parse_args(argv)
+
+    if args.selftest:
+        return run_selftest()
+
+    if args.cmd == "req":
+        req_schema = load_schema("req-card.schema.json")
+        try:
+            req_obj = parse_strict_yaml(Path(args.file).read_text(encoding="utf-8"))
+        except Exception as exc:
+            print(f"ERROR [31 SCHEMA_VIOLATION]: failed to parse {args.file}: {exc}", file=sys.stderr)
+            return 31
+        errs = lint_req_data(req_obj, req_schema)
+        if errs:
+            for e in errs:
+                print(f"ERROR [31 SCHEMA_VIOLATION]: {e}", file=sys.stderr)
+            return 31
+        digest = canonical_sha256(req_obj)
+        if args.print_digest:
+            print(digest)
+        else:
+            print(f"PASS req_id={req_obj['req_id']} rev={req_obj['revision']} sha256={digest}")
+        return 0
+
+    if args.cmd == "proof":
+        proof_schema = load_schema("proof-card.schema.json")
+        try:
+            proof_obj = parse_strict_json(Path(args.file).read_text(encoding="utf-8"))
+        except Exception as exc:
+            print(f"ERROR [31 SCHEMA_VIOLATION]: failed to parse {args.file}: {exc}", file=sys.stderr)
+            return 31
+        req_obj = None
+        if args.req:
+            req_schema = load_schema("req-card.schema.json")
+            req_obj = parse_strict_yaml(Path(args.req).read_text(encoding="utf-8"))
+            req_errs = lint_req_data(req_obj, req_schema)
+            if req_errs:
+                for e in req_errs:
+                    print(f"ERROR [31 SCHEMA_VIOLATION] (REQ): {e}", file=sys.stderr)
+                return 31
+        errs = lint_proof_data(proof_obj, proof_schema, req_obj)
+        if errs:
+            for e in errs:
+                print(f"ERROR [31 SCHEMA_VIOLATION]: {e}", file=sys.stderr)
+            return 31
+        print(
+            f"PASS req_id={proof_obj['req_id']} status={proof_obj['certification_status']} "
+            f"evidence={proof_obj['evidence_level']}"
+        )
+        return 0
+
+    parser.print_help()
+    return 30
+
+
+if __name__ == "__main__":
+    sys.exit(main())

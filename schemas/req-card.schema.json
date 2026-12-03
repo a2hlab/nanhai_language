@@ -1,0 +1,556 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://a2hlab.github.io/nanhai_language/schemas/req-card.schema.json",
+  "title": "NanHai BridgeLanguage Requirement Card Schema (v2.0)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "req_id",
+    "revision",
+    "title",
+    "status",
+    "owner",
+    "approvers",
+    "source",
+    "priority",
+    "track",
+    "apis",
+    "scenarios",
+    "non_goals",
+    "dependencies",
+    "source_locks",
+    "contract_assertions",
+    "nfr",
+    "security_privacy",
+    "ownership",
+    "verification",
+    "lifecycle",
+    "change_control",
+    "evidence_policy"
+  ],
+  "properties": {
+    "schema": { "const": "bridge-req/v2" },
+    "req_id": { "$ref": "#/$defs/reqId" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "title": { "type": "string", "minLength": 8, "maxLength": 200 },
+    "status": {
+      "enum": ["DRAFT", "READY", "ACTIVE", "VERIFIED", "DEPRECATED", "RETIRED"]
+    },
+    "owner": { "type": "string", "minLength": 2, "maxLength": 80 },
+    "approvers": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 2, "maxLength": 80 }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["origin", "problem", "evidence_refs"],
+      "properties": {
+        "origin": {
+          "enum": ["APP_COMPAT", "CTS", "AOSP_DIFF", "OH_DIFF", "SECURITY", "INCIDENT", "TECH_DEBT"]
+        },
+        "problem": { "type": "string", "minLength": 16, "maxLength": 1000 },
+        "evidence_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "priority": { "enum": ["MUST", "SHOULD", "COULD"] },
+    "track": { "enum": ["TRACK_B", "TRACK_C"] },
+    "apis": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/api" }
+    },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/scenario" }
+    },
+    "non_goals": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 4 }
+    },
+    "dependencies": { "$ref": "#/$defs/dependencies" },
+    "source_locks": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aosp", "oh", "adapter", "harness", "gate_policy"],
+      "properties": {
+        "aosp": { "$ref": "#/$defs/platformLock" },
+        "oh": { "$ref": "#/$defs/platformLock" },
+        "adapter": { "$ref": "#/$defs/repoLock" },
+        "harness": { "$ref": "#/$defs/repoLock" },
+        "gate_policy": { "$ref": "#/$defs/repoLock" }
+      }
+    },
+    "contract_assertions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/assertion" }
+    },
+    "nfr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["performance", "resource", "power_thermal", "reliability", "recovery", "compatibility", "observability"],
+      "properties": {
+        "performance": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/metric" }
+        },
+        "resource": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/metric" }
+        },
+        "power_thermal": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/metric" }
+        },
+        "reliability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_crash_rate", "max_anr_rate", "max_flake_rate", "soak_minutes"],
+          "properties": {
+            "max_crash_rate": { "const": 0 },
+            "max_anr_rate": { "const": 0 },
+            "max_flake_rate": { "type": "number", "minimum": 0, "maximum": 0.01 },
+            "soak_minutes": { "type": "integer", "minimum": 60 }
+          }
+        },
+        "recovery": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["max_recovery_time_ms", "max_residual_resources"],
+          "properties": {
+            "max_recovery_time_ms": { "type": "integer", "minimum": 1 },
+            "max_residual_resources": { "const": 0 }
+          }
+        },
+        "compatibility": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["android_api_levels", "oh_builds", "form_factors", "abis"],
+          "properties": {
+            "android_api_levels": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "integer", "minimum": 21 }
+            },
+            "oh_builds": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 3 }
+            },
+            "form_factors": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "enum": ["PHONE", "PC", "TABLET", "MULTI_DISPLAY"] }
+            },
+            "abis": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "enum": ["arm64-v8a", "armeabi-v7a", "x86_64"] }
+            }
+          }
+        },
+        "observability": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["required_signals", "bridge_log_only_allowed"],
+          "properties": {
+            "required_signals": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 2 }
+            },
+            "bridge_log_only_allowed": { "const": false }
+          }
+        }
+      }
+    },
+    "security_privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assets", "trust_boundaries", "attackers", "data_classes", "permissions", "threats", "log_policy"],
+      "properties": {
+        "assets": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "trust_boundaries": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "attackers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "data_classes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["PUBLIC", "INTERNAL", "SENSITIVE_USER_DATA", "CREDENTIALS_OR_KEYS", "SYSTEM_PRIVILEGED"] }
+        },
+        "permissions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["android_permission", "oh_permission", "authoritative_enforcer", "revocation_assertion_id"],
+            "properties": {
+              "android_permission": { "type": "string", "minLength": 2 },
+              "oh_permission": { "type": "string", "minLength": 2 },
+              "authoritative_enforcer": { "type": "string", "minLength": 2 },
+              "revocation_assertion_id": { "type": "string", "minLength": 2 }
+            }
+          }
+        },
+        "threats": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/threat" }
+        },
+        "log_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["raw_pii_allowed", "redaction_rules", "retention_days"],
+          "properties": {
+            "raw_pii_allowed": { "const": false },
+            "redaction_rules": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 4 }
+            },
+            "retention_days": { "type": "integer", "minimum": 1, "maximum": 90 }
+          }
+        }
+      }
+    },
+    "ownership": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["allowed_paths", "host_patch_budget", "protected_paths_touched", "kill_switch"],
+      "properties": {
+        "allowed_paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "host_patch_budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tier", "ohos_patch_files"],
+          "properties": {
+            "tier": { "enum": ["ZERO_PATCH", "NARROW_GATE_EDIT"] },
+            "ohos_patch_files": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 2 }
+            }
+          }
+        },
+        "protected_paths_touched": { "type": "boolean" },
+        "kill_switch": { "type": "string", "pattern": "^[a-zA-Z0-9._:-]{4,80}$" }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["device_matrix", "assertion_ids", "g6_configs", "g6_suites", "g7_cases"],
+      "properties": {
+        "device_matrix": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["android_reference", "oh_targets"],
+          "properties": {
+            "android_reference": { "type": "string", "minLength": 3 },
+            "oh_targets": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 3 }
+            }
+          }
+        },
+        "assertion_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "g6_configs": {
+          "type": "array",
+          "minItems": 4,
+          "uniqueItems": true,
+          "items": { "enum": ["A_BASELINE", "B_DISABLED", "C_ENABLED", "A_REVISIT"] }
+        },
+        "g6_suites": {
+          "type": "array",
+          "minItems": 3,
+          "uniqueItems": true,
+          "items": { "enum": ["native", "apps", "performance"] }
+        },
+        "g7_cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/g7Case" }
+        }
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["active_consumers", "deprecation_notice", "migration_guide"],
+      "properties": {
+        "active_consumers": { "type": "integer", "minimum": 0 },
+        "deprecation_notice": { "type": ["string", "null"] },
+        "migration_guide": { "type": ["string", "null"] }
+      }
+    },
+    "change_control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["created_at", "updated_at", "approved_at", "approved_by", "base_revision", "supersedes", "change_summary"],
+      "properties": {
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" },
+        "approved_at": { "type": "string", "format": "date-time" },
+        "approved_by": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "base_revision": { "type": ["integer", "null"], "minimum": 1 },
+        "supersedes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        },
+        "change_summary": { "type": "string", "minLength": 8 }
+      }
+    },
+    "evidence_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_evidence_age_days", "reference_cache_max_age_days", "invalidate_on_main_drift"],
+      "properties": {
+        "max_evidence_age_days": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "reference_cache_max_age_days": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "invalidate_on_main_drift": { "const": true }
+      }
+    }
+  },
+  "$defs": {
+    "reqId": {
+      "type": "string",
+      "pattern": "^REQ-[A-Z0-9]+-[A-Z0-9-]+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "gitSha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "sourceAnchor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "path", "line_start", "line_end", "symbol", "blob_sha256"],
+      "properties": {
+        "repo": { "type": "string", "minLength": 2 },
+        "path": { "type": "string", "minLength": 3, "pattern": "^(?!/)(?!.*\\.\\.).+" },
+        "line_start": { "type": "integer", "minimum": 1 },
+        "line_end": { "type": "integer", "minimum": 1 },
+        "symbol": { "type": "string", "minLength": 1 },
+        "blob_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "api": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["api_id", "fqn", "method_signature", "facade_surface", "caller_privilege", "aosp_anchor", "oh_anchor"],
+      "properties": {
+        "api_id": { "type": "string", "pattern": "^API-[A-Z0-9-]+$" },
+        "fqn": { "type": "string", "minLength": 3 },
+        "method_signature": { "type": "string", "minLength": 3 },
+        "facade_surface": { "enum": ["public_sdk", "system_api", "test_api", "none"] },
+        "caller_privilege": { "enum": ["NORMAL_APP", "PRIVILEGED_APP", "SYSTEM_ONLY", "CROSS_UID"] },
+        "aosp_anchor": { "$ref": "#/$defs/sourceAnchor" },
+        "oh_anchor": { "$ref": "#/$defs/sourceAnchor" }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scenario_id", "title", "api_refs", "expected_behavior"],
+      "properties": {
+        "scenario_id": { "type": "string", "pattern": "^SCN-[A-Z0-9-]+$" },
+        "title": { "type": "string", "minLength": 4 },
+        "api_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^API-[A-Z0-9-]+$" }
+        },
+        "expected_behavior": { "type": "string", "minLength": 8 }
+      }
+    },
+    "dependencies": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nodes", "edges", "shared_resources"],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["node_id", "kind", "owner_domain"],
+            "properties": {
+              "node_id": { "type": "string", "minLength": 2 },
+              "kind": { "enum": ["ANDROID_API", "OH_SERVICE", "BRIDGE_ADAPTER", "SHARED_RESOURCE", "PERMISSION"] },
+              "owner_domain": { "type": "string", "minLength": 2 }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "relation"],
+            "properties": {
+              "from": { "type": "string", "minLength": 2 },
+              "to": { "type": "string", "minLength": 2 },
+              "relation": { "enum": ["REQUIRES", "CALLS", "SHARES_STATE", "CONFLICTS_WITH", "AUTHORIZES"] }
+            }
+          }
+        },
+        "shared_resources": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 2 }
+        }
+      }
+    },
+    "platformLock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "manifest_sha256"],
+      "properties": {
+        "version": { "type": "string", "minLength": 2 },
+        "manifest_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "repoLock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repo", "commit_sha"],
+      "properties": {
+        "repo": { "type": "string", "minLength": 2 },
+        "commit_sha": { "$ref": "#/$defs/gitSha" }
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assertion_id", "kind", "api_refs", "expected_source", "oracle_signal", "description"],
+      "properties": {
+        "assertion_id": { "type": "string", "pattern": "^AST-[A-Z0-9-]+$" },
+        "kind": { "enum": ["POSITIVE", "NEGATIVE_REFUSAL", "SECURITY_INVARIANT", "RESOURCE_CLEANUP"] },
+        "api_refs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^API-[A-Z0-9-]+$" }
+        },
+        "expected_source": { "enum": ["AOSP_SPEC", "ANDROID_REFERENCE_RAW", "SECURITY_POLICY"] },
+        "oracle_signal": { "type": "string", "minLength": 4 },
+        "description": { "type": "string", "minLength": 8 }
+      }
+    },
+    "metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric_id", "unit", "direction", "threshold", "min_samples", "aggregator"],
+      "properties": {
+        "metric_id": { "type": "string", "minLength": 2 },
+        "unit": { "type": "string", "minLength": 1 },
+        "direction": { "enum": ["LTE", "GTE", "EQ"] },
+        "threshold": { "type": "number" },
+        "min_samples": { "type": "integer", "minimum": 3 },
+        "aggregator": { "enum": ["p50", "p95", "p99", "max", "min", "zero_events"] }
+      }
+    },
+    "threat": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["threat_id", "severity", "category", "mitigation", "assertion_ids", "g7_case_ids"],
+      "properties": {
+        "threat_id": { "type": "string", "pattern": "^THR-[A-Z0-9-]+$" },
+        "severity": { "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "category": {
+          "enum": ["STATE_DESYNC", "SEMANTIC_GAP", "TOCTOU", "DENIAL_SIDE_EFFECT", "PRIVILEGE_ESCALATION", "DATA_LEAK", "RESOURCE_EXHAUSTION"]
+        },
+        "mitigation": { "type": "string", "minLength": 8 },
+        "assertion_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^AST-[A-Z0-9-]+$" }
+        },
+        "g7_case_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^FLT-[A-Z0-9-]+$" }
+        }
+      }
+    },
+    "g7Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "fault_type", "observation_proof", "assertion_ids"],
+      "properties": {
+        "case_id": { "type": "string", "pattern": "^FLT-[A-Z0-9-]+$" },
+        "fault_type": {
+          "enum": ["PROCESS_KILL", "SERVICE_RESTART", "PERMISSION_REVOKE", "UNEXPECTED_UID", "SECURITY_PAGE_SWITCH", "TIMEOUT_TTL", "CONCURRENT_PRESSURE"]
+        },
+        "observation_proof": { "type": "string", "minLength": 8 },
+        "assertion_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^AST-[A-Z0-9-]+$" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,309 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://a2hlab.github.io/nanhai_language/schemas/proof-card.schema.json",
+  "title": "NanHai BridgeLanguage Scoped Proof Card Schema (v2.0)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "spec_version",
+    "req_id",
+    "req_revision",
+    "req_sha256",
+    "attempt_id",
+    "context_digest",
+    "scope",
+    "non_claims",
+    "bridge_language",
+    "gates",
+    "evidence_level",
+    "certification_status",
+    "signatures"
+  ],
+  "properties": {
+    "schema": { "const": "bridge-proof-card/v2" },
+    "spec_version": { "const": "2.0.0" },
+    "req_id": { "type": "string", "pattern": "^REQ-[A-Z0-9]+-[A-Z0-9-]+$" },
+    "req_revision": { "type": "integer", "minimum": 1 },
+    "req_sha256": { "$ref": "#/$defs/sha256" },
+    "attempt_id": { "$ref": "#/$defs/sha256" },
+    "context_digest": { "$ref": "#/$defs/sha256" },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate_sha",
+        "candidate_tree",
+        "main_sha",
+        "merge_base_sha",
+        "artifact_sha256",
+        "device_profiles",
+        "form_factors",
+        "abis"
+      ],
+      "properties": {
+        "candidate_sha": { "$ref": "#/$defs/gitSha" },
+        "candidate_tree": { "$ref": "#/$defs/gitSha" },
+        "main_sha": { "$ref": "#/$defs/gitSha" },
+        "merge_base_sha": { "$ref": "#/$defs/gitSha" },
+        "artifact_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "device_profiles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 3 }
+        },
+        "form_factors": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["PHONE", "PC", "TABLET", "MULTI_DISPLAY"] }
+        },
+        "abis": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["arm64-v8a", "armeabi-v7a", "x86_64"] }
+        }
+      }
+    },
+    "non_claims": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 8 }
+    },
+    "bridge_language": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coords_4d",
+        "mismatch_set",
+        "nine_operations",
+        "arch_patterns",
+        "eng_idioms",
+        "physical_vehicles",
+        "host_patch_tier",
+        "kill_switch"
+      ],
+      "properties": {
+        "coords_4d": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["X", "Y", "Z", "T", "template"],
+          "properties": {
+            "X": { "enum": ["X1", "X2", "X3"] },
+            "Y": { "enum": ["Y1", "Y2", "Y3", "Y4"] },
+            "Z": { "enum": ["Z1", "Z2", "Z3"] },
+            "T": { "enum": ["T0", "T1", "T2"] },
+            "template": {
+              "enum": ["TEMPLATE_A", "TEMPLATE_B", "TEMPLATE_C", "TEMPLATE_D", "TEMPLATE_E", "TEMPLATE_F"]
+            }
+          }
+        },
+        "mismatch_set": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["TECHNICAL", "SIGNATURE", "BEHAVIORAL", "SEMANTIC", "QOS"] }
+        },
+        "nine_operations": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["透传", "垫片", "读投影", "适配", "桥代行", "移植", "空对象", "桥生", "冲突仲裁"] }
+        },
+        "arch_patterns": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^P-(0[1-9]|1[0-2])(\\.S[1-9])?$" }
+        },
+        "eng_idioms": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^HB-(0[1-9]|1[0-2])$" }
+        },
+        "physical_vehicles": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "enum": ["app-bridge", "oh-kit", "gpu-mali", "gpu-adreno", "zygote-x", "boot_image", "bridge-daemon"] }
+        },
+        "host_patch_tier": { "enum": ["ZERO_PATCH", "NARROW_GATE_EDIT"] },
+        "kill_switch": { "type": "string", "minLength": 4 }
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["G1_T_Becker", "G2_M_KellDraw", "G3_F_Garf", "G4A_BuildHost", "G4B_DeployRollback", "G4_Aggregate", "G5_DualOracle", "G6_ZeroRegress3x3", "G7_FaultInject"],
+      "properties": {
+        "G1_T_Becker": { "$ref": "#/$defs/gateResult" },
+        "G2_M_KellDraw": { "$ref": "#/$defs/gateResult" },
+        "G3_F_Garf": { "$ref": "#/$defs/gateResult" },
+        "G4A_BuildHost": { "$ref": "#/$defs/gateResult" },
+        "G4B_DeployRollback": { "$ref": "#/$defs/gateResult" },
+        "G4_Aggregate": { "$ref": "#/$defs/gateResult" },
+        "G5_DualOracle": { "$ref": "#/$defs/g5GateResult" },
+        "G6_ZeroRegress3x3": { "$ref": "#/$defs/g6GateResult" },
+        "G7_FaultInject": { "$ref": "#/$defs/g7GateResult" }
+      }
+    },
+    "evidence_level": {
+      "enum": ["source_only", "build", "host", "device", "independent_oracle"]
+    },
+    "certification_status": {
+      "enum": [
+        "DRAFT",
+        "SPEC_APPROVED",
+        "HOST_VERIFIED",
+        "HIL_GREEN",
+        "CERTIFIED_WITHIN_SCOPE",
+        "FALSIFIED_UNSUPPORTED",
+        "BLOCKED",
+        "REVOKED"
+      ]
+    },
+    "signatures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "signer_id", "signed_at", "signature_ref"],
+        "properties": {
+          "role": { "enum": ["DESIGN_REVIEWER", "SECURITY_REVIEWER", "TRUSTED_CONTROLLER", "OUTER_LOOP_SIGNER"] },
+          "signer_id": { "type": "string", "minLength": 2 },
+          "signed_at": { "type": "string", "format": "date-time" },
+          "signature_ref": { "type": "string", "minLength": 8 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "gitSha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "verdict": {
+      "enum": ["PASS", "FAIL", "UNKNOWN", "BLOCKED"]
+    },
+    "gateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "exit_code", "reason_code", "summary", "evidence_refs"],
+      "properties": {
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "exit_code": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "reason_code": { "type": "string", "minLength": 2 },
+        "summary": { "type": "string", "minLength": 4 },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 4 }
+        }
+      }
+    },
+    "g5GateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "exit_code", "reason_code", "summary", "evidence_refs", "android_reference", "oh_targets_tested", "required_assertion_ids", "executed_assertion_ids"],
+      "properties": {
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "exit_code": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "reason_code": { "type": "string", "minLength": 2 },
+        "summary": { "type": "string", "minLength": 4 },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 4 }
+        },
+        "android_reference": { "type": "string", "minLength": 3 },
+        "oh_targets_tested": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 3 }
+        },
+        "required_assertion_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^AST-[A-Z0-9-]+$" }
+        },
+        "executed_assertion_ids": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^AST-[A-Z0-9-]+$" }
+        }
+      }
+    },
+    "g6ConfigRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["native", "apps", "performance"],
+      "properties": {
+        "native": { "$ref": "#/$defs/verdict" },
+        "apps": { "$ref": "#/$defs/verdict" },
+        "performance": { "$ref": "#/$defs/verdict" }
+      }
+    },
+    "g6GateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "exit_code", "reason_code", "summary", "evidence_refs", "same_serial_enforced", "matrix_3x3", "baseline_revisit_A_prime"],
+      "properties": {
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "exit_code": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "reason_code": { "type": "string", "minLength": 2 },
+        "summary": { "type": "string", "minLength": 4 },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 4 }
+        },
+        "same_serial_enforced": { "type": "boolean" },
+        "matrix_3x3": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["A_BASELINE", "B_DISABLED", "C_ENABLED"],
+          "properties": {
+            "A_BASELINE": { "$ref": "#/$defs/g6ConfigRow" },
+            "B_DISABLED": { "$ref": "#/$defs/g6ConfigRow" },
+            "C_ENABLED": { "$ref": "#/$defs/g6ConfigRow" }
+          }
+        },
+        "baseline_revisit_A_prime": { "$ref": "#/$defs/verdict" }
+      }
+    },
+    "g7GateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "exit_code", "reason_code", "summary", "evidence_refs", "fault_cases"],
+      "properties": {
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "exit_code": { "type": "integer", "minimum": 0, "maximum": 127 },
+        "reason_code": { "type": "string", "minLength": 2 },
+        "summary": { "type": "string", "minLength": 4 },
+        "evidence_refs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 4 }
+        },
+        "fault_cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["case_id", "fault_observed", "verdict"],
+            "properties": {
+              "case_id": { "type": "string", "pattern": "^FLT-[A-Z0-9-]+$" },
+              "fault_observed": { "type": "boolean" },
+              "verdict": { "$ref": "#/$defs/verdict" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

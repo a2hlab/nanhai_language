@@ -1,0 +1,267 @@
+schema: "bridge-req/v2"
+req_id: "REQ-CLIPBOARD-S03"
+revision: 1
+title: "Android ClipboardManager to OpenHarmony Pasteboard Cross-Process Bridge (S-03)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "In-process ClipboardManager stubs fail cross-process copy/paste between Android apps and native OpenHarmony apps; bridge must delegate to OH Pasteboard via runtime dlopen ABI."
+  evidence_refs:
+    - "spec/BRIDGE_PATTERNS_CANONICAL.md#P-11"
+    - "spec/BRIDGE_PATTERNS_CANONICAL.md#HB-06"
+priority: "MUST"
+track: "TRACK_B"
+apis:
+  - api_id: "API-CLIP-SET"
+    fqn: "android.content.IClipboard"
+    method_signature: "void setPrimaryClip(ClipData clip, String callingPackage, String attributionTag, int userId, int deviceId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/content/IClipboard.aidl"
+      line_start: 28
+      line_end: 42
+      symbol: "IClipboard.setPrimaryClip"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/distributeddatamgr/pasteboard/interfaces/kits/ndk/include/oh_pasteboard.h"
+      line_start: 45
+      line_end: 88
+      symbol: "OH_Pasteboard_SetData"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+  - api_id: "API-CLIP-GET"
+    fqn: "android.content.IClipboard"
+    method_signature: "ClipData getPrimaryClip(String pkg, String attributionTag, int userId, int deviceId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/content/IClipboard.aidl"
+      line_start: 44
+      line_end: 58
+      symbol: "IClipboard.getPrimaryClip"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/distributeddatamgr/pasteboard/interfaces/kits/ndk/include/oh_pasteboard.h"
+      line_start: 90
+      line_end: 132
+      symbol: "OH_Pasteboard_GetData"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+scenarios:
+  - scenario_id: "SCN-CLIP-PLAIN-TEXT"
+    title: "Cross-process plain text and HTML copy/paste between foreground Android apps and OH native apps"
+    api_refs:
+      - "API-CLIP-SET"
+      - "API-CLIP-GET"
+    expected_behavior: "Foreground app writes ClipData plain text; another foreground process reads identical UTF-8 text and MIME type via OH Pasteboard."
+  - scenario_id: "SCN-CLIP-BG-REFUSE"
+    title: "Background app clipboard read refusal without system permission"
+    api_refs:
+      - "API-CLIP-GET"
+    expected_behavior: "Background Android process without READ_CLIPBOARD_IN_BACKGROUND receives null/empty ClipData and emits machine-readable refusal telemetry."
+non_goals:
+  - "Cross-device distributed pasteboard sync across HarmonyOS SuperDevice"
+  - "Arbitrary ContentProvider URI grant persistence across process death"
+  - "PC multi-window drag-and-drop clipboard interop (unverified form factor)"
+dependencies:
+  nodes:
+    - node_id: "NODE-CLIP-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/clipboard"
+    - node_id: "NODE-OH-PASTEBOARD"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/pasteboard"
+    - node_id: "NODE-PERM-PASTE"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-CLIP-ADAPTER"
+      to: "NODE-OH-PASTEBOARD"
+      relation: "CALLS"
+    - from: "NODE-OH-PASTEBOARD"
+      to: "NODE-PERM-PASTE"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.pasteboard.primary_clip_slot"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-CLIP-TEXT-ROUNDTRIP"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-CLIP-SET"
+      - "API-CLIP-GET"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_pasteboard_hidumper_and_independent_reader_app"
+    description: "UTF-8 text written by Process A is observed identically in OH Pasteboard and read by Process B."
+  - assertion_id: "AST-CLIP-BG-DENY"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-CLIP-GET"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_accesstoken_audit_and_null_clip"
+    description: "Background process without focus or privileged permission cannot read primary clip."
+  - assertion_id: "AST-CLIP-LISTENER-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-CLIP-GET"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hidumper_pasteboard_subscriber_count"
+    description: "Force-killing a registered OnPrimaryClipChangedListener process reclaims OH subscriber handle within 2000ms."
+nfr:
+  performance:
+    - metric_id: "clip_set_get_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 15
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 35
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_pasteboard_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "user_clipboard_plaintext_and_credentials"
+  trust_boundaries:
+    - "app_process_to_oh_pasteboard_sa"
+  attackers:
+    - "unprivileged_background_android_app"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.READ_CLIPBOARD_IN_BACKGROUND"
+      oh_permission: "ohos.permission.READ_PASTEBOARD"
+      authoritative_enforcer: "oh_pasteboard_service_and_accesstoken"
+      revocation_assertion_id: "AST-CLIP-BG-DENY"
+  threats:
+    - threat_id: "THR-CLIP-BG-SNOOP"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Delegate focus and permission verification exclusively to OH Pasteboard SA; never cache sensitive clips in shared world-readable files."
+      assertion_ids:
+        - "AST-CLIP-BG-DENY"
+      g7_case_ids:
+        - "FLT-CLIP-BG-UID"
+    - threat_id: "THR-CLIP-ZOMBIE-SUB"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind OH Pasteboard subscriber teardown to Binder DeathRecipient and process exit handler."
+      assertion_ids:
+        - "AST-CLIP-LISTENER-RECLAIM"
+      g7_case_ids:
+        - "FLT-CLIP-KILL-SUB"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log clipboard payload content; log byte length and MIME type only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/clipboard/"
+    - "deploy/fragments/REQ-CLIPBOARD-S03.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s03.clipboard.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-CLIP-TEXT-ROUNDTRIP"
+    - "AST-CLIP-BG-DENY"
+    - "AST-CLIP-LISTENER-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-CLIP-BG-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke getPrimaryClip from unprivileged background UID and confirm OH AccessToken denial + null return."
+      assertion_ids:
+        - "AST-CLIP-BG-DENY"
+    - case_id: "FLT-CLIP-KILL-SUB"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Send SIGKILL to subscriber process, verify PID exit, and observe hidumper subscriber count drop to baseline."
+      assertion_ids:
+        - "AST-CLIP-LISTENER-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T12:00:00Z"
+  updated_at: "2026-12-03T12:10:00Z"
+  approved_at: "2026-12-03T12:30:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Initial v2.0 requirement specification for S-03 cross-process clipboard bridge."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true
