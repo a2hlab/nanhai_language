@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 17 章　唯一叶子决策树与静态机械校验器（bridge_lint.py） · 跨操作系统桥接原理、正交维度与工程学</title>
+<link rel="stylesheet" href="assets/chalkboard.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span>《跨操作系统桥接原理、正交维度与工程学》</span>
+      <span class="brand-badge">3D 绿色粉笔黑板典藏版</span>
+    </a>
+    <nav class="top-nav" aria-label="顶栏导航">
+      <a href="index.html" class="">总览首页</a>
+      <a href="gallery.html" class="">16 幅立体彩版</a>
+      <a href="outline.html" class="">全书总纲</a>
+      <a href="ch01.html" class="">从第 1 章读起</a>
+      <a href="ch24.html" class="">6×5 张量总账</a>
+      <a href="../index.html">← 规范互动手册</a>
+    </nav>
+    <div class="search-box">
+      <input id="bookSearchInput" type="search" placeholder="全书即时检索（章节 / 维度 / 彩版 / 术语）…" aria-label="全书检索">
+      <div id="bookSearchResults" class="search-results"></div>
+    </div>
+  </div>
+</header>
+
+<div class="book-shell">
+  <aside class="sidebar" aria-label="全书五卷目录">
+<div style="font-weight:800;font-size:14px;color:var(--chalk-white);padding:2px 6px 8px;border-bottom:1px dashed var(--border-chalk)">全书目录 · 5 卷 24 章 16 彩版</div>
+<a class="sb-link" href="index.html"><span>🏛 专著总览与张量导读</span><span class="sb-dot">首页</span></a>
+<a class="sb-link" href="gallery.html"><span>🎨 16 幅 3D 绿黑板立体画廊</span><span class="sb-dot">16+3</span></a>
+<a class="sb-link" href="outline.html"><span>📜 终极正交大纲（Syllabus）</span><span class="sb-dot">总纲</span></a>
+<div class="sb-vol">第一卷 · 第一性原理、形式化语言与四重完备性定理</div>
+<a class="sb-link" href="ch01.html"><span>第 1 章 跨操作系统桥接的本体论</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch02.html"><span>第 2 章 语义等价、双神谕裁决与三元边界公设</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch03.html"><span>第 3 章 四维正交失配空间与形式化桥接语言</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch04.html"><span>第 4 章 组合代数、失败边界与四重完备性定理</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第二卷 · 五十年历史谱系与十二大开源项目源码解剖</div>
+<a class="sb-link" href="ch05.html"><span>第 5 章 六大历史范式统一谱系与范式迁徙动力学</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch06.html"><span>第 6 章 范式 I &amp; II 源码解剖：Linuxulator、Wine/Proton、Darling、Cygwin</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch07.html"><span>第 7 章 范式 III &amp; IV 源码解剖：gVisor、Anbox → Waydroid</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch08.html"><span>第 8 章 范式 V 源码解剖与闭源系统对照：WSLg、ARCVM、WSA、Rosetta 2</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch09.html"><span>第 9 章 十二大项目源码综合矩阵与七大历史铁律</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第三卷 · 横切六大正交维度专论</div>
+<a class="sb-link" href="ch10.html"><span>第 10 章（Q₁） 功能与语义保真维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch11.html"><span>第 11 章（Q₂） 安全主权与信任边界维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch12.html"><span>第 12 章（Q₃） 性能、资源与功耗维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch13.html"><span>第 13 章（Q₄） 可靠性、故障隔离与恢复维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch14.html"><span>第 14 章（Q₅） 演进性、宿主侵入度与维护成本维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch15.html"><span>第 15 章（Q₆） 契约泛化与硬件可移植维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第四卷 · 设计模式体系与 AI Agent 时代桥接工程学</div>
+<a class="sb-link" href="ch16.html"><span>第 16 章 十三项架构模式与十二项工程惯用法</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link current" href="ch17.html"><span>第 17 章 唯一叶子决策树与静态机械校验器（bridge_lint.py）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch18.html"><span>第 18 章 AI Agent 时代并行赛马、批量列车与 OLP v3 治理</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第五卷 · 纵切五大正交子系统端到端实证</div>
+<a class="sb-link" href="ch19.html"><span>第 19 章（S₁） 运行时底座、IPC 总线与文件系统</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch20.html"><span>第 20 章（S₂） 窗口管理、图形合成与输入交互（WMS 15 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch21.html"><span>第 21 章（S₃） 活动、进程与组件生命周期（AMS 10 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch22.html"><span>第 22 章（S₄） 包管理、安装分发与组件解析（PMS 12 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch23.html"><span>第 23 章（S₅） 水平系统服务、多媒体与设备外设</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch24.html"><span>第 24 章 6×5 全域张量真机实验总账与未来五十年十大开放问题</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">形式化附录（A–D）</div>
+<a class="sb-link" href="appendix-a.html"><span>附录 A　数学符号表、公理与核心定理总索引</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-b.html"><span>附录 B　契约 Schema、bridge_lint.py 规则与 A01–A12 对抗反例集</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-c.html"><span>附录 C　全书 16 幅 3D 绿色粉笔黑板教学彩版权威图录</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-d.html"><span>附录 D　一手开源代码仓、证据分级清单与经典参考文献</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+</aside>
+  <main>
+    <article class="board-panel"><span class="part-pill pill-p2">第四卷 · 设计模式体系与 AI Agent 时代桥接工程学</span><div style="margin:12px 0 6px"><span class="ev-tag ev-demo">🎨 本章绑定 3D 绿色粉笔黑板教学彩版（点击可全屏放大）</span></div><div class="plate-banner-grid"><article class="plate-card" data-plate-vol="V4"><div class="plate-thumb-wrap" data-lightbox-src="../assets/plate-10-decision-tree-and-lint.jpg" data-lightbox-title="Plate 10 · 唯一叶五步模式选型决策树与 bridge_lint.py 12 类对抗拦截闸门" data-lightbox-cap="自顶向下绘制严格唯一叶五步判定树，底部以机械齿轮闸门呈现 bridge_lint.py 对 A01–A12 对抗绕过与 Rule 5 UNEXPECTED_UID 的硬拦截。"><img src="../assets/plate-10-decision-tree-and-lint.jpg" alt="Plate 10 · 唯一叶五步模式选型决策树与 bridge_lint.py 12 类对抗拦截闸门" loading="lazy"><span class="plate-zoom-hint">🔍 点击放大 3D 黑板</span></div><div class="plate-meta"><strong>Plate 10 · 唯一叶五步模式选型决策树与 bridge_lint.py 12 类对抗拦截闸门</strong><p>自顶向下绘制严格唯一叶五步判定树，底部以机械齿轮闸门呈现 bridge_lint.py 对 A01–A12 对抗绕过与 Rule 5 UNEXPECTED_UID 的硬拦截。</p><div class="plate-links"><a href="ch17.html">第 17 章</a></div></div></article></div><details class="ch-toc" open><summary>📑 本章小节目录（共 19 节，点击直达）</summary><ul><li style="margin-left:0px"><a href="#17-1-核心命题-选型必须是函数-校验必须能否定">17.1 核心命题：选型必须是函数，校验必须能否定</a></li><li style="margin-left:0px"><a href="#17-2-五步唯一叶判定及完备性边界">17.2 五步唯一叶判定及完备性边界</a></li><li style="margin-left:14px"><a href="#17-2-1-step-1-安全主权红线先于能力复用">17.2.1 Step 1：安全主权红线先于能力复用</a></li><li style="margin-left:14px"><a href="#17-2-2-step-2-动态能力缺席与静态差异接受分叶">17.2.2 Step 2：动态能力缺席与静态差异接受分叶</a></li><li style="margin-left:14px"><a href="#17-2-3-step-3-官方承接-声明式-acl-与窄门复用分叶">17.2.3 Step 3：官方承接、声明式 ACL 与窄门复用分叶</a></li><li style="margin-left:14px"><a href="#17-2-4-step-4-跨进程权威与局部渲染分叶">17.2.4 Step 4：跨进程权威与局部渲染分叶</a></li><li style="margin-left:14px"><a href="#17-2-5-唯一性证明与不可外推条件">17.2.5 唯一性证明与不可外推条件</a></li><li style="margin-left:0px"><a href="#17-3-req-与-proof-双契约-what-how-与证据的三分">17.3 REQ 与 Proof 双契约：WHAT、HOW 与证据的三分</a></li><li style="margin-left:14px"><a href="#17-3-1-req-的关键子结构">17.3.1 REQ 的关键子结构</a></li><li style="margin-left:14px"><a href="#17-3-2-proof-的关键子结构">17.3.2 Proof 的关键子结构</a></li><li style="margin-left:14px"><a href="#17-3-3-两个可计算摘要与上下文绑定">17.3.3 两个可计算摘要与上下文绑定</a></li><li style="margin-left:0px"><a href="#17-4-全规则剖面">17.4  全规则剖面</a></li><li style="margin-left:14px"><a href="#17-4-1-解析与-schema-子集">17.4.1 解析与 Schema 子集</a></li><li style="margin-left:14px"><a href="#17-4-2-req-语义与引用完整性">17.4.2 REQ 语义与引用完整性</a></li><li style="margin-left:14px"><a href="#17-4-3-proof-门禁-证据与状态机">17.4.3 Proof 门禁、证据与状态机</a></li><li style="margin-left:14px"><a href="#17-4-4-4d-坐标-模式与惯用法硬规则">17.4.4 4D 坐标、模式与惯用法硬规则</a></li><li style="margin-left:14px"><a href="#17-4-5-可选-req-交叉校验与-69-项账本">17.4.5 可选 REQ 交叉校验与 69 项账本</a></li><li style="margin-left:0px"><a href="#17-5-十二类对抗性反例的机械拦截剖析">17.5 十二类对抗性反例的机械拦截剖析</a></li><li style="margin-left:0px"><a href="#17-6-工程校验顺序与小结">17.6 工程校验顺序与小结</a></li></ul></details><h1 id="第-17-章-唯一叶子决策树与静态机械校验器-从确定性选型到可证伪门禁">第 17 章　唯一叶子决策树与静态机械校验器：从确定性选型到可证伪门禁</h1>
+<blockquote class="chalk-quote"><strong>彩版锚点</strong>：3D 绿色粉笔黑板教学彩版 <strong>Plate 10</strong>——唯一叶决策树、REQ/Proof 双契约与十二类对抗性反例。<br><strong>证据声明</strong>：本章对决策树、Schema、校验函数、诊断与对抗用例的描述，来自本地 <code>spec/02-BRIDGE-LANGUAGE.md</code>、<code>spec/03-DESIGN-PATTERNS.md</code>、<code>spec/04-FORMAL-FOUNDATIONS.md</code>、<code>schemas/req-card.schema.json</code>、<code>schemas/proof-card.schema.json</code> 与 <code>tools/bridge_lint.py</code> 的逐行阅读，标记为 <strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong>。形式化推导标记为 <strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong>。本章讨论的是静态机检能力，不把它等同于设备行为认证。</blockquote>
+<h2 id="17-1-核心命题-选型必须是函数-校验必须能否定">17.1 核心命题：选型必须是函数，校验必须能否定</h2>
+<p>若同一需求可以被多个“主模式”同时解释，模式目录就会退化为事后命名。唯一叶决策树要求选型成为确定函数：</p>
+<div class="formula-box">D(r)=⟨ p<sub>r</sub>,tau<sub>r</sub>,k<sub>r</sub>⟩,</div>
+<p>其中 <span class="math-inline">p<sub>r</sub></span> 是唯一主模式，<span class="math-inline">tau<sub>r</sub></span> 是一套高频 4D 模板，<span class="math-inline">k<sub>r</sub></span> 是工程车道或拒收路径。这里的“唯一”并不禁止正交辅模式，而是禁止在同一需求切片上同时宣称多个互斥的主要责任结构。混合需求必须先经 <code>slice_group</code> 分解为独立 REQ，再分别求值。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<p>静态校验器则承担相反方向的职责：不是为设计寻找赞美，而是寻找可以否决设计的反例。其判定可写为：</p>
+<div class="formula-box">Lint(x)=
+begin{cases}
+∅,&amp;x<span class="math-rm"> 通过已实现 Schema 与语义规则</span>,\\
+{epsilon<sub>1</sub>,…,epsilon<sub>n</sub>},&amp;<span class="math-rm">至少一项约束被违反</span>.
+end{cases}</div>
+<p>“通过”只表示在当前规则集和输入卡片上没有发现违规，不能推出未建模场景正确，更不能推出运行时等价。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<div class="mermaid-chalk-wrap" data-mermaid-id="mmd-1"><div class="mermaid-bar"><span class="ev-tag ev-src">3D 粉笔拓扑图（离线内置 SVG 渲染）</span><button type="button" class="btn btn-sm mmd-toggle-btn" data-target="mmd-1">查看 Mermaid 源码</button></div><div class="mermaid-svg-host" id="mmd-1-svg"></div><pre class="mermaid-src" id="mmd-1-src" style="display:none">flowchart TD
+  R[&quot;Freeze REQ and split mixed slices&quot;] --&gt; S1{&quot;Sovereignty conflict?&quot;}
+  S1 --&gt;|&quot;yes&quot;| L1[&quot;L1: P-08, TEMPLATE_F, refusal&quot;]
+  S1 --&gt;|&quot;no&quot;| S2{&quot;Absent capability or accepted difference?&quot;}
+  S2 --&gt;|&quot;dynamic&quot;| L2A[&quot;L2a: P-10, TEMPLATE_G, TRACK_B&quot;]
+  S2 --&gt;|&quot;static&quot;| L2B[&quot;L2b: P-10.S1, TEMPLATE_G, TRACK_B&quot;]
+  S2 --&gt;|&quot;no&quot;| S3{&quot;Official subsystem or gated engine?&quot;}
+  S3 --&gt;|&quot;official&quot;| L3[&quot;L3a-L3d: direct or stateful delegation&quot;]
+  S3 --&gt;|&quot;ACL or narrow gate&quot;| L3G[&quot;L3e-L3f: P-02 or P-12, TRACK_C&quot;]
+  S3 --&gt;|&quot;no engine&quot;| S4{&quot;Cross-process authority or local rendering?&quot;}
+  S4 --&gt;|&quot;cross-process&quot;| L4A[&quot;L4a-L4c: P-01, P-07.S1, P-13&quot;]
+  S4 --&gt;|&quot;local&quot;| L4B[&quot;L4d-L4j: rendering, lease, approximation&quot;]
+  L1 --&gt; C[&quot;Validate coordinates, idioms, digests and evidence&quot;]
+  L2A --&gt; C
+  L2B --&gt; C
+  L3 --&gt; C
+  L3G --&gt; C
+  L4A --&gt; C
+  L4B --&gt; C</pre></div>
+<h2 id="17-2-五步唯一叶判定及完备性边界">17.2 五步唯一叶判定及完备性边界</h2>
+<h3 id="17-2-1-step-1-安全主权红线先于能力复用">17.2.1 Step 1：安全主权红线先于能力复用</h3>
+<p>第一问不是“宿主有没有接口”，而是“请求是否触及不可让渡的安全主权”。静默撤锁、硬件信任根签名、默认桌面接管和越权系统诊断一旦成立，直接落入 <strong>L1：P-08 + <code>TEMPLATE_F (X3,Y1,Z3,T0)</code> + 拒收路径</strong>，并以 P-10.S1 提供统一机读拒收。该顺序阻止后续“发现既有引擎”反向洗白主权冲突。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-2-2-step-2-动态能力缺席与静态差异接受分叶">17.2.2 Step 2：动态能力缺席与静态差异接受分叶</h3>
+<p>未触及主权红线时，先区分负空间。运行时探测后按能力分级落 <strong>L2a：P-10 + <code>TEMPLATE_G</code> + <code>TRACK_B</code></strong>；静态确定的差异接受落 <strong>L2b：P-10.S1 + <code>TEMPLATE_G</code> + <code>TRACK_B</code></strong>。两者的 <code>X3/disposition/refusal_kind</code> 必须一致：能力缺席使用 <code>CAPABILITY_ABSENT</code>，平台差异接受使用 <code>PLATFORM_DIFF_ACCEPTED</code>，不得借 <code>TEMPLATE_G</code> 承载安全主权拒收。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-2-3-step-3-官方承接-声明式-acl-与窄门复用分叶">17.2.3 Step 3：官方承接、声明式 ACL 与窄门复用分叶</h3>
+<p>宿主存在另一官方子系统时，按状态与责任分为四叶：<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<div class="table-wrap"><table><thead><tr><th>叶</th><th>必要条件</th><th>唯一主模式、模板与车道</th></tr></thead><tbody><tr><td>L3a</td><td>纯无状态字段或枚举直译，<span class="math-inline">S<sub>B</sub>=∅</span></td><td>P-11；<code>TEMPLATE_A (X1,Y1|Y3,Z1,T0)</code>；TRACK_B</td></tr><tr><td>L3b</td><td>后台单向受控文本投递，无跨进程可变会话</td><td>P-06；<code>TEMPLATE_E (X2,Y3,Z2,T2)</code>；TRACK_B</td></tr><tr><td>L3c</td><td>安全声明式微件或卡片子集</td><td>P-09；<code>TEMPLATE_B (X2,Y3,Z1,T1)</code>；TRACK_B</td></tr><tr><td>L3d</td><td>有状态跨子系统外交转译与生命周期绑定</td><td>P-11；<code>TEMPLATE_B (X2,Y3,Z1,T1)</code>；TRACK_B</td></tr></tbody></table></div>
+<p>若底座已有引擎但被门禁拦截，则进入另外两叶：仅需安装期 ACL 与跨 UID 可见性过滤时为 <strong>L3e：P-02 + <code>TEMPLATE_E</code> + TRACK_C</strong>；需向核准租户开放含安全页退让的窄门时为 <strong>L3f：P-12 + <code>TEMPLATE_E (X2,Y3|Y4,Z2,T2)</code> + TRACK_C</strong>。P-02 可以先裁决资格，P-12 再复用引擎，但主责任只能选一个。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-2-4-step-4-跨进程权威与局部渲染分叶">17.2.4 Step 4：跨进程权威与局部渲染分叶</h3>
+<p>宿主确无对应服务或引擎时，先判别缺位根源。跨进程共享权威或协调缺位进入 <code>Y2</code>，局部渲染与近似进入 <code>Y1/Y3</code>：<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<div class="table-wrap"><table><thead><tr><th>叶</th><th>缺位形状</th><th>唯一主模式、模板与车道</th></tr></thead><tbody><tr><td>L4a</td><td>跨进程独立生存的轻量键值或令牌账本</td><td>P-01；<code>TEMPLATE_D (X2,Y2,Z2,T1|T2)</code>；TRACK_C</td></tr><tr><td>L4b</td><td>跨进程父子嵌入收养与输入链</td><td>P-07.S1；<code>TEMPLATE_D (X2,Y2,Z2,T2)</code>；TRACK_C</td></tr><tr><td>L4c</td><td>拥有者驻留跨进程事务同步</td><td>P-13；<code>TEMPLATE_D (X2,Y2,Z2,T2)</code>；TRACK_C</td></tr><tr><td>L4d</td><td>媒体负 <code>z-order</code> 硬件挖洞</td><td>P-03.S1；<code>TEMPLATE_C (X2,Y1,Z1,T2)</code>；TRACK_B</td></tr><tr><td>L4e</td><td>同任务局部不可触摸覆盖层</td><td>P-03.S2；<code>TEMPLATE_C (X2,Y1,Z1,T2)</code>；TRACK_B</td></tr><tr><td>L4f</td><td>常规父窗内局部合成层</td><td>P-03；<code>TEMPLATE_C (X2,Y1,Z1,T2)</code>；TRACK_B</td></tr><tr><td>L4g</td><td>依附存活父实体的本地归属账本</td><td>P-07；<code>TEMPLATE_C (X2,Y1,Z1,T1)</code>；TRACK_B</td></tr><tr><td>L4h</td><td>NDK 有界缓存环离屏近似</td><td>P-04.S1；<code>TEMPLATE_E (X2,Y3,Z2,T2)</code>；TRACK_C</td></tr><tr><td>L4i</td><td>整窗限时租约能力近似</td><td>P-04；<code>TEMPLATE_E (X2,Y3,Z2,T2)</code>；TRACK_B</td></tr><tr><td>L4j</td><td>连续态到离散态的单调折算与防抖</td><td>P-05；<code>TEMPLATE_E (X2,Y3,Z2,T2)</code>；TRACK_B</td></tr></tbody></table></div>
+<p>Step 5 不再选模式，而是执行完整性检查：原始需求若同时包含允许面与拒收面，必须拆成独立 REQ 并重新从 Step 1 走起。简单无状态局部纯函数查表可以使用 <code>arch_patterns=[]</code> 配合 HB-09，不必强行制造架构模式。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-2-5-唯一性证明与不可外推条件">17.2.5 唯一性证明与不可外推条件</h3>
+<p><strong>命题</strong>：在同一已切片的 REQ 上，决策树至多产生一个叶。证明依赖三条：每个 Step 只沿满足条件的分支继续；各分支的判定条件互斥；叶节点被定义为返回点而非继续扩展点。混合输入若同时满足多个分支，说明切片前提被破坏，应返回 Step 5 拆片，而非引入“多主模式叶”。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<p>这是一棵<strong>有限、工程可判定的路由树</strong>，不是对无限实现空间的全局最优证明。自然语言问题仍可能需要源码和实验才能回答；无法判定时应保留 UNKNOWN，而不是把不确定答案强行推进某个叶。高频模板也只覆盖 108 格中的 18 格，其余合法非模板格必须给出 <code>non_template_justification</code> 并通过全部硬规则。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h2 id="17-3-req-与-proof-双契约-what-how-与证据的三分">17.3 REQ 与 Proof 双契约：WHAT、HOW 与证据的三分</h2>
+<p>双契约不是把同一份 YAML 拆成两份，而是建立三个不可互相替代的陈述面：REQ 描述外部可观察需求，Proof 的 <code>bridge_language</code> 描述实现选择，Proof 的 <code>gates/scope/evidence_*</code> 描述该实现已取得的证据。Schema 顶层均设置 <code>additionalProperties:false</code>，先阻断未登记字段，再进入语义交叉校验。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<div class="table-wrap"><table><thead><tr><th>契约面</th><th>顶层必需内容</th><th>核心不变量</th><th>不得替代的职责</th></tr></thead><tbody><tr><td>REQ <code>bridge-req/v3</code></td><td>身份/修订、owner/approvers、source、priority/track、hardware_sensitive、apis、scenarios、non_goals、dependencies、source_locks、contract_assertions、nfr、security_privacy、ownership、verification、lifecycle、change_control、evidence_policy</td><td>纯 WHAT、正负双面、来源锁定、独立外部判据、owner 不自批</td><td>不写架构模式或适配层内部实现来替代需求分析</td></tr><tr><td>Proof <code>bridge-proof-card/v3.0</code></td><td>spec_version、REQ 三元引用、attempt_id、两个摘要、scope、non_claims、bridge_language、gates、evidence_level、verification_state、certification_status、signatures</td><td>HOW 与证据受同一上下文约束，范围外结论显式排除</td><td>不用实现存在或自填门禁替代外部实证</td></tr></tbody></table></div>
+<h3 id="17-3-1-req-的关键子结构">17.3.1 REQ 的关键子结构</h3>
+<p><code>apis[]</code> 至少一项，每项包含精确 FQN、方法签名、facade、调用者权限和双侧 <code>sourceAnchor</code>；锚点要求相对路径、正行号、符号与 blob SHA-256。<code>scenarios[]</code> 通过 <code>api_refs</code> 引用接口，<code>contract_assertions[]</code> 再绑定 API、预期来源与外部 oracle。<code>verification.assertion_ids</code> 必须与断言 ID 集合精确相等，<code>g7_cases[]</code> 只能引用已声明断言。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p><code>nfr</code> 覆盖性能、资源、功耗热、可靠性、恢复、兼容性与可观测性，其中崩溃率与 ANR 上限为零，残留资源上限为零，桥日志不得作为唯一观察面。<code>security_privacy</code> 要求资产、信任边界、攻击者、数据分类、权限、威胁与日志政策；权限撤权断言和威胁的 G7 引用必须能回指。<code>ownership</code> 将允许路径、补丁预算、受保护路径与 Kill-Switch 绑定，<code>TRACK_B</code> 要求 <code>ZERO_PATCH</code> 且不触碰受保护路径。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-3-2-proof-的关键子结构">17.3.2 Proof 的关键子结构</h3>
+<p><code>scope</code> 固定 candidate SHA/tree、main/merge-base、制品 SHA、硬件敏感性、设备、形态与 ABI；<code>non_claims</code> 至少一项。<code>bridge_language</code> 包含 4D 坐标、处置、拒收类型、失配集合、九式、架构模式、惯用法、部署载具、补丁层级和 Kill-Switch。<code>disposition</code> 与 <code>refusal_kind</code> 是不同坐标，不能以一个“支持/不支持”字段混写。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p><code>gates</code> 包含 G1、G2、G3、G4A、G4B、G4_Aggregate、G5、G6、G7 九个结果对象，对应 7 道顶层门和 8 个执行检查点。G5 另含参照端、实际目标端、要求与已执行断言；G6 含同序列号、三配置×三套件和基线回访；G7 的每个故障用例绑定 API、<code>fault_observed</code> 与 verdict。裁决闭集只有 <code>PASS/FAIL/UNKNOWN/BLOCKED</code>，PASS 必须配 <code>exit_code=0</code>，其他裁决必须非零。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-3-3-两个可计算摘要与上下文绑定">17.3.3 两个可计算摘要与上下文绑定</h3>
+<p><code>realization_digest=SHA256(JCS(bridge_language))</code> 锁定实现选择；<code>context_digest=SHA256(JCS({req_id,req_revision,req_sha256,realization_digest,scope}))</code> 再把需求版本、实现与验证范围绑定。<code>sync_proof_digests</code> 只是生成示范卡的辅助函数，校验器始终独立重算，不能信任卡片自报值。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>形式化地说，若攻击者修改载具 <span class="math-inline">v</span> 而保持摘要不改，则 <span class="math-inline"><span class="math-rm">Digest</span>(v&#x27;)≠<span class="math-rm">Digest</span>(v)</span> 会在摘要比较中暴露；SHA-256 的抗碰撞性质不是本章要重新证明的命题，工程重点是<strong>校验器确实重算并比较，而非仅检查字段存在</strong>。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h2 id="17-4-全规则剖面">17.4 <code>bridge_lint.py</code> 全规则剖面</h2>
+<h3 id="17-4-1-解析与-schema-子集">17.4.1 解析与 Schema 子集</h3>
+<p>解析层只接受严格 YAML 1.2 的 JSON 兼容子集：拒绝 anchor、alias、自定义 tag、tab 缩进、非有限浮点数与重复键；flow syntax 必须是合法 JSON。JSON 同样拒绝重复键和非有限常量。Schema 校验覆盖本地 <code>$ref</code>、const、enum、type、字符串长度/正则/RFC3339、数值范围、数组最小项/唯一项、对象必需字段与禁止附加字段；外部 <code>$ref</code> 不在支持范围内。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-4-2-req-语义与引用完整性">17.4.2 REQ 语义与引用完整性</h3>
+<div class="table-wrap"><table><thead><tr><th>检查面</th><th>机械条件</th><th>代表诊断</th></tr></thead><tbody><tr><td>审批独立</td><td>owner 不得出现在 approvers 或 change_control.approved_by</td><td><code>APPROVAL_CONFLICT</code></td></tr><tr><td>时间与修订</td><td>approved_at 不早于 updated_at；revision&gt;1 时 base_revision 必须前一版且有 supersedes</td><td><code>TIMESTAMP_ORDER</code>、<code>REVISION_LINEAGE</code></td></tr><tr><td>API 与锚点</td><td>api_id 唯一，line_start 不大于 line_end</td><td><code>DUPLICATE_ID</code>、<code>ANCHOR_RANGE</code></td></tr><tr><td>场景与依赖图</td><td>api_refs 有目标；节点唯一，边的 from/to 均存在</td><td><code>DANGLING_REF</code></td></tr><tr><td>断言与 G7</td><td>verification.assertion_ids 与声明集合精确相等；G7 ID 唯一且引用有效</td><td><code>ASSERTION_MISMATCH</code>、<code>DANGLING_REF</code></td></tr><tr><td>权限与威胁</td><td>撤权断言、威胁断言和 G7 引用均存在</td><td><code>DANGLING_REF</code></td></tr><tr><td>车道与补丁</td><td>ZERO_PATCH 不得列补丁文件；TRACK_B 必须零补丁且不碰受保护路径</td><td><code>POLICY_DENIED</code></td></tr><tr><td>生命周期</td><td>DEPRECATED 需要通知与迁移指南；RETIRED 不得有活动消费者</td><td><code>LIFECYCLE_VIOLATION</code></td></tr></tbody></table></div>
+<p>Schema 通过后才执行这些语义检查；因此“字段形状合法”不能掩盖引用悬空或审批冲突。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-4-3-proof-门禁-证据与状态机">17.4.3 Proof 门禁、证据与状态机</h3>
+<div class="table-wrap"><table><thead><tr><th>检查面</th><th>机械条件</th><th>代表诊断</th></tr></thead><tbody><tr><td>摘要</td><td>两个摘要现场重算并逐值比较</td><td><code>REALIZATION_DIGEST_MISMATCH</code>、<code>CONTEXT_DIGEST_MISMATCH</code></td></tr><tr><td>门禁信封</td><td>PASS 对应零退出码，非 PASS 对应非零退出码</td><td><code>GATE_ENVELOPE</code></td></tr><tr><td>G4 双向派生</td><td>双 PASS→PASS；任一 FAIL→FAIL；否则任一 BLOCKED→BLOCKED；其余 UNKNOWN</td><td><code>G4_AGGREGATE_VIOLATION</code></td></tr><tr><td>G5 完整性</td><td>PASS 要求执行断言集合等于要求集合且目标端非空</td><td><code>G5_INCOMPLETE</code></td></tr><tr><td>G6 零回归</td><td>PASS 要求同序列号、A&#x27; 为 PASS、3×3 全 PASS</td><td><code>G6_VIOLATION</code></td></tr><tr><td>G7 故障实证</td><td>PASS 要求每例 <code>fault_observed=true</code> 且 verdict=PASS</td><td><code>G7_VIOLATION</code></td></tr><tr><td>证据单调性</td><td>source_only→UNVERIFIED；build/host/device→PARTIALLY_VERIFIED 及相应门禁/制品；independent_oracle→G5 PASS</td><td><code>EVIDENCE_MONOTONICITY</code>、<code>SCOPE_INCOMPLETE</code></td></tr><tr><td>认证状态</td><td>每种 certification_status 精确检查坐标、证据、门禁、制品、签名和基线</td><td><code>STATUS_VIOLATION</code>、<code>FALSIFIED_COORDS</code>、<code>SIGNATURE_MISSING</code>、<code>BASE_DRIFT</code></td></tr></tbody></table></div>
+<p><code>SPEC_APPROVED</code> 只需 G1–G3，但不得用于安全主权或能力缺席的拒收终态；<code>DESIGN_FALSIFIED</code> 必须保持 <code>source_only/UNVERIFIED</code>。<code>BUILD_VERIFIED</code>、<code>HOST_VERIFIED</code>、<code>DEVICE_PARTIAL</code> 分别对应 build、host、device 证据及递增门禁。<code>HIL_GREEN</code> 要求全部检查点、独立 oracle 与基线一致；<code>CERTIFIED_WITHIN_SCOPE</code> 另需 VERIFIED 和双签；<code>FALSIFIED_UNSUPPORTED</code> 需要负例 G5 与控制器签名，不能与支持型认证混用。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-4-4-4d-坐标-模式与惯用法硬规则">17.4.4 4D 坐标、模式与惯用法硬规则</h3>
+<div class="table-wrap"><table><thead><tr><th>规则</th><th>机械拦截内容</th><th>代表诊断</th></tr></thead><tbody><tr><td>Rule 1 / 1b</td><td>Z3 只允许 X3 且必须是安全主权拒收；X2 与 T0 矛盾</td><td><code>COORDS_SECURITY</code>、<code>COORDS_CONTRADICTION</code></td></tr><tr><td>Rule 2</td><td>模板元组精确匹配；非模板合法格必须说明；TEMPLATE_G 限定负空间类型</td><td><code>TEMPLATE_MISMATCH</code>、<code>NON_TEMPLATE_JUSTIFICATION</code>、<code>TEMPLATE_G_REFUSAL</code></td></tr><tr><td>Rule 3</td><td>Y4 不得声称 ZERO_PATCH，且不得进入 TRACK_B</td><td><code>COORDS_POLICY</code>、<code>POLICY_DENIED</code></td></tr><tr><td>Rule 4</td><td>T1 需要死亡/重启故障；T2 同时需要死亡/重启与抢占/撤权/TTL</td><td><code>COORDS_G7_REQUIRED</code></td></tr><tr><td>Rule 4b</td><td>指定高敏模式必须 T2 且含 SECURITY_PAGE_SWITCH</td><td><code>PATTERN_T2_REQUIRED</code>、<code>PATTERN_SECURITY_PAGE_G7_REQUIRED</code></td></tr><tr><td>Rule 5</td><td>Z2、Y2、指定鉴权模式或 HB-07 必须含 UNEXPECTED_UID</td><td><code>RULE5_CALLING_UID_AUTH</code></td></tr><tr><td>Rule 6</td><td>历史弃用别名和目录外模式一律拒绝</td><td><code>DEPRECATED_PATTERN_ALIAS</code>、<code>UNKNOWN_PATTERN</code></td></tr><tr><td>Rule 7</td><td>每个实现惯用法服务已选模式，每个已选模式有实现惯用法；HB-12 不算实现</td><td><code>SERVES_CLOSURE</code>、<code>SERVES_UNCOVERED_PATTERN</code></td></tr></tbody></table></div>
+<p>这些规则直接读取 Proof 内嵌 G7 <code>fault_type</code>，即使调用时省略 <code>--req</code>，Rule 4、Rule 5 与模式驱动 T2 仍然生效。该设计封堵“去掉配对 REQ 就降低检查强度”的旁路。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="17-4-5-可选-req-交叉校验与-69-项账本">17.4.5 可选 REQ 交叉校验与 69 项账本</h3>
+<p>提供 <code>--req</code> 时，校验器继续比较硬件敏感性、REQ ID/修订、REQ 规范摘要、G5 必需断言、REQ/Proof 的 G7 case ID 与 fault_type，以及 Proof <code>bound_apis</code> 是否属于 REQ。69 项差异账本另有独立入口：固定 <code>bridge-differences-ledger/v3.0</code>、恰好 69 项、WMS 子集恰好 15 项，检查差异 ID 唯一、PMS 命名空间不撞模式、主模式属于闭集、4D 模板一致、宏观视图/API 集/REQ 引用/实现状态存在，并拒绝机拼摘要与遗留符号。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h2 id="17-5-十二类对抗性反例的机械拦截剖析">17.5 十二类对抗性反例的机械拦截剖析</h2>
+<p>以下反例均来自校验器内建 <code>ADV-A01..A12</code>，描述的是静态测试构造，不是本章重新执行设备攻击。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<div class="table-wrap"><table><thead><tr><th>反例</th><th>前置与破坏点</th><th>机械观测与修复定理</th></tr></thead><tbody><tr><td><strong>A01　省略 REQ 旁路</strong></td><td>Proof 使用 Z2/Y2、T2 与鉴权模式，却只在 G7 留 PROCESS_KILL，并不提供配对 REQ</td><td>内嵌 fault_type 仍触发 Rule 5 与 T2 检查；修复为补 UNEXPECTED_UID、抢占与死亡用例，不能靠省略参数降规</td></tr><tr><td><strong>A02　设计期冒充实证拒收</strong></td><td>在运行门禁 UNKNOWN、E1/UNVERIFIED 时声明 FALSIFIED_UNSUPPORTED</td><td>状态机要求 G4A/G4B/G4/G5 与独立 oracle；修复为退回 DESIGN_FALSIFIED 或补齐负例实证</td></tr><tr><td><strong>A03　处置和认证自相矛盾</strong></td><td>X3 却声明 SUPPORTED，同时把 PLATFORM_DIFF_ACCEPTED 写成 FALSIFIED_UNSUPPORTED</td><td><code>DISPOSITION_MISMATCH</code> 与状态分支约束同时拒绝；修复为分别表达差异接受与实证不支持</td></tr><tr><td><strong>A04　无制品声称构建验证</strong></td><td>BUILD_VERIFIED 搭配 source_only、UNVERIFIED 和空 artifact</td><td>构建证据、部分验证状态和非空制品缺一不可；修复为降级 DRAFT/SPEC_APPROVED 或真实双建</td></tr><tr><td><strong>A05　跳过构建主机门</strong></td><td>G4B PASS、device 证据和 DEVICE_PARTIAL，但 G4A 未 PASS</td><td>device 证据与 DEVICE_PARTIAL 均要求 G4A/G4B/G4；修复为完成构建主机门</td></tr><tr><td><strong>A06　G4 聚合被人为改写</strong></td><td>G4A 与 G4B 都 PASS，G4_Aggregate 却 UNKNOWN</td><td>双向派生函数要求 PASS；修复为重新计算聚合而非手填结论</td></tr><tr><td><strong>A07　高敏模式降格时间轴</strong></td><td>P-03/P-03.S1 被写成 T1，以逃避安全页测试</td><td>模式驱动最小 T2 规则直接拒绝；修复为 T2 并加入 SECURITY_PAGE_SWITCH</td></tr><tr><td><strong>A08　单向填写惯用法</strong></td><td>同时声明 P-03/P-04，仅 HB-06 服务 P-04，P-03 无支撑</td><td><code>SERVES_UNCOVERED_PATTERN</code> 暴露覆盖缺项；修复为增加服务 P-03 的真实惯用法</td></tr><tr><td><strong>A09　删除载具但保留摘要</strong></td><td>修改 deployment_vehicles 而不更新 realization/context digest</td><td>两个摘要现场重算后失配；修复为重新生成卡片并审查上下文变化，而非复制旧摘要</td></tr><tr><td><strong>A10　历史封禁别名复活</strong></td><td>在 arch_patterns 中填入规范已封禁的历史别名</td><td>Schema 枚举与显式 <code>DEPRECATED_PATTERN_ALIAS</code> 双重拒绝；修复为使用现行独立主模式，不保留旧字面</td></tr><tr><td><strong>A11　目录外成员与空实现覆盖</strong></td><td>使用未登记的 P-01.S1，并只填写 HB-12</td><td><code>UNKNOWN_PATTERN</code> 先拒绝非法 ID，Serves 规则亦不允许验证设施冒充实现；修复为登记内 ID 与真实服务惯用法</td></tr><tr><td><strong>A12　源码证据冒充硬件在环</strong></td><td>HIL_GREEN 搭配 source_only、UNVERIFIED、空 artifact</td><td>全部检查点、独立 oracle、制品和基线条件不满足；修复为降低认证状态并补齐实证</td></tr></tbody></table></div>
+<p><strong>反例 C17-1（规则全集不等于行为全集）</strong>：前置为一张 Proof 通过全部静态规则；破坏点可以是测试从未运行或宿主存在未建模共享状态；观测症状为静态 PASS 与运行时失败并存；修复定理是将静态 PASS 限定为设计期证据，再由 G4–G7 和独立神谕取得运行证据。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<p><strong>反例 C17-2（切片遗漏破坏唯一叶）</strong>：前置为同一 REQ 同时含合法通知与越权锁窗；破坏点是把允许面和主权拒收面塞入同一坐标；观测症状为任何单叶都无法同时保持两类结果；修复定理是建立 <code>slice_group</code>，分别求值并保留 companion REQ 引用。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h2 id="17-6-工程校验顺序与小结">17.6 工程校验顺序与小结</h2>
+<p>可复现的静态审查应按以下顺序进行：先以严格解析器读取 REQ；执行 REQ Schema 与语义检查；再解析 Proof；重算两个摘要；检查门禁信封、G4/G5/G6/G7；核对认证状态和证据等级；执行 4D、模式与 Serves 硬规则；最后在提供 REQ 时做双向交叉校验。差异账本使用独立 <code>differences</code> 入口，不能与单张 Proof 的通过混为一谈。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>唯一叶树解决“主要责任结构是否确定”，双契约解决“需求、实现与证据是否分账”，全规则校验解决“已知旁路能否被机械否定”。三者共同形成可证伪的工程基线，但其结论强度始终受输入真源、规则覆盖和实际执行证据约束。静态 PASS 的正确解释是<strong>获准进入下一验证阶段</strong>，而不是系统行为已被证明。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p><nav class="pager" aria-label="章节翻页"><a class="btn" href="ch16.html">◀ 上一节：第 16 章　十三项架构模式与十二项工程惯用法</a><a class="btn" href="ch18.html">下一节：第 18 章　AI Agent 时代并行赛马、批量列 ▶</a></nav></article>
+  </main>
+</div>
+
+<div id="plateLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="3D 彩版放大预览">
+  <img id="lbImg" src="" alt="">
+  <div class="lightbox-bar">
+    <button type="button" class="btn btn-sm" id="lbPrevBtn">◀ 上一幅</button>
+    <span id="lbTitle" class="lightbox-title"></span>
+    <button type="button" class="btn btn-sm" id="lbNextBtn">下一幅 ▶</button>
+    <button type="button" class="btn btn-sm" id="lbCloseBtn">✕ 关闭 (Esc)</button>
+    <div id="lbCap" class="lightbox-cap"></div>
+  </div>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/chalkboard.js"></script>
+</body>
+</html>

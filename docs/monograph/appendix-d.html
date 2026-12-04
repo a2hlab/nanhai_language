@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>附录 D　一手开源代码仓、证据分级清单与经典参考文献 · 跨操作系统桥接原理、正交维度与工程学</title>
+<link rel="stylesheet" href="assets/chalkboard.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span>《跨操作系统桥接原理、正交维度与工程学》</span>
+      <span class="brand-badge">3D 绿色粉笔黑板典藏版</span>
+    </a>
+    <nav class="top-nav" aria-label="顶栏导航">
+      <a href="index.html" class="">总览首页</a>
+      <a href="gallery.html" class="">16 幅立体彩版</a>
+      <a href="outline.html" class="">全书总纲</a>
+      <a href="ch01.html" class="">从第 1 章读起</a>
+      <a href="ch24.html" class="">6×5 张量总账</a>
+      <a href="../index.html">← 规范互动手册</a>
+    </nav>
+    <div class="search-box">
+      <input id="bookSearchInput" type="search" placeholder="全书即时检索（章节 / 维度 / 彩版 / 术语）…" aria-label="全书检索">
+      <div id="bookSearchResults" class="search-results"></div>
+    </div>
+  </div>
+</header>
+
+<div class="book-shell">
+  <aside class="sidebar" aria-label="全书五卷目录">
+<div style="font-weight:800;font-size:14px;color:var(--chalk-white);padding:2px 6px 8px;border-bottom:1px dashed var(--border-chalk)">全书目录 · 5 卷 24 章 16 彩版</div>
+<a class="sb-link" href="index.html"><span>🏛 专著总览与张量导读</span><span class="sb-dot">首页</span></a>
+<a class="sb-link" href="gallery.html"><span>🎨 16 幅 3D 绿黑板立体画廊</span><span class="sb-dot">16+3</span></a>
+<a class="sb-link" href="outline.html"><span>📜 终极正交大纲（Syllabus）</span><span class="sb-dot">总纲</span></a>
+<div class="sb-vol">第一卷 · 第一性原理、形式化语言与四重完备性定理</div>
+<a class="sb-link" href="ch01.html"><span>第 1 章 跨操作系统桥接的本体论</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch02.html"><span>第 2 章 语义等价、双神谕裁决与三元边界公设</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch03.html"><span>第 3 章 四维正交失配空间与形式化桥接语言</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch04.html"><span>第 4 章 组合代数、失败边界与四重完备性定理</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第二卷 · 五十年历史谱系与十二大开源项目源码解剖</div>
+<a class="sb-link" href="ch05.html"><span>第 5 章 六大历史范式统一谱系与范式迁徙动力学</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch06.html"><span>第 6 章 范式 I &amp; II 源码解剖：Linuxulator、Wine/Proton、Darling、Cygwin</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch07.html"><span>第 7 章 范式 III &amp; IV 源码解剖：gVisor、Anbox → Waydroid</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch08.html"><span>第 8 章 范式 V 源码解剖与闭源系统对照：WSLg、ARCVM、WSA、Rosetta 2</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch09.html"><span>第 9 章 十二大项目源码综合矩阵与七大历史铁律</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第三卷 · 横切六大正交维度专论</div>
+<a class="sb-link" href="ch10.html"><span>第 10 章（Q₁） 功能与语义保真维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch11.html"><span>第 11 章（Q₂） 安全主权与信任边界维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch12.html"><span>第 12 章（Q₃） 性能、资源与功耗维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch13.html"><span>第 13 章（Q₄） 可靠性、故障隔离与恢复维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch14.html"><span>第 14 章（Q₅） 演进性、宿主侵入度与维护成本维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch15.html"><span>第 15 章（Q₆） 契约泛化与硬件可移植维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第四卷 · 设计模式体系与 AI Agent 时代桥接工程学</div>
+<a class="sb-link" href="ch16.html"><span>第 16 章 十三项架构模式与十二项工程惯用法</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch17.html"><span>第 17 章 唯一叶子决策树与静态机械校验器（bridge_lint.py）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch18.html"><span>第 18 章 AI Agent 时代并行赛马、批量列车与 OLP v3 治理</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第五卷 · 纵切五大正交子系统端到端实证</div>
+<a class="sb-link" href="ch19.html"><span>第 19 章（S₁） 运行时底座、IPC 总线与文件系统</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch20.html"><span>第 20 章（S₂） 窗口管理、图形合成与输入交互（WMS 15 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch21.html"><span>第 21 章（S₃） 活动、进程与组件生命周期（AMS 10 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch22.html"><span>第 22 章（S₄） 包管理、安装分发与组件解析（PMS 12 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch23.html"><span>第 23 章（S₅） 水平系统服务、多媒体与设备外设</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch24.html"><span>第 24 章 6×5 全域张量真机实验总账与未来五十年十大开放问题</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">形式化附录（A–D）</div>
+<a class="sb-link" href="appendix-a.html"><span>附录 A　数学符号表、公理与核心定理总索引</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-b.html"><span>附录 B　契约 Schema、bridge_lint.py 规则与 A01–A12 对抗反例集</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-c.html"><span>附录 C　全书 16 幅 3D 绿色粉笔黑板教学彩版权威图录</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link current" href="appendix-d.html"><span>附录 D　一手开源代码仓、证据分级清单与经典参考文献</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+</aside>
+  <main>
+    <article class="board-panel"><span class="part-pill pill-p2">形式化附录 · Appendix D</span><details class="ch-toc" open><summary>📑 附录目录（22 节）</summary><ul><li><a href="#d-1-证据等级与引用规则">D.1 证据等级与引用规则</a></li><li><a href="#d-2-十二类历史系统的上游与文档锚点">D.2 十二类历史系统的上游与文档锚点</a></li><li><a href="#d-2-1-freebsd-linuxulator">D.2.1 FreeBSD Linuxulator</a></li><li><a href="#d-2-2-wine-proton">D.2.2 Wine / Proton</a></li><li><a href="#d-2-3-darling-与-darlingserver">D.2.3 Darling 与 darlingserver</a></li><li><a href="#d-2-4-cygwin">D.2.4 Cygwin</a></li><li><a href="#d-2-5-gvisor">D.2.5 gVisor</a></li><li><a href="#d-2-6-anbox">D.2.6 Anbox</a></li><li><a href="#d-2-7-waydroid">D.2.7 Waydroid</a></li><li><a href="#d-2-8-wsl2-与-wslg">D.2.8 WSL2 与 WSLg</a></li><li><a href="#d-2-9-chromeos-arcvm-组成仓">D.2.9 ChromeOS ARCVM 组成仓</a></li><li><a href="#d-2-10-windows-subsystem-for-android-文档对照">D.2.10 Windows Subsystem for Android（文档对照）</a></li><li><a href="#d-2-11-alien-dalvik-blackberry-android-runtime-文档对照">D.2.11 Alien Dalvik / BlackBerry Android Runtime（文档对照）</a></li><li><a href="#d-2-12-apple-rosetta-跨-isa-正交对照">D.2.12 Apple Rosetta（跨 ISA 正交对照）</a></li><li><a href="#d-3-历史项目证据使用的反例">D.3 历史项目证据使用的反例</a></li><li><a href="#反例-d-1-仓存在不能证明文件存在">反例 D-1：仓存在不能证明文件存在</a></li><li><a href="#反例-d-2-官方文档不能反推私有实现">反例 D-2：官方文档不能反推私有实现</a></li><li><a href="#反例-d-3-移动-head-使历史引用失去可复现性">反例 D-3：移动 HEAD 使历史引用失去可复现性</a></li><li><a href="#d-4-经典操作系统与体系结构参考文献">D.4 经典操作系统与体系结构参考文献</a></li><li><a href="#d-4-1-基础著作与原始论文">D.4.1 基础著作与原始论文</a></li><li><a href="#d-4-2-适配-架构失配与拦截安全文献">D.4.2 适配、架构失配与拦截安全文献</a></li><li><a href="#d-5-证据分级的出版审稿规则">D.5 证据分级的出版审稿规则</a></li></ul></details><h1 id="附录-d-一手源码仓-证据分级与经典参考文献">附录 D　一手源码仓、证据分级与经典参考文献</h1>
+<blockquote class="chalk-quote"><strong>图注锚点</strong>：<code>Plate 05–07</code>（五十年历史范式与范式 I–V 一手源码剖面）；联映 <code>Plate 08</code>（<code>6D × 5S</code> 正交张量与跨项目对照）。<br><strong>收录原则</strong>：上游仓锚点必须能定位公开项目；具体源码事实须继续绑定分支、提交或原始文件。闭源系统仅引用官方文档或明确标注为社区文档，不伪称阅读过源码。全文不包含本机路径、内部主机名或设备标识。<br><strong>快照说明</strong>：下列提交号来自本次只读 <code>git ls-remote</code>、公开 API 或原始文件核验。移动分支的后续变化不自动更新本附录，也不反向改变历史证据的适用范围。</blockquote>
+<h2 id="d-1-证据等级与引用规则">D.1 证据等级与引用规则</h2>
+<div class="table-wrap"><table><thead><tr><th>标签</th><th>本附录中的精确含义</th><th>允许支持的陈述</th><th>不得支持的陈述</th></tr></thead><tbody><tr><td><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></td><td>已逐行读取本地规范、真实校验器或可读源码树</td><td>当前规范字段、代码规则、已核对的本地事实</td><td>未执行的真机行为、外部项目内部事实</td></tr><tr><td><span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span></td><td>已读取公开仓元数据、远端 HEAD、API 条目或原始源码文件</td><td>仓存在、快照提交、已核路径和已读源码内容</td><td>未读目录/符号、运行时性能、所有分支一致性</td></tr><tr><td><span class="ev-tag ev-coral">DOCUMENTATION_ONLY</span></td><td>仅使用官方文档、出版元数据或明确降级的社区资料</td><td>文档公开的架构、支持范围、出版信息</td><td>私有实现细节、未公开符号、源码级证明</td></tr><tr><td><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></td><td>仅用于由显式定义和前提推出的逻辑结论</td><td>有界形式命题与反例推导</td><td>历史事实、实测数字或上游代码存在性</td></tr></tbody></table></div>
+<div class="mermaid-chalk-wrap" data-mermaid-id="mmd-1"><div class="mermaid-bar"><span class="ev-tag ev-src">3D 粉笔拓扑图（离线内置 SVG 渲染）</span><button type="button" class="btn btn-sm mmd-toggle-btn" data-target="mmd-1">查看 Mermaid 源码</button></div><div class="mermaid-svg-host" id="mmd-1-svg"></div><pre class="mermaid-src" id="mmd-1-src" style="display:none">flowchart LR
+  CL[&quot;Claim about a system&quot;] --&gt; S{&quot;Source class&quot;}
+  S --&gt;|&quot;local readable tree&quot;| L[&quot;LOCAL_TREE_VERIFIED&quot;]
+  S --&gt;|&quot;public source repository&quot;| U[&quot;UPSTREAM_PUBLIC_REPO_VERIFIED&quot;]
+  S --&gt;|&quot;official docs or publications&quot;| D[&quot;DOCUMENTATION_ONLY&quot;]
+  S --&gt;|&quot;deduction from explicit premises&quot;| A[&quot;AXIOMATIC_PROOF&quot;]
+  L --&gt; B[&quot;Bind path, revision and exact claim&quot;]
+  U --&gt; B
+  D --&gt; B
+  A --&gt; B
+  B --&gt; C[&quot;Reject evidence-grade inflation&quot;]</pre></div>
+<p><strong>引用最小单元</strong>：不是“某项目已知”，而是“哪个仓、哪个提交、哪个路径、哪段内容支持哪一句话”。项目主页、目录列表、原始源码和官方文档分别提供不同强度的证据。<span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></p>
+<h2 id="d-2-十二类历史系统的上游与文档锚点">D.2 十二类历史系统的上游与文档锚点</h2>
+<p>大纲把若干闭源对照与开源项目并列为“十二大项目”。本附录保留十二个比较对象，但不把闭源对象改称“已验证开源仓”。其中九组具有公开源码锚点，WSA、Alien Dalvik/BlackBerry Android Runtime、Rosetta 仅具文档证据。<span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></p>
+<h3 id="d-2-1-freebsd-linuxulator">D.2.1 FreeBSD Linuxulator</h3>
+<ul class="chalk-list"><li><strong>上游仓</strong>：<a href="https://github.com/freebsd/freebsd-src">freebsd/freebsd-src</a>，快照 <code>f5c22a92bfbcad347c66a79a456bc522eb4b1f78</code>。</li><li><strong>源码锚点</strong>：<a href="https://github.com/freebsd/freebsd-src/blob/f5c22a92bfbcad347c66a79a456bc522eb4b1f78/sys/amd64/linux/linux_sysvec.c"> PH0 </a>；另可定位 <code>sys/compat/linux/</code> 与 <code>sys/amd64/linux/</code>。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 已读取原始 <code>linux_sysvec.c</code>，可确认 Linux ABI 的 <code>sysentvec</code>、信号与错误映射、ELF brand 等内核侧机制。树内演进成本、长期维护结论须另引版本史，不能由单文件推出。</li></ul>
+<h3 id="d-2-2-wine-proton">D.2.2 Wine / Proton</h3>
+<ul class="chalk-list"><li><strong>Wine 公开镜像</strong>：<a href="https://github.com/wine-mirror/wine">wine-mirror/wine</a>，快照 <code>4e9b98f157d13c5a8c86a0eeaf239e1f25553018</code>；项目 canonical 入口为 <a href="https://gitlab.winehq.org/wine/wine">Wine GitLab</a>。</li><li><strong>Wine 源码锚点</strong>：<a href="https://github.com/wine-mirror/wine/blob/4e9b98f157d13c5a8c86a0eeaf239e1f25553018/server/protocol.def"> PH0 </a>，已核到请求/响应头、句柄类型和协议定义。</li><li><strong>Proton 上游仓</strong>：<a href="https://github.com/ValveSoftware/Proton">ValveSoftware/Proton</a>，快照 <code>e78e12322b45bb31e95420a98d41e9aa13c2c07f</code>；<a href="https://github.com/ValveSoftware/Proton/blob/e78e12322b45bb31e95420a98d41e9aa13c2c07f/README.md"> PH1 </a> 明确 Proton 使用 Wine，并列出 <code>dxvk</code> 与 <code>vkd3d-proton</code> 子组件。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 支持中心服务协议和 Proton 组成关系。具体 <code>ntsync</code> 内核版本、性能提升幅度和迁移收益必须另绑定内核源码与独立测量，不能从协议文件或 README 推导。</li></ul>
+<h3 id="d-2-3-darling-与-darlingserver">D.2.3 Darling 与 darlingserver</h3>
+<ul class="chalk-list"><li><strong>主仓</strong>：<a href="https://github.com/darlinghq/darling">darlinghq/darling</a>，快照 <code>1afb443bc60b6fdcc67ec8afbbdad891d7226462</code>。</li><li><strong>子模块事实</strong>：主仓 <code>src/external/darlingserver</code> 的公开 API 条目类型为 <code>submodule</code>，指向 <code>darlinghq/darlingserver</code>，子模块提交为 <code>659d501cc2563db337174caf99bde96db51e2d8f</code>。</li><li><strong>实际服务仓</strong>：<a href="https://github.com/darlinghq/darlingserver">darlinghq/darlingserver</a>；其 <a href="https://github.com/darlinghq/darlingserver/blob/659d501cc2563db337174caf99bde96db51e2d8f/README.md"> PH0 </a> 明确该服务提供原本由 XNU 内核提供的服务、复用部分 XNU 源码并采用用户态微线程。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 支持用户态 kernel server 和源码复用关系。引用 <code>src/external/darlingserver</code> 时必须保留子模块边界，不得把该路径当成主仓普通源码目录，也不得在未读取具体实现时虚构微线程或 RPC 符号。</li></ul>
+<h3 id="d-2-4-cygwin">D.2.4 Cygwin</h3>
+<ul class="chalk-list"><li><strong>上游仓</strong>：<a href="https://github.com/cygwin/cygwin">cygwin/cygwin</a>，快照 <code>f6937f44e980f07407cfb5044c04370d85138514</code>。</li><li><strong>源码锚点</strong>：<a href="https://github.com/cygwin/cygwin/blob/f6937f44e980f07407cfb5044c04370d85138514/winsup/cygwin/fork.cc"> PH0 </a>，已核到父子进程同步、DLL 修复、进程空间复制、错误与清理路径；<code>cygheap.cc</code>、<code>sigproc.cc</code>、<code>path.cc</code> 和 <code>fhandler/</code> 可作为后续逐文件审查入口。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 支持 <code>fork()</code> 在 Win32 环境中的复杂用户态补偿。具体性能税、故障频率和不同 Windows 版本表现必须有独立测量，不能从代码复杂度直接给出百分比。</li></ul>
+<h3 id="d-2-5-gvisor">D.2.5 gVisor</h3>
+<ul class="chalk-list"><li><strong>上游仓</strong>：<a href="https://github.com/google/gvisor">google/gvisor</a>，快照 <code>34f32c3f349e2a583579bc9d54965e274f98c900</code>。</li><li><strong>源码锚点</strong>：<a href="https://github.com/google/gvisor/blob/34f32c3f349e2a583579bc9d54965e274f98c900/pkg/sentry/kernel/kernel.go"> PH0 </a>，文件明确说明其提供 Linux 内核仿真并列出锁序及多个内核子系统引用；<code>pkg/gofer/</code> 与 <code>runsc/</code> 是独立的文件代理和运行入口审查区域。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 支持 Sentry 用户态内核实现与同步约束。I/O 代理开销、隔离强度和不同工作负载性能需要另行基准测试；不能以 Go 语言属性替代完整 TCB 审计。</li></ul>
+<h3 id="d-2-6-anbox">D.2.6 Anbox</h3>
+<ul class="chalk-list"><li><strong>上游仓</strong>：<a href="https://github.com/anbox/anbox">anbox/anbox</a>，快照 <code>ddf4c57ebbe3a2e46099087570898ab5c1e1f279</code>。</li><li><strong>源码锚点</strong>：<a href="https://github.com/anbox/anbox/blob/ddf4c57ebbe3a2e46099087570898ab5c1e1f279/src/anbox/graphics/layer_composer.cpp"> PH0 </a>，已核到图层经策略处理后交给 renderer 绘制；<code>external/android-emugl/</code> 是图形指令流机制的独立审查入口。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 支持 Anbox 图形合成和渲染分工。不能仅凭 <code>LayerComposer</code> 名称推断其所有渲染均发生二次完整像素合成；具体复制次数须沿 renderer 与缓冲实现继续追踪。</li></ul>
+<h3 id="d-2-7-waydroid">D.2.7 Waydroid</h3>
+<ul class="chalk-list"><li><strong>上游仓</strong>：<a href="https://github.com/waydroid/waydroid">waydroid/waydroid</a>，默认分支 <code>main</code>，快照 <code>a1a1936a7ed74e1537deeb3420302997869d8a4d</code>。</li><li><strong>仓内容锚点</strong>：公开 API 说明其以容器方式运行完整 Android 系统；根目录已核到 <code>tools/</code>、<code>data/</code>、<code>dbus/</code>、<code>systemd/</code> 等目录，其中 <code>tools/</code> 可作为服务管理代码的审查入口。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 仅覆盖上述仓与已核目录。当前主仓根目录未显示 <code>hwcomposer/</code>，因此对 <code>hwcomposer/wayland-hwc.cpp</code> 的具体引用必须另给实际仓、提交与 blob；本附录不把该文件路径列为已验证证据，也不以其他项目的同名实现替代。</li></ul>
+<h3 id="d-2-8-wsl2-与-wslg">D.2.8 WSL2 与 WSLg</h3>
+<ul class="chalk-list"><li><strong>内核仓</strong>：<a href="https://github.com/microsoft/WSL2-Linux-Kernel">microsoft/WSL2-Linux-Kernel</a>，快照 <code>4ee82e228f384c4335f6b2048af72d6956f74c21</code>；默认分支为 <code>linux-msft-wsl-6.18.y</code>，<a href="https://github.com/microsoft/WSL2-Linux-Kernel/blob/linux-msft-wsl-6.18.y/README.md"> PH2 </a> 明确其包含 WSL2 内核源码与配置。</li><li><strong>图形栈仓</strong>：<a href="https://github.com/microsoft/wslg">microsoft/wslg</a>，快照 <code>6942bb534b537302a7a22617261d9274db3cfa37</code>。其架构文档说明 WSLGd 启动 Weston、PulseAudio 和 RDP 连接，并区分 RAIL 与 VAIL。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 支持真实 Linux 内核来源和 WSLg 用户态图形组成。Hyper-V、<code>mstsc.exe</code> 与 Windows 内核侧机制仍属 <span class="ev-tag ev-coral">DOCUMENTATION_ONLY</span>；WSL1 的内部驱动实现也不得借 WSL2 公开仓反推。</li></ul>
+<h3 id="d-2-9-chromeos-arcvm-组成仓">D.2.9 ChromeOS ARCVM 组成仓</h3>
+<ul class="chalk-list"><li><strong>VMM 仓</strong>：<a href="https://github.com/google/crosvm">google/crosvm</a>，快照 <code>fd7b51fb924df7968e834051382076746cc5e03b</code>。公开文档说明 crosvm 以 Rust 编写、用于 ChromeOS 的 Linux 与 Android guests，并采用设备进程隔离与 Minijail。</li><li><strong>Sommelier 仓</strong>：<a href="https://chromium.googlesource.com/chromiumos/platform2/+/HEAD/vm_tools/sommelier">chromiumos/platform2  PH0 </a>，platform2 快照 <code>9f681c78378c7f6afd5d27d4744b7c45c5453340</code>。其 README 明确 Sommelier 是委托宿主合成的 Wayland compositor，并描述 VirtWL、DMA-BUF、损伤跟踪与背压边界。</li><li><strong>Exo 仓</strong>：<a href="https://chromium.googlesource.com/chromium/src/+/HEAD/components/exo/wayland/">chromium/src  PH0 </a>，已核到 Exo 的 Wayland 扩展、协议稳定要求和 <code>components/exo/wayland/protocol</code> 路径。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 支持各公开组件的机制。ARCVM 的整体安全结论仍需结合产品配置、内核、镜像和部署证据；不能把单个组件属性直接等同于整机安全证明。</li></ul>
+<h3 id="d-2-10-windows-subsystem-for-android-文档对照">D.2.10 Windows Subsystem for Android（文档对照）</h3>
+<ul class="chalk-list"><li><strong>官方文档</strong>：<a href="https://learn.microsoft.com/en-us/windows/android/wsa/">Microsoft Learn：Windows Subsystem for Android</a>。</li><li><strong>已核事实</strong>：文档说明 Windows 11 设备运行 Amazon Appstore 提供的 Android 应用，并包含虚拟机生命周期、窗口、输入和安全说明；文档同时载明自 <strong>2025-03-05</strong> 起 WSA 与 Amazon Appstore 不再从 Microsoft Store 提供。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-coral">DOCUMENTATION_ONLY</span> 仅支持公开行为和生命周期事实。没有以公开源码核验 Hyper-V 内部实现、合成器内部路径或性能数字，故不把这些内容写成源码级结论。</li></ul>
+<h3 id="d-2-11-alien-dalvik-blackberry-android-runtime-文档对照">D.2.11 Alien Dalvik / BlackBerry Android Runtime（文档对照）</h3>
+<ul class="chalk-list"><li><strong>社区文档锚点</strong>：<a href="https://together.jolla.com/question/204859/how-to-help-debug-android-support/">Jolla 官方社区：Android support 调试讨论</a>。</li><li><strong>已核事实与降级</strong>：该页面以社区回答形式描述 Alien-Dalvik、LXC 容器和日志入口，可支持特定 Sailfish 语境下的有限容器事实；其作者身份与内容不能替代正式架构规范或源代码。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-coral">DOCUMENTATION_ONLY</span>。不据此声称已核验 Myriad 的内部实现、BlackBerry QNX 隔离细节、版本演进成本或商业停产原因。引用 BlackBerry Android Runtime 时必须另配官方产品文档，且仍不得提升为源码证据。</li></ul>
+<h3 id="d-2-12-apple-rosetta-跨-isa-正交对照">D.2.12 Apple Rosetta（跨 ISA 正交对照）</h3>
+<ul class="chalk-list"><li><strong>官方文档</strong>：<a href="https://developer.apple.com/documentation/apple-silicon/about-the-rosetta-translation-environment">Apple Developer：About the Rosetta Translation Environment</a>。</li><li><strong>已核事实</strong>：Rosetta 用于在 Apple silicon 上运行含 <code>x86_64</code> 指令的应用；系统优先执行 <code>arm64</code>；文档明确列出不能翻译内核扩展和虚拟化 x86_64 平台的 VM 应用，并列出部分新向量指令限制。</li><li><strong>证据与范围</strong>：<span class="ev-tag ev-coral">DOCUMENTATION_ONLY</span>。该文档不支持“AOT 具体实现”“硬件 TSO 模式”“零 OS 语义失配”或具体性能比例。Rosetta 在此只作为 ISA 翻译与 OS 契约桥接的正交边界案例，不用于证明其他系统机制。</li></ul>
+<h2 id="d-3-历史项目证据使用的反例">D.3 历史项目证据使用的反例</h2>
+<h3 id="反例-d-1-仓存在不能证明文件存在">反例 D-1：仓存在不能证明文件存在</h3>
+<p><strong>前置条件</strong>：审稿人仅核对项目主页和 HEAD，就接受正文中的具体文件路径。 <strong>破坏点</strong>：目标文件可能位于另一仓、子模块、历史提交或完全不同项目。Waydroid 主仓根目录核验即说明，不能先写 <code>hwcomposer/wayland-hwc.cpp</code> 再用项目主页兜底。 <strong>观测症状</strong>：引用返回空响应、路径类型变为 submodule、默认分支改变，或同名文件实际属于其他仓。 <strong>修复规则</strong>：具体源码论断必须绑定“仓—提交—路径—blob/原始内容”；只能取得仓级证据时，把陈述收窄到仓级事实。<span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></p>
+<h3 id="反例-d-2-官方文档不能反推私有实现">反例 D-2：官方文档不能反推私有实现</h3>
+<p><strong>前置条件</strong>：官方文档说明一个闭源功能的外部行为，审稿人进一步补写内部算法、硬件特性或性能数字。 <strong>破坏点</strong>：文档未公开的内容被无证据升级为源码事实。Rosetta 的官方页面仅覆盖翻译用途和限制，不能支持硬件 TSO 或 AOT 内部路径断言。 <strong>观测症状</strong>：章节出现 <span class="ev-tag ev-src">UPSTREAM_PUBLIC_REPO_VERIFIED</span> 但没有公开仓，或 <span class="ev-tag ev-coral">DOCUMENTATION_ONLY</span> 后接精确私有符号。 <strong>修复规则</strong>：删除未证细节，或将结论降为“官方文档所述行为”；需要源码级断言时，改用可公开核验的替代实现并明确其非同一产品。<span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></p>
+<h3 id="反例-d-3-移动-head-使历史引用失去可复现性">反例 D-3：移动 HEAD 使历史引用失去可复现性</h3>
+<p><strong>前置条件</strong>：只记录默认分支，不记录提交，随后上游目录或默认分支发生变化。 <strong>破坏点</strong>：同一 URL 的内容已不同于审稿时内容。 <strong>观测症状</strong>：旧行号漂移、文件消失、子模块指针改变。 <strong>修复规则</strong>：书目保存提交号，源码引用优先使用提交永久链接；后续复审重新核对 HEAD，不把新内容静默当成旧证据。<span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></p>
+<h2 id="d-4-经典操作系统与体系结构参考文献">D.4 经典操作系统与体系结构参考文献</h2>
+<h3 id="d-4-1-基础著作与原始论文">D.4.1 基础著作与原始论文</h3>
+<p>以下条目用于操作系统基本原理、虚拟化、定量评估和形式语义。出版年以具体版本元数据为准；不同地区印次不混写年份。<span class="ev-tag ev-coral">DOCUMENTATION_ONLY</span></p>
+<div class="table-wrap"><table><thead><tr><th>编号</th><th>文献与稳定标识</th><th>在本书中的用途</th></tr></thead><tbody><tr><td><strong>OS-B01</strong></td><td>D. M. Ritchie, K. Thompson, “The UNIX Time-Sharing System,” <em>Communications of the ACM</em> 17(7), 365–375, 1974. <a href="https://doi.org/10.1145/361011.361061">DOI</a></td><td>OS 分层、进程与文件语义的历史基线</td></tr><tr><td><strong>OS-B02</strong></td><td>M. J. Bach, <em>The Design of the UNIX Operating System</em>, Prentice Hall, 1986, ISBN 0-13-201757-1；书目信息亦见 <a href="https://www.kernel.org/doc/html/v4.19/process/kernel-docs.html">Linux 内核文档索引</a></td><td>内核数据结构、系统调用与 UNIX 实现机制</td></tr><tr><td><strong>OS-B03</strong></td><td>S. J. Leffler, M. K. McKusick, M. J. Karels, J. S. Quarterman, <em>The Design and Implementation of the 4.3 BSD UNIX Operating System</em>, Addison-Wesley, 1989, ISBN 0-201-06196-1；同一<a href="https://www.kernel.org/doc/html/v4.19/process/kernel-docs.html">索引</a></td><td>BSD 内核组织与兼容性实现的背景</td></tr><tr><td><strong>OS-B04</strong></td><td>A. S. Tanenbaum, H. Bos, <em>Modern Operating Systems</em>, 4th ed., Pearson Education, ISBN 978-93-325-7577-6；<a href="https://www.pearsoned.co.in/prc/book/andrew-s-tanenbaum-modern-operating-systems-4e--4/9789332575776">出版社条目</a></td><td>进程、内存、文件系统、I/O 与虚拟化的通用理论</td></tr><tr><td><strong>OS-B05</strong></td><td>A. Silberschatz, P. B. Galvin, G. Gagne, <em>Operating System Concepts</em>, 10th ed., Wiley, April 2018, ISBN 978-1-119-32091-3；<a href="https://www.wiley.com/en-us/shop/general-end-user-computing/operating-system-concepts-10th-edition-p-9781119320913">Wiley 条目</a></td><td>同步、死锁、调度、资源管理与安全基础</td></tr><tr><td><strong>OS-B06</strong></td><td>J. L. Hennessy, D. A. Patterson, <em>Computer Architecture: A Quantitative Approach</em>, 6th ed., ISBN 978-0-12-811905-1；<a href="https://educate.elsevier.com/book/details/9780128119051">Elsevier 条目</a></td><td>以测量、工作负载和成本约束进行架构权衡</td></tr><tr><td><strong>OS-B07</strong></td><td>G. J. Popek, R. P. Goldberg, “Formal Requirements for Virtualizable Third Generation Architectures,” <em>Communications of the ACM</em> 17(7), 412–421, 1974. <a href="https://doi.org/10.1145/361011.361073">DOI</a></td><td>虚拟化边界与敏感指令分析</td></tr><tr><td><strong>OS-B08</strong></td><td>P. Barham et al., “Xen and the Art of Virtualization,” <em>Proceedings of the Nineteenth ACM Symposium on Operating Systems Principles</em>, 164–177, 2003. <a href="https://doi.org/10.1145/945445.945462">DOI</a></td><td>半虚拟化、隔离与系统软件协同设计</td></tr><tr><td><strong>OS-B09</strong></td><td>R. Milner, <em>Communication and Concurrency</em>, Prentice Hall, 1989</td><td>迁移系统、模拟与弱双模拟的形式背景；本条仅作书目信息引用，不替代对原书命题的逐条证明</td></tr><tr><td><strong>OS-B10</strong></td><td>J. H. Saltzer, M. D. Schroeder, “The Protection of Information in Computer Systems,” <em>Proceedings of the IEEE</em> 63(9), 1975</td><td>最小权限、保护域与信任边界的理论背景</td></tr></tbody></table></div>
+<h3 id="d-4-2-适配-架构失配与拦截安全文献">D.4.2 适配、架构失配与拦截安全文献</h3>
+<p>以下元数据与本地形式化规范的参考文献表一致，标记为 <span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span>；该标签表示已核对规范中的条目，不表示本次逐页复读全部论文。</p>
+<div class="table-wrap"><table><thead><tr><th>编号</th><th>文献</th><th>与本书的对应关系</th></tr></thead><tbody><tr><td><strong>ADP-R1</strong></td><td>S. Becker et al. (2006), <em>Towards an Engineering Approach to Component Adaptation</em>, Springer LNCS 3938</td><td>接口失配分类与适配方法</td></tr><tr><td><strong>ADP-R2</strong></td><td>C. Canal, P. Poizat, G. Salaün (2008), <em>Model-Based Adaptation of Behavioural Mismatching Components</em>, IEEE TSE 34(4):546–563</td><td>LTS 行为失配与适配契约</td></tr><tr><td><strong>ADP-R3</strong></td><td>D. M. Yellin, R. E. Strom (1997), <em>Protocol Specifications and Component Adaptors</em>, ACM TOPLAS 19(2):292–333</td><td>有限状态协议适配与可适配性边界</td></tr><tr><td><strong>ADP-R4</strong></td><td>D. Garlan, R. Allen, J. Ockerbloom (1995), <em>Architectural Mismatch: Why Reuse Is So Hard</em>, ICSE / IEEE Software</td><td>复用中的隐含架构假设</td></tr><tr><td><strong>ADP-R5</strong></td><td>S. Kell (2008), <em>A Survey of Practical Software Adaptation Techniques</em>, J.UCS 14(13):2110–2157</td><td>Adaptor 与 Edit 的侵入性取舍</td></tr><tr><td><strong>ADP-R6</strong></td><td>D. E. Porter et al. (2011), <em>Rethinking the Library OS from the Top Down (Drawbridge)</em>, ACM ASPLOS</td><td>窄 ABI 与隔离边界的工程代价</td></tr><tr><td><strong>ADP-R7</strong></td><td>J. Andrus et al. (2014), <em>Cider: Native Execution of iOS Apps on Android</em>, ACM ASPLOS</td><td>跨框架函数与线程人格隔离</td></tr><tr><td><strong>ADP-R8</strong></td><td>T. Garfinkel (2003), <em>Traps and Pitfalls: Practical Problems in System Call Interposition Based Security Tools</em>, NDSS；T. Garfinkel, B. Pfaff, M. Rosenblum (2004), <em>Ostia: A Delegating Architecture for Secure System Call Interposition</em>, NDSS</td><td>拦截层的状态失步、语义鸿沟、TOCTOU、拒收副作用和委派式最小权限</td></tr></tbody></table></div>
+<h2 id="d-5-证据分级的出版审稿规则">D.5 证据分级的出版审稿规则</h2>
+<ol class="chalk-list"><li><strong>先定陈述类型，再选来源</strong>：源码结构用公开仓，外部行为用官方文档，数学命题用定义和推导；三者不可互换。</li><li><strong>先锁提交，再引用路径和行号</strong>：默认分支与项目主页不构成稳定源码锚点。</li><li><strong>子模块独立建账</strong>：父仓路径只证明引用关系，实际实现须进入子模块仓并记录子模块提交。</li><li><strong>闭源对照不补写内部机制</strong>：官方文档未披露的信息保持非主张，不能用合理想象补齐。</li><li><strong>版本和印次分开</strong>：经典著作的版次、地区印次、ISBN 与版权年分别记录，避免把不同版本合并成虚假出版信息。</li><li><strong>历史归纳不得超过最低证据等级</strong>：跨项目铁律是条件化理论解释，不是由项目数量自动产生的普遍定理。</li><li><strong>数值必须有测量来源</strong>：没有独立基准的时延、内存、功耗、通过率和复杂度倍数不进入书目证据区。</li><li><strong>读者可按链接复查</strong>：每条关键源码陈述都应能回到永久链接；无法形成稳定锚点的陈述必须收窄或移除。</li></ol>
+<p>按上述规则，附录 D 同时充当来源目录与反伪造约束：它不仅告诉读者“读什么”，也明确每类来源最多能证明什么。<span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></p><nav class="pager" aria-label="章节翻页"><a class="btn" href="appendix-c.html">◀ 上一节：附录 C　全书 16 幅 3D 绿色粉笔黑板教学彩版</a><a class="btn" href="gallery.html">下一节：16 幅 3D 绿黑板立体画廊 ▶</a></nav></article>
+  </main>
+</div>
+
+<div id="plateLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="3D 彩版放大预览">
+  <img id="lbImg" src="" alt="">
+  <div class="lightbox-bar">
+    <button type="button" class="btn btn-sm" id="lbPrevBtn">◀ 上一幅</button>
+    <span id="lbTitle" class="lightbox-title"></span>
+    <button type="button" class="btn btn-sm" id="lbNextBtn">下一幅 ▶</button>
+    <button type="button" class="btn btn-sm" id="lbCloseBtn">✕ 关闭 (Esc)</button>
+    <div id="lbCap" class="lightbox-cap"></div>
+  </div>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/chalkboard.js"></script>
+</body>
+</html>

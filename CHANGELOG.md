@@ -2,6 +2,22 @@
 
 本文件记录南海跨操作系统桥接形式语言（NanHai BridgeLanguage）、设计模式正本与工程开发流程规范的语义版本演进。既有冻结核心原件（`spec/frozen/`）保持逐字节只读。
 
+## [4.0.0] — 2026-12-04
+
+### Major Release — 24-Chapter Foundational Monograph, 16 3D Chalkboard Plates & Full Interactive Chalkboard Book Site
+- **五卷 24 章 4 附录传世奠基专著正式合入（`monograph/`，经独立 IEEE TSE 两轮对抗审稿签收 `ACCEPT`、`P0=0, P1=0`）**：
+  - 确立跨操作系统桥接全域知识空间的严格正交张量直积：$\mathbf{\mathcal{U}}_{\text{Bridge}} = (\mathcal{Q}_1 \perp \dots \perp \mathcal{Q}_6) \otimes (\mathcal{S}_1 \perp \dots \perp \mathcal{S}_5)$ 与四重完备性锁链（$\mathbf{R} \land \mathbf{D} \land \mathbf{I} \land \mathbf{V}$）；
+  - **第一卷（Ch.01–04）**：50 年纯理论不变量（本体论、双神谕与三元边界公设、108 格坐标与九式算子、组合代数与四重完备性定理，零商业 OS 版本污染）；
+  - **第二卷（Ch.05–09）**：五十年跨 OS 桥接史与十二大开源/闭源项目源码解剖（Linuxulator、Wine/`ntsync`、Darling、Cygwin、gVisor、Anbox/Waydroid、WSLg、ARCVM 等）及七大历史铁律；
+  - **第三卷（Ch.10–15）**：横切六大正交维度专论（$\mathcal{Q}_1$ 功能保真、$\mathcal{Q}_2$ 安全主权、$\mathcal{Q}_3$ 性能资源功耗、$\mathcal{Q}_4$ 可靠性故障隔离、$\mathcal{Q}_5$ 演进性与侵入度、$\mathcal{Q}_6$ 契约泛化与硬件可移植）；
+  - **第四卷（Ch.16–18）**：十三项架构模式与十二项工程惯用法、唯一叶决策树与 `bridge_lint.py`、AI Agent 时代 Design Swarm / Batch Train / OLP v3；
+  - **第五卷（Ch.19–24）**：纵切五大正交子系统（$\mathcal{S}_1$ 运行时/IPC/VFS、$\mathcal{S}_2$ WMS 15 项、$\mathcal{S}_3$ AMS 10 项、$\mathcal{S}_4$ PMS 12 项、$\mathcal{S}_5$ 水平服务与外设）及 $6\times 5$ 全域张量实验总账与十大开放问题；
+  - **形式化附录（Appendix A–D）**：符号/公理/定理索引、Schema 与 `A01..A12` 对抗集、16 幅 3D 绿黑板彩版图录与一手源码仓文献索引；同步提供零依赖 `monograph/monograph_lint.py`（`24/24 PASS`, `9/9 --selftest PASS`）。
+- **单画师 16 幅 3D 绿色粉笔黑板教学彩版与完整 3D 绿黑板交互书站（`docs/monograph/`）**：
+  - `docs/assets/` 齐备全套 16 幅 3D 绿黑板彩版（`plate-01..16-*.jpg`，含重绘的权威四簇 `Plate 09: Refuse P-08`）与 3 幅原生 CSS 动画矢量图（`anim-01..03-*.svg`）；
+  - 新增零外部依赖静态编排器 `monograph/build_chalkboard_book.py`，编译生成完整 3D 绿黑板交互专著站点 `docs/monograph/`（`index.html`、`gallery.html`、`outline.html`、`ch01..24.html`、`appendix-a..d.html`，内置全书检索、全屏灯箱、离线 Unicode 数学排版与零 CDN 离线 Mermaid 3D 粉笔 SVG 引擎）；
+  - `docs/index.html`（及逐字节同步的离线单文件副本）与 `README.md` 新增一键直达 24 章专著与 16 彩版画廊入口。
+
 ## [3.0.0] — 2026-12-03
 
 ### Major Release — 50-Year Classic Textbook Trilogy, Full 3D Vintage Chalkboard Visuals & Round 2 P0 Zero-Out

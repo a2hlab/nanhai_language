@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>第 18 章　AI Agent 时代并行赛马、批量列车与 OLP v3 治理 · 跨操作系统桥接原理、正交维度与工程学</title>
+<link rel="stylesheet" href="assets/chalkboard.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="index.html">
+      <span>《跨操作系统桥接原理、正交维度与工程学》</span>
+      <span class="brand-badge">3D 绿色粉笔黑板典藏版</span>
+    </a>
+    <nav class="top-nav" aria-label="顶栏导航">
+      <a href="index.html" class="">总览首页</a>
+      <a href="gallery.html" class="">16 幅立体彩版</a>
+      <a href="outline.html" class="">全书总纲</a>
+      <a href="ch01.html" class="">从第 1 章读起</a>
+      <a href="ch24.html" class="">6×5 张量总账</a>
+      <a href="../index.html">← 规范互动手册</a>
+    </nav>
+    <div class="search-box">
+      <input id="bookSearchInput" type="search" placeholder="全书即时检索（章节 / 维度 / 彩版 / 术语）…" aria-label="全书检索">
+      <div id="bookSearchResults" class="search-results"></div>
+    </div>
+  </div>
+</header>
+
+<div class="book-shell">
+  <aside class="sidebar" aria-label="全书五卷目录">
+<div style="font-weight:800;font-size:14px;color:var(--chalk-white);padding:2px 6px 8px;border-bottom:1px dashed var(--border-chalk)">全书目录 · 5 卷 24 章 16 彩版</div>
+<a class="sb-link" href="index.html"><span>🏛 专著总览与张量导读</span><span class="sb-dot">首页</span></a>
+<a class="sb-link" href="gallery.html"><span>🎨 16 幅 3D 绿黑板立体画廊</span><span class="sb-dot">16+3</span></a>
+<a class="sb-link" href="outline.html"><span>📜 终极正交大纲（Syllabus）</span><span class="sb-dot">总纲</span></a>
+<div class="sb-vol">第一卷 · 第一性原理、形式化语言与四重完备性定理</div>
+<a class="sb-link" href="ch01.html"><span>第 1 章 跨操作系统桥接的本体论</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch02.html"><span>第 2 章 语义等价、双神谕裁决与三元边界公设</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch03.html"><span>第 3 章 四维正交失配空间与形式化桥接语言</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch04.html"><span>第 4 章 组合代数、失败边界与四重完备性定理</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第二卷 · 五十年历史谱系与十二大开源项目源码解剖</div>
+<a class="sb-link" href="ch05.html"><span>第 5 章 六大历史范式统一谱系与范式迁徙动力学</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch06.html"><span>第 6 章 范式 I &amp; II 源码解剖：Linuxulator、Wine/Proton、Darling、Cygwin</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch07.html"><span>第 7 章 范式 III &amp; IV 源码解剖：gVisor、Anbox → Waydroid</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch08.html"><span>第 8 章 范式 V 源码解剖与闭源系统对照：WSLg、ARCVM、WSA、Rosetta 2</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch09.html"><span>第 9 章 十二大项目源码综合矩阵与七大历史铁律</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第三卷 · 横切六大正交维度专论</div>
+<a class="sb-link" href="ch10.html"><span>第 10 章（Q₁） 功能与语义保真维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch11.html"><span>第 11 章（Q₂） 安全主权与信任边界维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch12.html"><span>第 12 章（Q₃） 性能、资源与功耗维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch13.html"><span>第 13 章（Q₄） 可靠性、故障隔离与恢复维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch14.html"><span>第 14 章（Q₅） 演进性、宿主侵入度与维护成本维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch15.html"><span>第 15 章（Q₆） 契约泛化与硬件可移植维度</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第四卷 · 设计模式体系与 AI Agent 时代桥接工程学</div>
+<a class="sb-link" href="ch16.html"><span>第 16 章 十三项架构模式与十二项工程惯用法</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch17.html"><span>第 17 章 唯一叶子决策树与静态机械校验器（bridge_lint.py）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link current" href="ch18.html"><span>第 18 章 AI Agent 时代并行赛马、批量列车与 OLP v3 治理</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">第五卷 · 纵切五大正交子系统端到端实证</div>
+<a class="sb-link" href="ch19.html"><span>第 19 章（S₁） 运行时底座、IPC 总线与文件系统</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch20.html"><span>第 20 章（S₂） 窗口管理、图形合成与输入交互（WMS 15 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch21.html"><span>第 21 章（S₃） 活动、进程与组件生命周期（AMS 10 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch22.html"><span>第 22 章（S₄） 包管理、安装分发与组件解析（PMS 12 项）</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch23.html"><span>第 23 章（S₅） 水平系统服务、多媒体与设备外设</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="ch24.html"><span>第 24 章 6×5 全域张量真机实验总账与未来五十年十大开放问题</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<div class="sb-vol">形式化附录（A–D）</div>
+<a class="sb-link" href="appendix-a.html"><span>附录 A　数学符号表、公理与核心定理总索引</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-b.html"><span>附录 B　契约 Schema、bridge_lint.py 规则与 A01–A12 对抗反例集</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-c.html"><span>附录 C　全书 16 幅 3D 绿色粉笔黑板教学彩版权威图录</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+<a class="sb-link" href="appendix-d.html"><span>附录 D　一手开源代码仓、证据分级清单与经典参考文献</span><span class="sb-dot" style="color:var(--chalk-mint)">●</span></a>
+</aside>
+  <main>
+    <article class="board-panel"><span class="part-pill pill-p2">第四卷 · 设计模式体系与 AI Agent 时代桥接工程学</span><div style="margin:12px 0 6px"><span class="ev-tag ev-demo">🎨 本章绑定 3D 绿色粉笔黑板教学彩版（点击可全屏放大）</span></div><div class="plate-banner-grid"><article class="plate-card" data-plate-vol="V4"><div class="plate-thumb-wrap" data-lightbox-src="../assets/plate-03-swarm-and-batch-train.jpg" data-lightbox-title="Plate 03 · AI Agent 时代 Design Swarm 赛马与 Batch Train [S1..S7] 切片列车轨图" data-lightbox-cap="隔离 worktree 多路架构 PoC 并行赛马择优，下半部绘制 [S1..S7] 批量切片列车（切片成员编号）、单切片隔离验真门及异常触发的 Bisect 二分故障侧线。"><img src="../assets/plate-03-swarm-and-batch-train.jpg" alt="Plate 03 · AI Agent 时代 Design Swarm 赛马与 Batch Train [S1..S7] 切片列车轨图" loading="lazy"><span class="plate-zoom-hint">🔍 点击放大 3D 黑板</span></div><div class="plate-meta"><strong>Plate 03 · AI Agent 时代 Design Swarm 赛马与 Batch Train [S1..S7] 切片列车轨图</strong><p>隔离 worktree 多路架构 PoC 并行赛马择优，下半部绘制 [S1..S7] 批量切片列车（切片成员编号）、单切片隔离验真门及异常触发的 Bisect 二分故障侧线。</p><div class="plate-links"><a href="ch18.html">第 18 章</a></div></div></article><article class="plate-card" data-plate-vol="V4"><div class="plate-thumb-wrap" data-lightbox-src="../assets/plate-16-outer-inner-loop.jpg" data-lightbox-title="Plate 16 · OLP v3 外内环对抗治理双环架构与代推权分离闭环" data-lightbox-cap="上环描绘强模型外环（读板→原子派单→隔离 worktree 独立防赝品复验→署名采认与代推权），下环描绘高吞吐内环只 commit 不 push 契约与黑板双哨监控。"><img src="../assets/plate-16-outer-inner-loop.jpg" alt="Plate 16 · OLP v3 外内环对抗治理双环架构与代推权分离闭环" loading="lazy"><span class="plate-zoom-hint">🔍 点击放大 3D 黑板</span></div><div class="plate-meta"><strong>Plate 16 · OLP v3 外内环对抗治理双环架构与代推权分离闭环</strong><p>上环描绘强模型外环（读板→原子派单→隔离 worktree 独立防赝品复验→署名采认与代推权），下环描绘高吞吐内环只 commit 不 push 契约与黑板双哨监控。</p><div class="plate-links"><a href="ch18.html">第 18 章</a></div></div></article></div><details class="ch-toc" open><summary>📑 本章小节目录（共 19 节，点击直达）</summary><ul><li style="margin-left:0px"><a href="#18-1-核心命题-并行探索必须受控-批量生产必须可逆">18.1 核心命题：并行探索必须受控，批量生产必须可逆</a></li><li style="margin-left:0px"><a href="#18-2-五源真源与-srs-sds-的严格分离">18.2 五源真源与 SRS/SDS 的严格分离</a></li><li style="margin-left:14px"><a href="#18-2-1-五源不是五种引用格式-而是五类独立纠错能力">18.2.1 五源不是五种引用格式，而是五类独立纠错能力</a></li><li style="margin-left:14px"><a href="#18-2-2-srs-回答-what-sds-回答-how">18.2.2 SRS 回答 WHAT，SDS 回答 HOW</a></li><li style="margin-left:0px"><a href="#18-3-design-architecture-swarm-隔离原型与第一实践择优">18.3 Design/Architecture Swarm：隔离原型与第一实践择优</a></li><li style="margin-left:14px"><a href="#18-3-1-两类-swarm-的问题边界">18.3.1 两类 Swarm 的问题边界</a></li><li style="margin-left:14px"><a href="#18-3-2-受控对照协议的五个相同">18.3.2 受控对照协议的五个相同</a></li><li style="margin-left:14px"><a href="#18-3-3-候选集相对最小与淘汰证据">18.3.3 候选集相对最小与淘汰证据</a></li><li style="margin-left:0px"><a href="#18-4-batch-train-不可变集成-单切片验真与-bisect-侧线">18.4 Batch Train ：不可变集成、单切片验真与 Bisect 侧线</a></li><li style="margin-left:14px"><a href="#18-4-1-切片编号与不可变身份">18.4.1 切片编号与不可变身份</a></li><li style="margin-left:14px"><a href="#18-4-2-公理-4-的五项合装准入">18.4.2 公理 4 的五项合装准入</a></li><li style="margin-left:14px"><a href="#18-4-3-g4b-g7-的整列外部实证">18.4.3 G4B–G7 的整列外部实证</a></li><li style="margin-left:14px"><a href="#18-4-4-单切片隔离验真与-bisect-判定">18.4.4  单切片隔离验真与 Bisect 判定</a></li><li style="margin-left:0px"><a href="#18-5-证据单调性与范围认证">18.5 证据单调性与范围认证</a></li><li style="margin-left:14px"><a href="#18-5-1-证据强度-验证状态与认证状态三轴分离">18.5.1 证据强度、验证状态与认证状态三轴分离</a></li><li style="margin-left:0px"><a href="#18-6-olp-v3-外内环对抗治理与精确晋级">18.6 OLP v3 外内环对抗治理与精确晋级</a></li><li style="margin-left:14px"><a href="#18-6-1-四角色信任域">18.6.1 四角色信任域</a></li><li style="margin-left:14px"><a href="#18-6-2-只追加证据与精确-fast-forward">18.6.2 只追加证据与精确 fast-forward</a></li><li style="margin-left:0px"><a href="#18-7-工程执行清单与小结">18.7 工程执行清单与小结</a></li></ul></details><h1 id="第-18-章-ai-agent-时代的并行赛马与批量工程-swarm-batch-train-与-olp-v3">第 18 章　AI Agent 时代的并行赛马与批量工程：Swarm、Batch Train 与 OLP v3</h1>
+<blockquote class="chalk-quote"><strong>彩版锚点</strong>：3D 绿色粉笔黑板教学彩版 <strong><code>Plate 03</code></strong>（受控 Swarm 赛马、不可变 Batch Train、<code>[S1..S7]</code> 切片列车单切片复现与 Bisect 侧线）与 <strong><code>Plate 16</code></strong>（OLP v3 外内环对抗治理双环架构与代推权分离闭环）。<br><strong>证据声明</strong>：本章关于五源真源、Swarm、Batch Train、门禁、证据状态与角色分权的描述，来自本地 <code>process/01-SRS-EXTRACTION-METHOD.md</code>、<code>process/02-FORWARD-DEV-PIPELINE.md</code>、<code>spec/04-FORMAL-FOUNDATIONS.md</code>、<code>AGENTS.md</code> 及项目内环协议的逐行阅读，标记为 <strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong>。组织与证明规则的形式化归纳标记为 <strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong>。本章不报告任何新的原型跑分或真机通过率。</blockquote>
+<h2 id="18-1-核心命题-并行探索必须受控-批量生产必须可逆">18.1 核心命题：并行探索必须受控，批量生产必须可逆</h2>
+<p>AI Agent 降低了生成候选实现的经济成本，却没有降低证明实现正确的成本。若把高吞吐生成直接接入共享主干，系统会以更快速度累积未证代码、相互污染的实验结果与无法归因的故障。工程学的中心问题因此从“如何生成更多代码”转为“如何让每次生成都有独立证据、每次组合都能还原、每次失败都能定位”。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<p>本章以三条约束组织全文：</p>
+<ol class="chalk-list"><li><strong>受控探索</strong>：Design/Architecture Swarm 的候选必须共享同一需求、探针、设备与预算，胜出只代表候选集内相对最优；</li><li><strong>不可变批量</strong>：Batch Train 的每次集成都绑定 <code>train_id</code>、<code>integration_tree</code> 和证据根，失败子集不能继承整列绿灯；</li><li><strong>对抗治理</strong>：内环负责生产，外环与受控控制器负责独立复验和晋级，任何角色不得自证后自批。</li></ol>
+<p>这三条共同保证 <span class="math-inline">Generated≠ Verified</span>、<span class="math-inline">Integrated≠ Certified</span>、<span class="math-inline">ReviewedByAuthor≠ IndependentlyReviewed</span>。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<div class="mermaid-chalk-wrap" data-mermaid-id="mmd-1"><div class="mermaid-bar"><span class="ev-tag ev-src">3D 粉笔拓扑图（离线内置 SVG 渲染）</span><button type="button" class="btn btn-sm mmd-toggle-btn" data-target="mmd-1">查看 Mermaid 源码</button></div><div class="mermaid-svg-host" id="mmd-1-svg"></div><pre class="mermaid-src" id="mmd-1-src" style="display:none">flowchart LR
+  F[&quot;Five-source SRS extraction&quot;] --&gt; W[&quot;Freeze WHAT-only REQ&quot;]
+  W --&gt; S[&quot;Isolated Design and Architecture Swarm&quot;]
+  S --&gt; M[&quot;Measure same probe on same device and budget&quot;]
+  M --&gt; D[&quot;Select candidate-set-relative architecture&quot;]
+  D --&gt; I[&quot;Freeze SDS and pass G1-G3&quot;]
+  I --&gt; B[&quot;Seal immutable Batch Train&quot;]
+  B --&gt; G[&quot;Run G4-G7 with external oracle&quot;]
+  G --&gt;|&quot;failure fingerprint&quot;| X[&quot;Bisect and single-slice reproduction&quot;]
+  X --&gt;|&quot;new train id&quot;| B
+  G --&gt;|&quot;scoped pass&quot;| R[&quot;Independent outer review and exact promotion&quot;]</pre></div>
+<h2 id="18-2-五源真源与-srs-sds-的严格分离">18.2 五源真源与 SRS/SDS 的严格分离</h2>
+<h3 id="18-2-1-五源不是五种引用格式-而是五类独立纠错能力">18.2.1 五源不是五种引用格式，而是五类独立纠错能力</h3>
+<p>SRS 抽取必须从真实系统证据出发，而不是从模型记忆或同名 API 直觉出发。五层流水线依次提供接口事实、官方断言、活体行为、宿主事实与生态优先级；任何一层都不能由下一层反填。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<div class="table-wrap"><table><thead><tr><th>真源层</th><th>机械抽取对象</th><th>对 SRS 的独立贡献</th><th>主要失真及防线</th></tr></thead><tbody><tr><td>源侧一手源码</td><td>精确接口签名、权限检查、异常、状态机与源码锚点</td><td>定义调用面和隐性前置</td><td>不用记忆手写签名，不把生成 Stub 当声明</td></tr><tr><td>官方兼容测试</td><td>正向、负向、边界与生命周期断言</td><td>形成可执行契约矩阵</td><td>不只摘正常路径，不删除安全负空间</td></tr><tr><td>锁定参照环境的活体神谕</td><td>同一独立探针的返回、异常、超时与外部状态</td><td>修正文档与真实行为的偏差</td><td>不用桥接结果反填参照预期</td></tr><tr><td>宿主底座对账</td><td>官方原语、权限门、能力缺席与硬件敏感性</td><td>区分主权红线、引擎缺席、窄门和跨子系统承接</td><td>不把门禁拦截误记为引擎缺失，不把 HOW 写入 SRS</td></tr><tr><td>目标应用生态画像</td><td>静态调用、真实场景、频率与崩溃轨迹</td><td>切分高频合法主片与低频高危残余</td><td>不用低频越权封死主片，也不借主片放行红线</td></tr></tbody></table></div>
+<p>五源共同输出 <code>REQ-&lt;ID&gt;.yaml</code>、纯 WHAT SRS、<code>slice_group</code>、<code>hardware_sensitive</code> 与 <code>non_goals</code>。REQ 中的锚点、断言、NFR 和验证计划必须机读，外部系统事实必须独立于桥接日志。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="18-2-2-srs-回答-what-sds-回答-how">18.2.2 SRS 回答 WHAT，SDS 回答 HOW</h3>
+<p>SRS 只陈述外部可观察行为、允许面、拒收面、安全主权、非功能预算与独立验收判据；SDS 才选择九式操作图、主模式、惯用法、部署载具、4D 坐标和故障处理。若 SRS 提前写入某个模式编号，后续 Swarm 就被迫在既定答案内比较实现细节，失去架构探索意义。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>形式化地，令需求空间为 <span class="math-inline">ℛ</span>，候选设计空间为 <span class="math-inline">𝒟</span>，证据空间为 <span class="math-inline">ℰ</span>。正确顺序是：</p>
+<div class="formula-box">ℛ→𝒟
+→ℐ
+→ℰ,</div>
+<p>而不是 <span class="math-inline">𝒟→ℛ</span>。需求可以由实测盲区修正，但修正必须回到五源并形成新修订，不能用实现妥协静默改写。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<p>SRS 准出还需满足六项 DoR：纯 WHAT 洁净、三元边界显式、允许面与拒收面闭合、独立外部判据、非功能硬预算、REQ 机检通过。SDS 则在 Phase I 经 G1/G2/G3 审图，只有这些门通过才授予 <code>SPEC_APPROVED</code>，且证据仍为 <code>source_only</code>、验证状态仍为 <code>UNVERIFIED</code>。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h2 id="18-3-design-architecture-swarm-隔离原型与第一实践择优">18.3 Design/Architecture Swarm：隔离原型与第一实践择优</h2>
+<h3 id="18-3-1-两类-swarm-的问题边界">18.3.1 两类 Swarm 的问题边界</h3>
+<p>Design Swarm 比较适合同一信任边界内的操作图、状态表示和局部算法；Architecture Swarm 比较责任落点、跨进程拓扑、宿主侵入与故障域。两者都针对高难或关键切片生成 <strong>2–4 个正交候选</strong>，每个候选位于独立 <code>spike/&lt;REQ-ID&gt;-opt{1..k}</code> worktree，不共享未提交状态。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>“正交候选”要求差异发生在架构假设，而非变量命名、日志格式或表层重构。若两个候选共享同一全局权威、同一权限边和同一故障模式，它们不能被视为独立架构路线。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h3 id="18-3-2-受控对照协议的五个相同">18.3.2 受控对照协议的五个相同</h3>
+<p>全部候选必须共享：同一冻结 REQ 及修订、同一 SHA-256 的零私有依赖 HB-12 探针、同一组锁定参照/目标设备、相同时间与算力预算、相同证据采集与故障注入协议。任何一项不同，横向比较就可能测量到环境差异而非架构差异。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<div class="table-wrap"><table><thead><tr><th>记分维度</th><th>第一实践观测</th><th>不可接受的替代证据</th></tr></thead><tbody><tr><td><span class="math-inline">𝒬<sub>1</sub></span> 语义</td><td>双神谕行为差异、允许/拒收矩阵、残差数量</td><td>候选实现自报成功</td></tr><tr><td><span class="math-inline">𝒬<sub>2</sub></span> 安全</td><td>新增权限边、TCB、越权注入结果</td><td>“使用官方接口”这一名称判断</td></tr><tr><td><span class="math-inline">𝒬<sub>3</sub></span> 资源</td><td>p95 时延、PSS、帧稳定性、配额占用</td><td>无测量的复杂度断言</td></tr><tr><td><span class="math-inline">𝒬<sub>4</sub></span> 恢复</td><td>骤死、超时、安全页与重启后的残留</td><td>正常路径退出码</td></tr><tr><td><span class="math-inline">𝒬<sub>5</sub></span> 侵入</td><td>补丁与触及面、Kill-Switch、回滚恢复</td><td>只比较文本行数而忽略权限与 TCB</td></tr><tr><td><span class="math-inline">𝒬<sub>6</sub></span> 泛化</td><td>留出应用、未测形态排除、逐芯证据</td><td>以单款应用或单个 GPU 外推全部环境</td></tr></tbody></table></div>
+<p>安全与主权条件是前置否决项，不应被其他维度的高分抵消。通过前置项后，再以六维证据向量比较候选；未测数值保留为<strong>待实机标定项（Measurement Slot）</strong>，不得生成貌似精确的跑分。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h3 id="18-3-3-候选集相对最小与淘汰证据">18.3.3 候选集相对最小与淘汰证据</h3>
+<p>胜出方案的 G2 最小侵入只能表述为 <strong>Candidate-Set-Relative Minimality</strong>：在已经受控比较的候选集合内，其权限面、TCB、共享状态、接口面与恢复成本相对最小。有限 Swarm 不可能证明遍历无限设计空间。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>淘汰候选不是无价值废料。它们记录某条路线在何种前置条件下失败、出现何种症状、由哪项测量否决，因而成为后续模式的反例证据。淘汰原型保留在隔离探索分支，不直接进入 <code>feat/bridge-forward</code>；裁决后才在正式集成切片补齐 SDS 与完整门禁。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p><strong>反例 C18-1（不公平赛马）</strong>：前置为候选 A 使用旧探针、候选 B 使用新探针；破坏点是输入制品不同；观测症状为行为差异无法归因于架构；修复定理是废弃该轮比较，锁定同一探针 SHA 并重跑。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<p><strong>反例 C18-2（候选集内优胜冒充全局最优）</strong>：前置为只探索两条同拓扑路线；破坏点是把未探索的第三条路线从结论中抹去；观测症状为后续新证据推翻“最小侵入”绝对说法；修复定理是把结论限定为候选集相对最小，并归档候选清单。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h2 id="18-4-batch-train-不可变集成-单切片验真与-bisect-侧线">18.4 Batch Train <code>[S1..S7]</code>：不可变集成、单切片验真与 Bisect 侧线</h2>
+<h3 id="18-4-1-切片编号与不可变身份">18.4.1 切片编号与不可变身份</h3>
+<p>本章以 <strong><code>[S1..S7]</code></strong> 表示一列中的七个切片身份，便于说明故障定位；这些编号不是七个固定流程阶段，也不表示所有列车必须恰好七片。真实列车按 <code>requires</code> 拓扑序与 <code>slice_id</code> 字典序确定性合成，风险级决定规模上限。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>每次尝试由不可变输入生成 <code>attempt_id</code>，列车由去除 <code>train_id</code> 字段后的规范清单生成：</p>
+<div class="formula-box">train<sub>i</sub>d=SHA256(JCS(train<sub>m</sub>anifest<sub>w</sub>ithout<sub>t</sub>rain<sub>i</sub>d)).</div>
+<p>因此，换实现、换探针、换工具链、换设备配置或换列车清单都意味着新身份，旧证据不得直接继承。主切片状态流从 DRAFT 经审图、构建、主机、部署、设备与复审进入范围认证；异常态包括 <code>DESIGN_FALSIFIED</code>、<code>FALSIFIED_UNSUPPORTED</code>、<code>BISECTING</code>、<code>QUARANTINED</code>、<code>EVIDENCE_STALE</code>、<code>BLOCKED</code> 等，各自具有不同证据含义。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="18-4-2-公理-4-的五项合装准入">18.4.2 公理 4 的五项合装准入</h3>
+<p>公理 4 是批量合装的<strong>工程准入规则</strong>，不是无条件组合定理。只有五项同时成立才可进入 Batch Train：<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<ol class="chalk-list"><li><strong>声明式唯一集成</strong>：成员只交声明片段，总清单与注册表由控制器确定性合成，无符号、路径或循环依赖冲突；</li><li><strong>三图闭合</strong>：<code>requires</code> 语义闭包、<code>build_domain</code> 构建冲突图与 <code>co_change</code> 部署闭包完整；</li><li><strong>无共享宿主可变状态</strong>：成员不并发改写同一宿主权威槽位、全局策略表或跨进程锁；</li><li><strong>无共享宿主配额争用</strong>：提醒、通知频控、GPU 纹理与线程池等配额总和低于硬顶；</li><li><strong>零 Y4 与零 R3 混装</strong>：批量成员不得含公共宿主增强或高风险精工切片，受限 R2 另受数量约束。</li></ol>
+<p>规模策略规定 R1 采取渐进 <code>1→3→10</code>，稳态上限与 p95 时限属于流程预算而非本章实测值；R2 最多五片，R3 必须 <code>N=1</code> 独占。不同硬件目标分别封列和归档，硬件敏感证据不得跨驱动栈继承。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p><strong>反例 C18-3（局部正确、组合失配）</strong>：前置为 <code>[S1]</code> 与 <code>[S2]</code> 各自单测通过，但共享同一宿主配额；破坏点是公理 4 第四项不成立；观测症状为合装后超时或资源耗尽；修复定理是撤销批量准入，重新划分配额或改为串行精工车道，不能通过重跑掩盖共享交互。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h3 id="18-4-3-g4b-g7-的整列外部实证">18.4.3 G4B–G7 的整列外部实证</h3>
+<p>G4A 只授予构建主机证据；G4B 通过设备锁、部署前后哈希、服务健康和一键回滚后，才与 G4A 派生 G4。G5 要求冻结套件非空、必需断言与执行断言精确一致、传输层保留真实命令与返回、双端探针 SHA 锁定，并由宿主独立事实重算 verdict。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>G6 在同一物理序列号上执行 <code>A_BASELINE/B_DISABLED/C_ENABLED × native/apps/performance</code> 九块矩阵，再回访 <code>A&#x27;</code> 并验证 Kill-Switch 零残留。G7 要求故障确实生效、六类资源前后计数与恢复一致；清理失败或锁状态不明即标板 DIRTY 并隔离。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>整列绿灯绑定 <code>integration_tree</code>，不能拆赠给任意子集。即使 <code>[S1..S7]</code> 合装通过，也只能证明该集成上下文中的整列结果，不能自动证明 <code>[S4]</code> 在另一组合或另一设备上同样通过。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h3 id="18-4-4-单切片隔离验真与-bisect-判定">18.4.4 <code>[S4]</code> 单切片隔离验真与 Bisect 判定</h3>
+<p>当整列出现结构化失败指纹 <span class="math-inline">FP</span>，先在相同型号、相同序列号环境复核冻结基线 A 与原列车的可复现性；不可复现则标记 FLAKY/QUARANTINED，禁止通过重复运行洗绿。随后按 <code>requires</code> 闭包拆分子集、重建部署闭包并执行交互感知二分。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>假设二分缩小至 <code>{S4,S5}</code>，此时不能只凭“包含 S4 的子集失败”就断言根因。必须执行：</p>
+<ul class="chalk-list"><li><strong><code>[S4] → REPRODUCED</code></strong>：单独部署 S4 复现同一失败指纹；</li><li><strong><code>[S5] → NOT_REPRODUCED</code></strong>：单独部署 S5 作为对照，不出现该指纹；</li><li>只有两项同时成立，才可裁决 <code>SINGLE_CAUSE(S4)</code>；</li><li>若两者单独均不复现而合装复现，则应裁决 <code>INTERACTION_SET({S4,S5})</code>，继续以 <code>ddmin</code> 缩小交互集合。</li></ul>
+<p>若 <code>[S1,S2,S3]</code> 未复现，只能标记 <code>SUSPECT_CLEARED_FOR_FP</code>，含义是排除当前失败指纹的嫌疑，不是 <code>CLEAN</code> 或 <code>CERTIFIED</code>。其余切片若要放行，必须重新密封新 <code>train_id</code> 并完整重跑 G4–G7。二分预算按规范公式有界，且同一根因长时间无法收敛时应升级为阻塞，而不是无限试错。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p><strong>反例 C18-4（缺少单片复现的错误归因）</strong>：前置为 <code>{S4,S5}</code> 失败；破坏点是未分别运行 S4/S5 就声称 S4 单因；观测症状可能是两片单独均通过、合装仍失败；修复定理是补做 S4/S5 单片实验，并按结果区分 SINGLE_CAUSE 与 INTERACTION_SET。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h2 id="18-5-证据单调性与范围认证">18.5 证据单调性与范围认证</h2>
+<h3 id="18-5-1-证据强度-验证状态与认证状态三轴分离">18.5.1 证据强度、验证状态与认证状态三轴分离</h3>
+<p><code>evidence_level</code> 表示证据来源强度，<code>verification_state</code> 表示实际验证程度，<code>certification_status</code> 表示当前生命周期与门禁结论。三者相关但不能合并为一个“完成”布尔值。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<div class="table-wrap"><table><thead><tr><th>当前结论</th><th>最低证据与状态</th><th>必需条件及禁止外推</th></tr></thead><tbody><tr><td>DRAFT</td><td>source_only；UNVERIFIED</td><td>草案，不可称已审图</td></tr><tr><td>SPEC_APPROVED</td><td>source_only；UNVERIFIED</td><td>G1–G3 PASS，不可称已构建或设备验证</td></tr><tr><td>DESIGN_FALSIFIED</td><td>source_only；UNVERIFIED</td><td>X3 + REJECTED + 指定拒收类型，不可冒充实测不支持</td></tr><tr><td>BUILD_VERIFIED</td><td>build；PARTIALLY_VERIFIED</td><td>制品非空与 Phase I PASS，不可称主机行为已测</td></tr><tr><td>HOST_VERIFIED</td><td>host；PARTIALLY_VERIFIED</td><td>G4A PASS，不可写 G4 总体 PASS</td></tr><tr><td>DEVICE_PARTIAL</td><td>device；PARTIALLY_VERIFIED</td><td>G4A/G4B/G4 PASS，不可外推 G5–G7</td></tr><tr><td>HIL_GREEN</td><td>independent_oracle；PARTIALLY_VERIFIED</td><td>全部检查点与基线一致，等待最终签收</td></tr><tr><td>CERTIFIED_WITHIN_SCOPE</td><td>independent_oracle；VERIFIED</td><td>双签、全部门禁与范围匹配，不覆盖 non_claims</td></tr><tr><td>FALSIFIED_UNSUPPORTED</td><td>independent_oracle；VERIFIED</td><td>负例 G5、控制器签名与 X3 拒收坐标，不是支持型认证</td></tr></tbody></table></div>
+<p>证据单调性要求：结论强度不得高于实际证据强度；<code>main</code> 或上下文漂移后旧证据进入 <code>EVIDENCE_STALE</code>，不能继续作为新基线证明。范围认证谓词还同时要求 Fresh、Match 和签名有效。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p><strong>反例 C18-5（证据越级）</strong>：前置为只有 G4A 主机结果；破坏点是把 <code>HOST_VERIFIED</code> 写成 <code>DEVICE_PARTIAL</code>；观测症状为缺 G4B 部署与回滚证据；修复定理是降低认证状态，补齐目标环境证据后再晋级。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h2 id="18-6-olp-v3-外内环对抗治理与精确晋级">18.6 OLP v3 外内环对抗治理与精确晋级</h2>
+<h3 id="18-6-1-四角色信任域">18.6.1 四角色信任域</h3>
+<p>Operator 掌握物理与发布最高权限；外环主控架构师负责 Swarm 裁决、例外处理和列车签收；独立受控控制器持有集成写入、设备 broker、门禁执行与签名能力；内环多车道与 Swarm 负责 SRS 抽取、原型、生产代码和探针。内环不得持有发布签名，也不得修改既有门禁来使自己的实现通过。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>在 OLP v3 的内环契约中，执行者读取编号任务、只提交自己获授权的文件、保留他人 dirty 现场、只 commit 不 push，并以 <code>ACK(done|wontdo|blocked)</code> 回报精确命令和证据。外环在隔离环境重跑复验后才拥有代推权；单元部署另有实现方与复验方分工，实现方不能自行向 hub 宣告最终 done。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>这一治理结构把“生成能力”与“认证权力”拆开。高吞吐内环并非低信任结论的豁免者，强模型外环也不能凭身份免除逐字复验。独立审查至少两条链，其中一条应从原始 REQ、源侧事实与参照观察重建断言。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<h3 id="18-6-2-只追加证据与精确-fast-forward">18.6.2 只追加证据与精确 fast-forward</h3>
+<p>证据目录按 <code>run_id</code> 只追加，清单与结果摘要可重算；禁止覆盖旧记录或合并出另一个更有利的结果。晋级要求 <code>tested_sha == promoted_sha</code>、<code>tested_tree == promoted_tree</code>、<code>merge_base == main</code>，并保持 <code>context_digest</code> 一致。<code>main</code> 前进会触发基线漂移，旧证据失效。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p>共享分支禁止 rebase、force-push 与 squash 来改变已验证身份；发布采用精确候选 fast-forward，而不是把未测的最新生成物再次混入。Hotfix 优先 Kill-Switch 或回滚到最后已知良好制品，随后补齐事故记录、逃逸用例和受影响证明撤销清单。<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<p><strong>反例 C18-6（作者自证与制品漂移）</strong>：前置为内环在提交 A 上测试通过后，又在同一分支追加提交 B；破坏点是把 A 的测试证据用于 B；观测症状为 <code>tested_sha != promoted_sha</code>；修复定理是停止晋级，在 B 的精确 tree 上重建并重跑所需门禁。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p>
+<h2 id="18-7-工程执行清单与小结">18.7 工程执行清单与小结</h2>
+<p>一个可审查的 AI Agent 批量工程周期应依次满足：<strong><span class="ev-tag ev-lint">LOCAL_TREE_VERIFIED</span></strong></p>
+<ol class="chalk-list"><li>五源真源形成纯 WHAT SRS，REQ 机检通过，混合需求已切片；</li><li>高难切片在隔离 worktree 中进行 2–4 路受控 Swarm，对照制品、设备、预算和故障协议一致；</li><li>以六维第一实践记分卡择优，只声称候选集相对最小，淘汰路线归档为反例；</li><li>胜出路线冻结 SDS，通过 G1–G3 后才进入实现；构建、主机、设备和独立神谕分别取证；</li><li>Batch Train 满足公理 4，身份、清单、集成树和证据根不可变，风险车道与规模上限一致；</li><li>失败按指纹复现，Bisect 到双元素区间后必须执行 <code>[S4]</code> 单片复现与 <code>[S5]</code> 对照；未复现子集不自动转绿；</li><li>证据等级、验证状态和认证状态分别记录，<code>non_claims</code> 不随通过数量增加而减少；</li><li>内环交付精确命令与制品，外环独立复验，控制器签名，最终只晋级已经测试的精确 SHA/tree。</li></ol>
+<p>AI Agent 的工程价值不在于绕过需求、设计与验证，而在于让更多候选能够接受同一套可证伪实验。Swarm 扩大受控探索，Batch Train 扩大可逆集成，Bisect 缩小失败归因，OLP v3 分离生产与认证权力。四者共同约束后，生成速度才转化为可审计的工程吞吐，而不是未证复杂度的高速累积。<strong><span class="ev-tag ev-demo">AXIOMATIC_PROOF</span></strong></p><nav class="pager" aria-label="章节翻页"><a class="btn" href="ch17.html">◀ 上一节：第 17 章　唯一叶子决策树与静态机械校验器（bri</a><a class="btn" href="ch19.html">下一节：第 19 章（S₁）　运行时底座、IPC 总线与文件 ▶</a></nav></article>
+  </main>
+</div>
+
+<div id="plateLightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="3D 彩版放大预览">
+  <img id="lbImg" src="" alt="">
+  <div class="lightbox-bar">
+    <button type="button" class="btn btn-sm" id="lbPrevBtn">◀ 上一幅</button>
+    <span id="lbTitle" class="lightbox-title"></span>
+    <button type="button" class="btn btn-sm" id="lbNextBtn">下一幅 ▶</button>
+    <button type="button" class="btn btn-sm" id="lbCloseBtn">✕ 关闭 (Esc)</button>
+    <div id="lbCap" class="lightbox-cap"></div>
+  </div>
+</div>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/chalkboard.js"></script>
+</body>
+</html>
