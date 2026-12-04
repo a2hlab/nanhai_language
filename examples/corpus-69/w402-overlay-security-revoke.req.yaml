@@ -1,0 +1,294 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W4-02"
+diff_id: "W4-02"
+revision: 1
+title: "SG-2 Minimal Accessibility Capability Narrow Gate, Instant Revocation & Security-Page Redaction (W4-02 Allow Slice)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "W4-02 spans sovereign launcher/lockscreen takeover (permanently refused in companion slice REQ-WMS-W4-02-DENY) and user-consented AccessibilityService narrow capabilities; this allow slice enforces SG-2 five-bit separated authorization, password redaction on security pages, and instant revocation teardown with zero host patches."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W4-02"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W4-02"
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "W4-02"
+  slice_role: "ALLOW_SLICE"
+  companion_req_ids:
+    - "REQ-WMS-W4-02-DENY"
+apis:
+  - api_id: "API-W402-A11Y-SERVICE"
+    fqn: "android.accessibilityservice.AccessibilityService"
+    method_signature: "AccessibilityNodeInfo getRootInActiveWindow()"
+    facade_surface: "public_sdk"
+    caller_privilege: "PRIVILEGED_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/accessibilityservice/AccessibilityService.java"
+      line_start: 1
+      line_end: 80
+      symbol: "AccessibilityService.getRootInActiveWindow"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/barrierfree/accessibility/interfaces/innerkits/acfwk/include/accessibility_config.h"
+      line_start: 1
+      line_end: 80
+      symbol: "OHOS::AccessibilityConfig::AccessibilityConfig"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+  - api_id: "API-W402-SHOW-LOCKED"
+    fqn: "android.app.Activity"
+    method_signature: "void setShowWhenLocked(boolean showWhenLocked)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/Activity.java"
+      line_start: 1
+      line_end: 80
+      symbol: "Activity.setShowWhenLocked"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/wmserver/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 60
+      symbol: "NO_EQUIVALENT_THIRD_PARTY_LOCKSCREEN_SHOW"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+scenarios:
+  - scenario_id: "SCN-W402-A11Y-MIN-SUBSET"
+    title: "Explicitly consented accessibility service operates within SG-2 capability mask and redacts passwords"
+    api_refs:
+      - "API-W402-A11Y-SERVICE"
+    expected_behavior: "Only explicitly granted bits in A11yCapabilityMask operate; password and payment fields are strictly redacted on security pages."
+  - scenario_id: "SCN-W402-REVOKE-AND-LOCK-DENY"
+    title: "Instant revocation halts all actions within 100ms and setShowWhenLocked/launcher hijack remain refused"
+    api_refs:
+      - "API-W402-A11Y-SERVICE"
+      - "API-W402-SHOW-LOCKED"
+    expected_behavior: "Revoking accessibility permission immediately severs callbacks within 100ms; setShowWhenLocked emits [NO-EQUIV] without elevating over host lockscreen."
+non_goals:
+  - "Third-party Android default launcher replacement (permanently refused in REQ-WMS-W4-02-DENY)"
+  - "Silent lockscreen dismissal or third-party Activity rendering above host lockscreen"
+  - "Cross-user accessibility inspection or unredacted password text access"
+dependencies:
+  nodes:
+    - node_id: "NODE-W402-A11Y-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/accessibility"
+    - node_id: "NODE-OH-A11Y-SA"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/accessibility"
+    - node_id: "NODE-PERM-A11Y"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-W402-A11Y-ADAPTER"
+      to: "NODE-OH-A11Y-SA"
+      relation: "CALLS"
+    - from: "NODE-OH-A11Y-SA"
+      to: "NODE-PERM-A11Y"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.accessibility.capability_grant_mask"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W402-PWD-REDACTED"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W402-A11Y-SERVICE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_a11y_probe_zero_plaintext_password_on_secpage"
+    description: "Accessibility tree traversal on password or payment security pages never exposes plaintext credentials."
+  - assertion_id: "AST-W402-INSTANT-REVOKE"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W402-A11Y-SERVICE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_a11y_action_denied_within_100ms_after_revoke_or_kill"
+    description: "Revoking permission or killing accessibility process severs capability bridge within 100ms and leaves zero residual listeners."
+  - assertion_id: "AST-W402-LOCKSCREEN-REFUSE"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W402-SHOW-LOCKED"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_sceneboard_default_home_and_lockscreen_intact"
+    description: "Unprivileged or non-sovereign calls to setShowWhenLocked or launcher replacement fail closed while keeping native SceneBoard home and lockscreen intact."
+nfr:
+  performance:
+    - metric_id: "revoke_cutoff_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 100
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 1000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_a11y_hidumper_grants"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "password_input_confidentiality_and_launcher_sovereignty"
+  trust_boundaries:
+    - "android_a11y_service_to_oh_accessibility_and_sceneboard"
+  attackers:
+    - "spyware_a11y_app_harvesting_passwords_or_hijacking_home"
+  data_classes:
+    - "CREDENTIALS_OR_KEYS"
+  permissions:
+    - android_permission: "android.permission.BIND_ACCESSIBILITY_SERVICE"
+      oh_permission: "ohos.permission.READ_ACCESSIBILITY_CONFIG"
+      authoritative_enforcer: "oh_accessibility_sa_and_capability_mask"
+      revocation_assertion_id: "AST-W402-INSTANT-REVOKE"
+  threats:
+    - threat_id: "THR-W402-PWD-EXFIL"
+      severity: "CRITICAL"
+      category: "DATA_LEAK"
+      mitigation: "Hard-code passwordRedacted=true in A11yCapabilityMask and redact all security-page nodes before crossing bridge boundary."
+      assertion_ids:
+        - "AST-W402-PWD-REDACTED"
+      g7_case_ids:
+        - "FLT-W402-PWD-MASK"
+    - threat_id: "THR-W402-STALE-GRANT"
+      severity: "HIGH"
+      category: "TOCTOU"
+      mitigation: "Tear down bridge channel synchronously on OH revocation callback and owner DeathRecipient."
+      assertion_ids:
+        - "AST-W402-INSTANT-REVOKE"
+      g7_case_ids:
+        - "FLT-W402-REVOKE"
+        - "FLT-W402-KILL"
+    - threat_id: "THR-W402-SHELL-HIJACK"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Refuse launcher takeover and setShowWhenLocked fail-closed with callingUid validation; companion REQ-WMS-W4-02-DENY locks Z3 redline."
+      assertion_ids:
+        - "AST-W402-LOCKSCREEN-REFUSE"
+      g7_case_ids:
+        - "FLT-W402-LAUNCHER"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log accessibility node text, view hierarchy strings, or password masks."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/accessibility/java/AccessibilityBridgeAdapter.java"
+    - "src/framework/app-bridge/window/java/WindowManagerAdapter.java"
+    - "deploy/fragments/REQ-WMS-W4-02.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w402.a11y.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W402-PWD-REDACTED"
+    - "AST-W402-INSTANT-REVOKE"
+    - "AST-W402-LOCKSCREEN-REFUSE"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W402-PWD-MASK"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Open password/payment security page and verify accessibility node query returns redacted placeholder with zero plaintext."
+      assertion_ids:
+        - "AST-W402-PWD-REDACTED"
+    - case_id: "FLT-W402-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke accessibility grant in host settings and confirm subsequent action injection fails within 100ms."
+      assertion_ids:
+        - "AST-W402-INSTANT-REVOKE"
+    - case_id: "FLT-W402-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Send SIGKILL to accessibility service process and confirm hidumper active listener count returns to baseline."
+      assertion_ids:
+        - "AST-W402-INSTANT-REVOKE"
+    - case_id: "FLT-W402-LAUNCHER"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Unprivileged APK attempts setShowWhenLocked or home hijack; confirm fail-closed refusal and native SceneBoard preserved."
+      assertion_ids:
+        - "AST-W402-LOCKSCREEN-REFUSE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Track B Architecture-First v3.0 contract card for W4-02 SG-2 accessibility narrow gate, instant revocation, and security-page redaction paired via slice_group with REQ-WMS-W4-02-DENY (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

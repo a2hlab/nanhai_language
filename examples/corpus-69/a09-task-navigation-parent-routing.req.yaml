@@ -1,0 +1,260 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A09"
+diff_id: "A-09"
+revision: 1
+title: "Intra-Task Up-Navigation & Parent Attribution Ledger with Explicit Fallback (A-09)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android navigateUpTo and shouldUpRecreateTask rely on authentic parent Activity and task affinity history, which OpenHarmony mission stacks do not track identically. Bridge must maintain a parent-bound local attribution ledger (P-07) for intra-task up-navigation and return explicit false/deep-link fallback when no authentic parent exists."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-07"
+    - "examples/differences-69.json#A-09"
+priority: "SHOULD"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A09-NAVIGATE-UP"
+    fqn: "android.app.IActivityClientController"
+    method_signature: "boolean navigateUpTo(IBinder token, Intent target, String resolvedType, int resultCode, Intent resultData)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityClientController.aidl"
+      line_start: 70
+      line_end: 73
+      symbol: "IActivityClientController.navigateUpTo"
+      blob_sha256: "4d071f1b17afc1a69e28eeeddf31cacb7372ad6362d1377b5a515104142f1c7c"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 5262
+      line_end: 5280
+      symbol: "AbilityManagerService::BackToCallerAbilityWithResult"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+  - api_id: "API-A09-SHOULD-RECREATE"
+    fqn: "android.app.Activity"
+    method_signature: "boolean shouldUpRecreateTask(Intent targetIntent)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/Activity.java"
+      line_start: 8999
+      line_end: 9045
+      symbol: "Activity.shouldUpRecreateTask"
+      blob_sha256: "32abfe7c3686d80e3ab1f26939373de26ea87a163359666befb683c0595365b8"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 5262
+      line_end: 5280
+      symbol: "AbilityManagerService::BackToCallerAbilityWithResult"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+scenarios:
+  - scenario_id: "SCN-A09-REAL-PARENT-UP"
+    title: "Same-task navigateUpTo pops cleanly to verified live parent Activity"
+    api_refs:
+      - "API-A09-NAVIGATE-UP"
+      - "API-A09-SHOULD-RECREATE"
+    expected_behavior: "When parent token and generation exist in local P-07 parent attribution ledger, navigateUpTo returns true and brings authentic parent to top."
+  - scenario_id: "SCN-A09-MISSING-PARENT-FALLBACK"
+    title: "Missing or forged cross-app parent returns false without fabricating success"
+    api_refs:
+      - "API-A09-NAVIGATE-UP"
+      - "API-A09-SHOULD-RECREATE"
+    expected_behavior: "When parent is absent, destroyed, or belongs to a foreign package/UID, navigateUpTo returns false (explicit fallback) and shouldUpRecreateTask returns true without forging parent navigation."
+non_goals:
+  - "Cross-app arbitrary task reparenting or mutating OpenHarmony SceneBoard mission stack order"
+  - "Fabricating navigateUpTo()==true when no verified parent exists"
+  - "PC or Multi-Display task navigation"
+dependencies:
+  nodes:
+    - node_id: "NODE-A09-PARENT-LEDGER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-OH-AMS"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/ability_runtime"
+  edges:
+    - from: "NODE-A09-PARENT-LEDGER"
+      to: "NODE-OH-AMS"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.a09.local_parent_task_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-A09-UP-VALID-PARENT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A09-NAVIGATE-UP"
+      - "API-A09-SHOULD-RECREATE"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_ability_hidumper_and_hb12_nav_probe"
+    description: "navigateUpTo succeeds to live verified parent within same task and reports shouldUpRecreateTask accurately."
+  - assertion_id: "AST-A09-FORGED-PARENT-DENY"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-A09-NAVIGATE-UP"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_nav_probe_false_and_no_task_mutation"
+    description: "Missing or cross-app forged parent target returns false honestly without altering foreign tasks."
+  - assertion_id: "AST-A09-PARENT-DEATH-CLEAR"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A09-NAVIGATE-UP"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "parent_ledger_zero_residual_after_kill"
+    description: "Parent Activity finish or process SIGKILL clears child attribution entries immediately so orphaned tokens never match."
+nfr:
+  performance:
+    - metric_id: "navigate_up_lookup_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ability_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "task_navigation_origin_and_parent_stack_integrity"
+  trust_boundaries:
+    - "activity_token_to_local_parent_ledger"
+  attackers:
+    - "malicious_activity_forging_cross_app_parent_affinity"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-A09-PARENT-SPOOF"
+      severity: "MEDIUM"
+      category: "SEMANTIC_GAP"
+      mitigation: "Bind each parent entry to (ownerUid, parentToken, taskId, generation); return false on mismatch or missing parent."
+      assertion_ids:
+        - "AST-A09-FORGED-PARENT-DENY"
+      g7_case_ids:
+        - "FLT-A09-FORGED-PARENT"
+    - threat_id: "THR-A09-ORPHAN-TOKEN"
+      severity: "LOW"
+      category: "STATE_DESYNC"
+      mitigation: "Clear full subtree in P-07 ledger upon parent finish or process SIGKILL."
+      assertion_ids:
+        - "AST-A09-PARENT-DEATH-CLEAR"
+      g7_case_ids:
+        - "FLT-A09-KILL-PARENT"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log deep-link query parameters; log taskId, generation, and boolean routing result only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/navigation/"
+    - "deploy/fragments/REQ-AMS-A09.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a09.task_nav.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A09-UP-VALID-PARENT"
+    - "AST-A09-FORGED-PARENT-DENY"
+    - "AST-A09-PARENT-DEATH-CLEAR"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A09-FORGED-PARENT"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Pass cross-app target component or stale token to navigateUpTo and confirm honest false return without mutating foreign stack."
+      assertion_ids:
+        - "AST-A09-FORGED-PARENT-DENY"
+    - case_id: "FLT-A09-KILL-PARENT"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL parent process and confirm P-07 parent ledger clears orphaned subtree to zero residual."
+      assertion_ids:
+        - "AST-A09-PARENT-DEATH-CLEAR"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:05:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:15:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 AMS A-09 v3.0 architecture-first requirement specification (AOSP 17 <-> OH 7.0.0.39 local-tree verified anchors)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

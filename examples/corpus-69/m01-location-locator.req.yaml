@@ -1,0 +1,293 @@
+schema: "bridge-req/v3"
+req_id: "REQ-MEDIA-M01"
+diff_id: "M-01"
+revision: 1
+title: "Android LocationManager to OpenHarmony Locator GNSS/Network Bridge (M-01)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android LocationManager queries return silent empty results without OH Locator delegation; bridge must route start/stop location callbacks to OH Locator via HB-06 zero-patch boundary while honoring host location toggle, AccessToken permissions, and per-SoC GNSS/network HAL certification."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-06"
+    - "examples/differences-69.json#M-01"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: true
+apis:
+  - api_id: "API-M01-REGISTER-LOC"
+    fqn: "android.location.ILocationManager"
+    method_signature: "void registerLocationListener(String provider, LocationRequest request, ILocationListener listener, String packageName, String attributionTag, String listenerId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/location/java/android/location/ILocationManager.aidl"
+      line_start: 57
+      line_end: 58
+      symbol: "ILocationManager.registerLocationListener"
+      blob_sha256: "cfde445866d384b34f4bc0f6f36bc34bb322034562bcdf74b7f817a88d2ab3b4"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/location/location/interfaces/inner_api/include/locator.h"
+      line_start: 39
+      line_end: 44
+      symbol: "Locator::StartLocating"
+      blob_sha256: "a0d79a24f7b3cb448cd62bc6324db43ff3bce7bd06e30c05f2c2057fadf17d0c"
+  - api_id: "API-M01-UNREGISTER-LOC"
+    fqn: "android.location.ILocationManager"
+    method_signature: "void unregisterLocationListener(ILocationListener listener)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/location/java/android/location/ILocationManager.aidl"
+      line_start: 58
+      line_end: 58
+      symbol: "ILocationManager.unregisterLocationListener"
+      blob_sha256: "cfde445866d384b34f4bc0f6f36bc34bb322034562bcdf74b7f817a88d2ab3b4"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/location/location/interfaces/inner_api/include/locator.h"
+      line_start: 44
+      line_end: 44
+      symbol: "Locator::StopLocating"
+      blob_sha256: "a0d79a24f7b3cb448cd62bc6324db43ff3bce7bd06e30c05f2c2057fadf17d0c"
+  - api_id: "API-M01-LAST-LOC"
+    fqn: "android.location.ILocationManager"
+    method_signature: "Location getLastLocation(String provider, LastLocationRequest request, String packageName, String attributionTag)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/location/java/android/location/ILocationManager.aidl"
+      line_start: 54
+      line_end: 55
+      symbol: "ILocationManager.getLastLocation"
+      blob_sha256: "cfde445866d384b34f4bc0f6f36bc34bb322034562bcdf74b7f817a88d2ab3b4"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/location/location/interfaces/inner_api/include/locator.h"
+      line_start: 39
+      line_end: 44
+      symbol: "Locator::IsLocationEnabled"
+      blob_sha256: "a0d79a24f7b3cb448cd62bc6324db43ff3bce7bd06e30c05f2c2057fadf17d0c"
+scenarios:
+  - scenario_id: "SCN-M01-LOCATE-ROUNDTRIP"
+    title: "Authorized foreground app subscribes and receives GNSS/network coordinates via OH Locator"
+    api_refs:
+      - "API-M01-REGISTER-LOC"
+      - "API-M01-UNREGISTER-LOC"
+      - "API-M01-LAST-LOC"
+    expected_behavior: "With host location toggle on and permission granted, StartLocating delivers latitude/longitude fixes and StopLocating terminates GNSS wakeup cleanly."
+  - scenario_id: "SCN-M01-PERM-OR-TOGGLE-DENY"
+    title: "Revoked location permission or disabled host toggle fails closed without stale coordinate leak"
+    api_refs:
+      - "API-M01-REGISTER-LOC"
+      - "API-M01-LAST-LOC"
+    expected_behavior: "Denied AccessToken or disabled Locator returns SecurityException/null and cancels active callbacks immediately."
+non_goals:
+  - "Raw GNSS carrier-phase measurements and mock-location developer injection"
+  - "Cross-SoC inheritance of GNSS/modem HAL verification proofs across different baseband/GNSS chips"
+  - "Unverified background geofencing across deep sleep without host continuous-task authorization"
+dependencies:
+  nodes:
+    - node_id: "NODE-M01-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/location"
+    - node_id: "NODE-OH-LOCATOR"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/location"
+    - node_id: "NODE-OH-ATM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-M01-ADAPTER"
+      to: "NODE-OH-LOCATOR"
+      relation: "CALLS"
+    - from: "NODE-OH-LOCATOR"
+      to: "NODE-OH-ATM"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.location.gnss_session_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M01-LOC-CALLBACK"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M01-REGISTER-LOC"
+      - "API-M01-UNREGISTER-LOC"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_location_hidumper_and_hb12_fix_probe"
+    description: "Authorized listener receives valid coordinate fix from OH Locator and stops cleanly upon unregister."
+  - assertion_id: "AST-M01-PERM-REVOKE-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M01-REGISTER-LOC"
+      - "API-M01-LAST-LOC"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_accesstoken_audit_and_zero_coords"
+    description: "Revoked OH location permission immediately halts callbacks and blocks getLastLocation with zero stale PII."
+  - assertion_id: "AST-M01-KILL-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M01-REGISTER-LOC"
+      - "API-M01-UNREGISTER-LOC"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_location_hidumper_active_clients_zero"
+    description: "SIGKILL of subscribing app reclaims OH Locator callback and GNSS wakelock within 2000ms."
+nfr:
+  performance:
+    - metric_id: "location_subscribe_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "active_location_listeners_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 16
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_location_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "user_geolocation_coordinates_and_gnss_power"
+  trust_boundaries:
+    - "app_process_to_oh_locator_sa"
+  attackers:
+    - "unprivileged_app_tracking_user_after_revocation"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.ACCESS_FINE_LOCATION"
+      oh_permission: "ohos.permission.LOCATION"
+      authoritative_enforcer: "oh_locator_sa_and_accesstoken"
+      revocation_assertion_id: "AST-M01-PERM-REVOKE-DENY"
+  threats:
+    - threat_id: "THR-M01-POST-REVOKE-TRACK"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Delegate permission checks strictly to OH Locator + AccessToken and never cache coordinates across revocation."
+      assertion_ids:
+        - "AST-M01-PERM-REVOKE-DENY"
+      g7_case_ids:
+        - "FLT-M01-PERM-REVOKE"
+    - threat_id: "THR-M01-GNSS-LEAK-ON-KILL"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind StopLocating cleanup to HB-04 DeathRecipient so killed apps never hold active GNSS wakelocks."
+      assertion_ids:
+        - "AST-M01-KILL-RECLAIM"
+      g7_case_ids:
+        - "FLT-M01-KILL-SUB"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log raw latitude, longitude, or altitude coordinates; log provider name and callback status only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/location/"
+    - "deploy/fragments/REQ-MEDIA-M01.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m01.location.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M01-LOC-CALLBACK"
+    - "AST-M01-PERM-REVOKE-DENY"
+    - "AST-M01-KILL-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M01-PERM-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke ohos.permission.LOCATION mid-session and confirm callbacks stop and getLastLocation returns denied/null."
+      assertion_ids:
+        - "AST-M01-PERM-REVOKE-DENY"
+    - case_id: "FLT-M01-KILL-SUB"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL subscribing app and verify OH Locator hidumper active request count drops to baseline within 2000ms."
+      assertion_ids:
+        - "AST-M01-KILL-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:05:00Z"
+  approved_at: "2026-12-03T16:10:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-6-HW-Sensitive v3.0 architecture-first REQ card for M-01 (hardware_sensitive=true, per-SoC isolated verification)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

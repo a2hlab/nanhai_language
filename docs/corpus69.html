@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corpus-69 语料浏览器 · 3D 绿黑板（离线零 CDN）</title>
+<style>
+:root {
+  --board: #143529;
+  --board-deep: #0e261d;
+  --board-card: rgba(20, 58, 44, 0.88);
+  --board-panel: rgba(16, 45, 34, 0.9);
+  --chalk: #f4f1e6;
+  --chalk-dim: #c5d4cb;
+  --gold: #f5d27a;
+  --cyan: #7be3d6;
+  --coral: #ff8e7a;
+  --mint: #85f0a8;
+  --wood-1: #5a381e;
+  --wood-2: #8a5a32;
+  --wood-3: #3d2411;
+  --font-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  color: var(--chalk);
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255,255,255,0.06), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgba(123,227,214,0.05), transparent 45%),
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.012) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, #163b2d 0%, var(--board) 52%, var(--board-deep) 100%);
+  min-height: 100vh;
+  padding: 20px 22px 108px;
+  background-attachment: fixed;
+}
+.frame {
+  max-width: 1380px;
+  margin: 0 auto;
+  border: 12px solid var(--wood-1);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 0 2px rgba(245, 210, 122, 0.22),
+    inset 0 0 70px rgba(0, 0, 0, 0.45),
+    0 24px 48px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(180deg, rgba(16,44,34,0.93), rgba(13,37,28,0.96));
+  padding: 26px 28px 30px;
+}
+header.hero {
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  align-items: flex-start; gap: 16px;
+  border-bottom: 2px dashed rgba(244, 241, 230, 0.25);
+  padding-bottom: 18px; margin-bottom: 22px;
+}
+h1 { margin: 0 0 6px; font-size: 25px; letter-spacing: 0.6px; color: var(--chalk); text-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+.subtitle { margin: 0; color: var(--chalk-dim); font-size: 13.5px; line-height: 1.6; }
+.meta-box {
+  background: rgba(10, 29, 22, 0.72);
+  border: 1.5px solid rgba(245, 210, 122, 0.35);
+  border-radius: 10px; padding: 10px 14px;
+  font-size: 12.5px; line-height: 1.65;
+  box-shadow: 4px 5px 0 rgba(0,0,0,0.35);
+}
+.meta-box b { color: var(--gold); }
+h2 {
+  font-size: 18px; margin: 24px 0 12px; color: var(--gold);
+  border-bottom: 1.5px dashed rgba(245, 210, 122, 0.4); padding-bottom: 6px;
+}
+.filters {
+  background: var(--board-panel);
+  border: 2px solid rgba(245, 210, 122, 0.4);
+  border-radius: 14px; padding: 16px 18px;
+  box-shadow: 5px 7px 0 rgba(7, 20, 15, 0.8);
+  margin-bottom: 18px;
+}
+.filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.filter-label {
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  color: var(--cyan); min-width: 150px; letter-spacing: 0.3px;
+}
+.chip {
+  cursor: pointer; font-family: var(--font-mono);
+  font-size: 11.5px; font-weight: 700;
+  border: 1.4px solid rgba(244,241,230,0.4); border-radius: 999px;
+  padding: 4px 12px; background: rgba(20, 53, 41, 0.85); color: var(--chalk);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+.chip:hover { transform: translateY(-1px); border-color: var(--gold); }
+.chip.active { background: var(--gold); color: #16241d; border-color: #fff6d6; }
+.chip.hw { color: var(--coral); border-color: var(--coral); }
+.chip.hw.active { background: var(--coral); color: #2a130c; border-color: #ffd9cf; }
+.search-input {
+  flex-grow: 1; min-width: 260px;
+  font-family: var(--font-mono); font-size: 13px;
+  background: rgba(10, 29, 22, 0.85); color: var(--chalk);
+  border: 1.5px solid rgba(123, 227, 214, 0.4); border-radius: 9px;
+  padding: 8px 14px; outline: none;
+}
+.search-input:focus { border-color: var(--gold); }
+.result-line {
+  font-family: var(--font-mono); font-size: 12.5px; color: var(--gold);
+  margin: 4px 0 0; letter-spacing: 0.3px;
+}
+.cards-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+.c-card {
+  position: relative;
+  background: var(--board-card);
+  border: 1.6px solid rgba(244, 241, 230, 0.24);
+  border-radius: 12px; padding: 14px 16px;
+  box-shadow: 5px 6px 0 rgba(7, 20, 15, 0.75), inset 0 1px 0 rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.c-card:hover { transform: translate(-1px, -3px); border-color: var(--gold); }
+.c-card.hw-card { border-color: rgba(255, 142, 122, 0.55); }
+.c-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.c-diff {
+  font-family: var(--font-mono); font-size: 16px; font-weight: 800;
+  color: var(--gold); letter-spacing: 0.5px;
+}
+.c-domain {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  padding: 2.5px 9px; border-radius: 999px; border: 1.2px solid var(--cyan);
+  color: var(--cyan); background: rgba(123, 227, 214, 0.1);
+}
+.c-domain.d-WMS { border-color: var(--mint); color: var(--mint); background: rgba(133,240,168,0.1); }
+.c-domain.d-PMS_SECURITY { border-color: var(--coral); color: var(--coral); background: rgba(255,142,122,0.1); }
+.c-reqid { font-family: var(--font-mono); font-size: 11.5px; color: var(--chalk-dim); margin: 6px 0 8px; }
+.c-coord { font-family: var(--font-mono); font-size: 12.5px; color: var(--cyan); margin: 0 0 8px; }
+.c-coord b { color: var(--chalk); }
+.tagline { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0 8px; }
+.t {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  padding: 2px 7px; border-radius: 5px;
+  border: 1px solid rgba(244,241,230,0.3);
+  background: rgba(10, 29, 22, 0.6); color: var(--chalk-dim);
+}
+.t.tmpl { color: var(--mint); border-color: var(--mint); }
+.t.hw { color: var(--coral); border-color: var(--coral); }
+.c-files { font-family: var(--font-mono); font-size: 10.5px; color: var(--chalk-dim); line-height: 1.5; }
+.empty-note {
+  grid-column: 1 / -1; text-align: center;
+  font-family: var(--font-mono); font-size: 13px; color: var(--chalk-dim);
+  padding: 40px 10px;
+}
+dialog.modal { border: none; padding: 0; background: transparent; color: var(--chalk); max-width: min(880px, 94vw); }
+dialog.modal::backdrop { background: rgba(4, 12, 9, 0.8); }
+.modal-card {
+  background: linear-gradient(180deg, #17402f, var(--board-deep));
+  border: 12px solid var(--wood-1); border-radius: 14px;
+  padding: 24px 26px; box-shadow: 0 30px 60px rgba(0,0,0,0.6);
+  max-height: 86vh; overflow: auto;
+}
+.modal-card h3 { margin: 0 0 10px; font-size: 20px; color: var(--gold); }
+.m-grid { display: grid; grid-template-columns: 130px 1fr; gap: 8px 14px; font-size: 13px; margin: 12px 0 18px; }
+.m-grid dt { font-family: var(--font-mono); color: var(--cyan); font-weight: 700; font-size: 12px; }
+.m-grid dd { margin: 0; color: var(--chalk); font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; }
+.m-grid dd .t { margin-right: 4px; }
+.m-commands {
+  background: rgba(10, 29, 22, 0.85);
+  border: 1.5px solid rgba(123, 227, 214, 0.4);
+  border-radius: 10px; padding: 12px 14px;
+  font-family: var(--font-mono); font-size: 11.5px; line-height: 1.7;
+  color: var(--mint); white-space: pre-wrap; word-break: break-all;
+  margin: 0 0 14px;
+}
+.m-section-t { font-size: 13px; color: var(--gold); font-weight: 700; margin: 16px 0 8px; letter-spacing: 0.3px; }
+button.close-btn {
+  cursor: pointer; font-family: var(--font-mono); font-size: 12px; font-weight: 700;
+  border: 1.5px solid rgba(245, 210, 122, 0.5); border-radius: 8px;
+  background: rgba(20, 53, 41, 0.9); color: var(--gold); padding: 7px 18px;
+}
+button.close-btn:hover { background: var(--gold); color: #16241d; }
+.chalk-tray {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  background: linear-gradient(180deg, var(--wood-2), var(--wood-1) 52%, var(--wood-3));
+  border-top: 3px solid #a67142;
+  padding: 10px 20px;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px;
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.5);
+  z-index: 40;
+}
+.chalk-btn {
+  cursor: pointer;
+  border: 1.5px solid rgba(255,255,255,0.45);
+  border-radius: 999px; padding: 6px 15px;
+  font-size: 12.5px; font-weight: 700;
+  background: rgba(20, 53, 41, 0.88); color: var(--chalk);
+}
+.chalk-btn.active { background: var(--gold); color: #16241d; border-color: #fff6d6; }
+.footnote {
+  margin-top: 22px; padding-top: 14px;
+  border-top: 1.5px dashed rgba(244,241,230,0.22);
+  font-size: 12px; color: var(--chalk-dim); line-height: 1.75;
+}
+@media (max-width: 720px) {
+  body { padding: 12px 10px 110px; }
+  .frame { padding: 16px 14px; }
+  .filter-label { min-width: 100%; }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header class="hero">
+    <div>
+      <h1>Corpus-69 · BridgeLanguage v5.0.0 脱敏契约语料浏览器</h1>
+      <p class="subtitle">内嵌 69 对（138 份）req.yaml / proof.json 语料索引，支持按域、波次、模板、硬件敏感与关键词实时筛选。纯离线零 CDN，<code>file://</code> 直接打开；数据与 <code>examples/corpus-69/INDEX.json</code> 同源注入。</p>
+    </div>
+    <div class="meta-box">
+      <b>语料</b>：69 对 / 138 份<br>
+      <b>bridge_lint</b>：138/138 PASS<br>
+      <b>当前显示</b>：<span id="metaShown">69</span> / 69 项
+    </div>
+  </header>
+
+  <section class="filters">
+    <div class="filter-row">
+      <span class="filter-label">DOMAIN 域</span>
+      <button class="chip active" data-f="domain" data-v="">全部 6 域</button>
+      <button class="chip" data-f="domain" data-v="WMS">WMS 15</button>
+      <button class="chip" data-f="domain" data-v="PMS_SECURITY">PMS 12</button>
+      <button class="chip" data-f="domain" data-v="MEDIA_NET_STORAGE">M/N/S 12</button>
+      <button class="chip" data-f="domain" data-v="AMS">AMS 10</button>
+      <button class="chip" data-f="domain" data-v="NOTIF_SCHED_DATA">N/D 10</button>
+      <button class="chip" data-f="domain" data-v="WIDGET_CLIP_SHARE">W/S 10</button>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">WAVE 波次</span>
+      <button class="chip active" data-f="wave" data-v="">全部波次</button>
+      <button class="chip" data-f="wave" data-v="w1-wms">W1+WMS 16</button>
+      <button class="chip" data-f="wave" data-v="w2-batch">W2 batch 17</button>
+      <button class="chip" data-f="wave" data-v="w4-ams">W4 AMS 10</button>
+      <button class="chip" data-f="wave" data-v="w4-pms">W4 PMS 12</button>
+      <button class="chip" data-f="wave" data-v="w4-hw-net">W4 HW/Net 14</button>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">TEMPLATE 模板</span>
+      <button class="chip active" data-f="template" data-v="">全部</button>
+      <button class="chip" data-f="template" data-v="TEMPLATE_A">A</button>
+      <button class="chip" data-f="template" data-v="TEMPLATE_B">B 20</button>
+      <button class="chip" data-f="template" data-v="TEMPLATE_C">C</button>
+      <button class="chip" data-f="template" data-v="TEMPLATE_D">D 8</button>
+      <button class="chip" data-f="template" data-v="TEMPLATE_E">E 26</button>
+      <button class="chip" data-f="template" data-v="TEMPLATE_F">F</button>
+      <button class="chip" data-f="template" data-v="TEMPLATE_G">G</button>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">硬件敏感</span>
+      <button class="chip active" data-f="hw" data-v="">不限</button>
+      <button class="chip hw" data-f="hw" data-v="true">敏感 11</button>
+      <button class="chip" data-f="hw" data-v="false">非敏感 58</button>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">关键词</span>
+      <input class="search-input" id="kwInput" type="search" placeholder="搜 diff_id / req_id / 文件名 / 模式 P-* / 习语 HB-* …" aria-label="关键词筛选">
+    </div>
+    <p class="result-line" id="resultLine">69 / 69 项 · 138 份文件</p>
+  </section>
+
+  <h2>语料卡片（点击查看完整坐标 / 模式 / 锚点与验证命令）</h2>
+  <div class="cards-grid" id="cardsGrid"></div>
+
+  <p class="footnote">
+    数据源：<code>examples/corpus-69/INDEX.json</code>（corpus-69-index/v1，69 项；domain 为 differences-69.json 账本权威域）。卫生门：0 本机路径 / 0 设备序列号 / 0 IP / 0 私钥；<code>bridge_lint</code> 逐对 138/138 PASS。诚实边界：证据等级与 <code>verification_state</code> 以每份证明卡自身声明为准；真机 HIL（V_VERIF）仍为 UNKNOWN，本浏览器不替真机行为背书。
+  </p>
+</div>
+
+<dialog class="modal" id="detailModal">
+  <div class="modal-card">
+    <h3 id="mTitle">—</h3>
+    <dl class="m-grid" id="mGrid"></dl>
+    <p class="m-section-t">逐对验证命令（bridge_lint）</p>
+    <pre class="m-commands" id="mCommands"></pre>
+    <p class="m-section-t">语料文件（corpus-69 根目录下）</p>
+    <dl class="m-grid" id="mFiles"></dl>
+    <button class="close-btn" onclick="document.getElementById('detailModal').close()">关闭</button>
+  </div>
+</dialog>
+
+<div class="chalk-tray" role="toolbar" aria-label="快捷筛选粉笔槽">
+  <button class="chalk-btn active" data-quick="all">全部 69 项</button>
+  <button class="chalk-btn" data-quick="hw">硬件敏感 11 项</button>
+  <button class="chalk-btn" data-quick="wms">WMS 域 15 项</button>
+  <button class="chalk-btn" data-quick="pms">PMS 域 12 项</button>
+  <button class="chalk-btn" data-quick="reset">重置全部筛选</button>
+</div>
+
+<script id="corpus-index-data" type="application/json">{"schema":"corpus-69-index/v1","corpus_root":"examples/corpus-69","pair_count":69,"file_count":138,"source":"BridgeLanguage v5.0.0 desensitized contract corpus (69 pairs / 138 files)","hygiene":{"local_paths":0,"device_serials":0,"ips_or_secrets":0,"bridge_lint_pass":"138/138"},"items":[{"diff_id":"A-01","req_id":"REQ-AMS-A01","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-01","P-10.S1"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"a01-document-task-recovery.req.yaml","proof_file":"a01-document-task-recovery.proof.json"},{"diff_id":"A-02","req_id":"REQ-AMS-A02","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y4","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-02"],"idioms":["HB-01","HB-02","HB-04","HB-10","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"a02-narrow-gate-bg-and-service-target.req.yaml","proof_file":"a02-narrow-gate-bg-and-service-target.proof.json"},{"diff_id":"A-03","req_id":"REQ-AMS-A03","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-01","P-10.S1"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"a03-cross-app-result-ledger.req.yaml","proof_file":"a03-cross-app-result-ledger.proof.json"},{"diff_id":"A-04","req_id":"REQ-AMS-A04","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-01","P-10.S1"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"a04-cross-process-service-bind.req.yaml","proof_file":"a04-cross-process-service-bind.proof.json"},{"diff_id":"A-05","req_id":"REQ-AMS-A05","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"a05-foreground-service-continuous-task.req.yaml","proof_file":"a05-foreground-service-continuous-task.proof.json"},{"diff_id":"A-06","req_id":"REQ-AMS-A06","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"a06-system-broadcast-common-event.req.yaml","proof_file":"a06-system-broadcast-common-event.proof.json"},{"diff_id":"A-07","req_id":"REQ-AMS-A07","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-01","P-10.S1"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"a07-ordered-broadcast-abort-chain.req.yaml","proof_file":"a07-ordered-broadcast-abort-chain.proof.json"},{"diff_id":"A-08","req_id":"REQ-AMS-A08","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"a08-pending-intent-want-agent.req.yaml","proof_file":"a08-pending-intent-want-agent.proof.json"},{"diff_id":"A-09","req_id":"REQ-AMS-A09","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y1","Z":"Z1","T":"T1","template":"TEMPLATE_C"},"template":"TEMPLATE_C","patterns":["P-07","P-10.S1"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"a09-task-navigation-parent-routing.req.yaml","proof_file":"a09-task-navigation-parent-routing.proof.json"},{"diff_id":"A-10","req_id":"REQ-AMS-A10","domain":"AMS","wave":"w4-ams","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-10","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"a10-clear-data-and-process-mgmt.req.yaml","proof_file":"a10-clear-data-and-process-mgmt.proof.json"},{"diff_id":"M-01","req_id":"REQ-MEDIA-M01","domain":"MEDIA_NET_STORAGE","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":true,"req_file":"m01-location-locator.req.yaml","proof_file":"m01-location-locator.proof.json"},{"diff_id":"M-02","req_id":"REQ-MEDIA-M02","domain":"MEDIA_NET_STORAGE","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":true,"req_file":"m02-wifi-scan-state.req.yaml","proof_file":"m02-wifi-scan-state.proof.json"},{"diff_id":"M-03","req_id":"REQ-MEDIA-M03","domain":"MEDIA_NET_STORAGE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"m03-media-session-avsession-card.req.yaml","proof_file":"m03-media-session-avsession-card.proof.json"},{"diff_id":"M-04","req_id":"REQ-MEDIA-M04","domain":"MEDIA_NET_STORAGE","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":true,"req_file":"m04-sensor-subscribe.req.yaml","proof_file":"m04-sensor-subscribe.proof.json"},{"diff_id":"M-05","req_id":"REQ-MEDIA-M05","domain":"MEDIA_NET_STORAGE","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-02","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":true,"req_file":"m05-telephony-cellular-gate.req.yaml","proof_file":"m05-telephony-cellular-gate.proof.json"},{"diff_id":"M-06","req_id":"REQ-MEDIA-M06","domain":"MEDIA_NET_STORAGE","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":true,"req_file":"m06-camera-photo-video.req.yaml","proof_file":"m06-camera-photo-video.proof.json"},{"diff_id":"M-07","req_id":"REQ-MEDIA-M07","domain":"MEDIA_NET_STORAGE","wave":"w2-batch","coords_4d":{"X":"X3","Y":"Y3","Z":"Z1","T":"T0","template":"TEMPLATE_G"},"template":"TEMPLATE_G","patterns":["P-10","P-10.S1"],"idioms":["HB-02","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"m07-touch-sound-spatial-audio-probe.req.yaml","proof_file":"m07-touch-sound-spatial-audio-probe.proof.json"},{"diff_id":"M-08","req_id":"REQ-POWER-M08","domain":"MEDIA_NET_STORAGE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"m08-power-save-mode-projection.req.yaml","proof_file":"m08-power-save-mode-projection.proof.json"},{"diff_id":"M-09","req_id":"REQ-NET-M09","domain":"MEDIA_NET_STORAGE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"m09-vpn-and-uid-traffic-stats.req.yaml","proof_file":"m09-vpn-and-uid-traffic-stats.proof.json"},{"diff_id":"M-10","req_id":"REQ-STORAGE-M10","domain":"MEDIA_NET_STORAGE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"m10-storage-volume-dfs-fuse-gate.req.yaml","proof_file":"m10-storage-volume-dfs-fuse-gate.proof.json"},{"diff_id":"M-11","req_id":"REQ-MEDIA-M11","domain":"MEDIA_NET_STORAGE","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":true,"req_file":"m11-battery-details.req.yaml","proof_file":"m11-battery-details.proof.json"},{"diff_id":"M-12","req_id":"REQ-MEDIA-M12","domain":"MEDIA_NET_STORAGE","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":true,"req_file":"m12-thermal-details.req.yaml","proof_file":"m12-thermal-details.proof.json"},{"diff_id":"N-01","req_id":"REQ-NOTIF-N01","domain":"NOTIF_SCHED_DATA","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-06","P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"n01-notification.req.yaml","proof_file":"n01-notification.proof.json"},{"diff_id":"N-02","req_id":"REQ-NOTIF-N02","domain":"NOTIF_SCHED_DATA","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"n02-dnd-zen-mode-gate.req.yaml","proof_file":"n02-dnd-zen-mode-gate.proof.json"},{"diff_id":"N-03","req_id":"REQ-NOTIF-N03","domain":"NOTIF_SCHED_DATA","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-06","P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"n03-background-toast-ans-fallback.req.yaml","proof_file":"n03-background-toast-ans-fallback.proof.json"},{"diff_id":"N-04","req_id":"REQ-SCHED-N04","domain":"NOTIF_SCHED_DATA","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-01","P-10.S1"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"n04-jobscheduler-workscheduler-relay.req.yaml","proof_file":"n04-jobscheduler-workscheduler-relay.proof.json"},{"diff_id":"N-05","req_id":"REQ-ALARM-N05","domain":"NOTIF_SCHED_DATA","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"n05-alarm.req.yaml","proof_file":"n05-alarm.proof.json"},{"diff_id":"N-06","req_id":"REQ-SCHED-N06","domain":"NOTIF_SCHED_DATA","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-01","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"n06-doze-standby-allowlist-ledger.req.yaml","proof_file":"n06-doze-standby-allowlist-ledger.proof.json"},{"diff_id":"N-07","req_id":"REQ-DATA-N07","domain":"NOTIF_SCHED_DATA","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"n07-cross-app-content-observer.req.yaml","proof_file":"n07-cross-app-content-observer.proof.json"},{"diff_id":"N-08","req_id":"REQ-DATA-N08","domain":"NOTIF_SCHED_DATA","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"n08-sync-adapter-workscheduler.req.yaml","proof_file":"n08-sync-adapter-workscheduler.proof.json"},{"diff_id":"N-09","req_id":"REQ-DATA-N09","domain":"NOTIF_SCHED_DATA","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"n09-account-manager-app-account.req.yaml","proof_file":"n09-account-manager-app-account.proof.json"},{"diff_id":"N-10","req_id":"REQ-DATA-N10","domain":"NOTIF_SCHED_DATA","wave":"w4-hw-net","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"n10-usage-stats-bundle-active.req.yaml","proof_file":"n10-usage-stats-bundle-active.proof.json"},{"diff_id":"PMS-01","req_id":"REQ-PMS-01","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-02","P-11"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"pms01-package-visibility-queries.req.yaml","proof_file":"pms01-package-visibility-queries.proof.json"},{"diff_id":"PMS-02","req_id":"REQ-PMS-02","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-01","P-02"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-12"],"hardware_sensitive":false,"req_file":"pms02-uri-persistent-grant.req.yaml","proof_file":"pms02-uri-persistent-grant.proof.json"},{"diff_id":"PMS-03","req_id":"REQ-PMS-03","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-01","P-02"],"idioms":["HB-01","HB-02","HB-03","HB-04","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"pms02-cross-uid-signature-verify.req.yaml","proof_file":"pms02-cross-uid-signature-verify.proof.json"},{"diff_id":"PMS-04","req_id":"REQ-PMS-04","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-05","P-11"],"idioms":["HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"pms04-runtime-permission-state.req.yaml","proof_file":"pms04-runtime-permission-state.proof.json"},{"diff_id":"PMS-05","req_id":"REQ-PMS-05","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-05","P-11"],"idioms":["HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"pms05-appops-op-state.req.yaml","proof_file":"pms05-appops-op-state.proof.json"},{"diff_id":"PMS-06","req_id":"REQ-PMS-06","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z3","T":"T0","template":"TEMPLATE_F"},"template":"TEMPLATE_F","patterns":["P-08","P-10.S1"],"idioms":["HB-02","HB-12"],"hardware_sensitive":true,"req_file":"pms03-keystore-tee-sovereignty-refusal.req.yaml","proof_file":"pms03-keystore-tee-sovereignty-refusal.proof.json"},{"diff_id":"PMS-07","req_id":"REQ-PMS-07","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X3","Y":"Y3","Z":"Z1","T":"T0","template":"TEMPLATE_G"},"template":"TEMPLATE_G","patterns":["P-10","P-10.S1"],"idioms":["HB-02","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"pms07-applinks-domain-verify.req.yaml","proof_file":"pms07-applinks-domain-verify.proof.json"},{"diff_id":"PMS-08","req_id":"REQ-PMS-08","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X3","Y":"Y3","Z":"Z1","T":"T0","template":"TEMPLATE_G"},"template":"TEMPLATE_G","patterns":["P-10","P-10.S1"],"idioms":["HB-02","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"pms08-role-manager-absent.req.yaml","proof_file":"pms08-role-manager-absent.proof.json"},{"diff_id":"PMS-09","req_id":"REQ-PMS-09","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z3","T":"T0","template":"TEMPLATE_F"},"template":"TEMPLATE_F","patterns":["P-08","P-10.S1"],"idioms":["HB-02","HB-12"],"hardware_sensitive":false,"req_file":"pms09-device-policy-sovereignty-refusal.req.yaml","proof_file":"pms09-device-policy-sovereignty-refusal.proof.json"},{"diff_id":"PMS-10","req_id":"REQ-PMS-10","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-02","P-11"],"idioms":["HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"pms10-package-installer-session.req.yaml","proof_file":"pms10-package-installer-session.proof.json"},{"diff_id":"PMS-11","req_id":"REQ-PMS-11","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-02","P-10"],"idioms":["HB-02","HB-04","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"pms11-installed-packages-enum.req.yaml","proof_file":"pms11-installed-packages-enum.proof.json"},{"diff_id":"PMS-12","req_id":"REQ-PMS-12","domain":"PMS_SECURITY","wave":"w4-pms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z3","T":"T0","template":"TEMPLATE_F"},"template":"TEMPLATE_F","patterns":["P-08","P-10.S1"],"idioms":["HB-02","HB-12"],"hardware_sensitive":false,"req_file":"pms12-multiuser-sovereignty-refusal.req.yaml","proof_file":"pms12-multiuser-sovereignty-refusal.proof.json"},{"diff_id":"S-01","req_id":"REQ-WIDGET-S01","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-09","P-10.S1"],"idioms":["HB-02","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"s01-appwidget-render.req.yaml","proof_file":"s01-appwidget-render.proof.json"},{"diff_id":"S-02","req_id":"REQ-WIDGET-S02","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-02"],"idioms":["HB-02","HB-04","HB-06","HB-10","HB-12"],"hardware_sensitive":false,"req_file":"s02-appwidget-pin-discovery.req.yaml","proof_file":"s02-appwidget-pin-discovery.proof.json"},{"diff_id":"S-03","req_id":"REQ-CLIPBOARD-S03","domain":"WIDGET_CLIP_SHARE","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-01","HB-02","HB-04","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"s03-clipboard.req.yaml","proof_file":"s03-clipboard.proof.json"},{"diff_id":"S-04","req_id":"REQ-CLIPBOARD-S04","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"s04-clipboard-listener-privacy.req.yaml","proof_file":"s04-clipboard-listener-privacy.proof.json"},{"diff_id":"S-05","req_id":"REQ-SHORTCUT-S05","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-02","HB-06","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"s05-shortcut-pin.req.yaml","proof_file":"s05-shortcut-pin.proof.json"},{"diff_id":"S-06","req_id":"REQ-SHORTCUT-S06","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z1","T":"T1","template":"TEMPLATE_B"},"template":"TEMPLATE_B","patterns":["P-11","P-10.S1"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"s06-shortcut-desktop-sync.req.yaml","proof_file":"s06-shortcut-desktop-sync.proof.json"},{"diff_id":"S-07","req_id":"REQ-PKG-S07","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-02"],"idioms":["HB-02","HB-04","HB-06","HB-10","HB-12"],"hardware_sensitive":false,"req_file":"s07-crosspkg-query-observer.req.yaml","proof_file":"s07-crosspkg-query-observer.proof.json"},{"diff_id":"S-08","req_id":"REQ-WALLPAPER-S08","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-04"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"s08-wallpaper-read-projection.req.yaml","proof_file":"s08-wallpaper-read-projection.proof.json"},{"diff_id":"S-09","req_id":"REQ-TEXT-S09","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X3","Y":"Y3","Z":"Z1","T":"T0","template":"TEMPLATE_G"},"template":"TEMPLATE_G","patterns":["P-10","P-10.S1"],"idioms":["HB-02","HB-09","HB-12"],"hardware_sensitive":false,"req_file":"s09-slice-spellcheck-probe.req.yaml","proof_file":"s09-slice-spellcheck-probe.proof.json"},{"diff_id":"S-10","req_id":"REQ-SYS-S10","domain":"WIDGET_CLIP_SHARE","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-04","P-10.S1"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"s10-ui-mode-capability-trim.req.yaml","proof_file":"s10-ui-mode-capability-trim.proof.json"},{"diff_id":"W3-01","req_id":"REQ-WMS-W3-01","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-06","P-11","P-10.S1"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"w301-bg-toast.req.yaml","proof_file":"w301-bg-toast.proof.json"},{"diff_id":"W3-02","req_id":"REQ-WMS-W3-02","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z1","T":"T0","template":"TEMPLATE_G"},"template":"TEMPLATE_G","patterns":["P-10.S1","P-06"],"idioms":["HB-02","HB-12"],"hardware_sensitive":false,"req_file":"w302-system-overlay-diff.req.yaml","proof_file":"w302-system-overlay-diff.proof.json"},{"diff_id":"W3-03","req_id":"REQ-WMS-W3-03","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y2","Z":"Z2","T":"T2","template":"TEMPLATE_D"},"template":"TEMPLATE_D","patterns":["P-07.S1","P-13"],"idioms":["HB-03","HB-04","HB-07","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"w303-embedded-uid-sync.req.yaml","proof_file":"w303-embedded-uid-sync.proof.json"},{"diff_id":"W3-04","req_id":"REQ-WMS-W3-04","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z3","T":"T0","template":"TEMPLATE_F"},"template":"TEMPLATE_F","patterns":["P-08","P-10.S1"],"idioms":["HB-02","HB-12"],"hardware_sensitive":false,"req_file":"w304-pip-transition.req.yaml","proof_file":"w304-pip-transition.proof.json"},{"diff_id":"W3-05","req_id":"REQ-WMS-W3-05","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z3","T":"T0","template":"TEMPLATE_F"},"template":"TEMPLATE_F","patterns":["P-08","P-10.S1"],"idioms":["HB-02","HB-12"],"hardware_sensitive":true,"req_file":"w305-displayhash.req.yaml","proof_file":"w305-displayhash.proof.json"},{"diff_id":"W3-06","req_id":"REQ-WMS-W3-06","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-11","P-05","P-10.S1"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"w306-drag-drop.req.yaml","proof_file":"w306-drag-drop.proof.json"},{"diff_id":"W3-07","req_id":"REQ-WMS-W3-07","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-04"],"idioms":["HB-02","HB-04","HB-11","HB-12"],"hardware_sensitive":false,"req_file":"w307-input-focus-ime.req.yaml","proof_file":"w307-input-focus-ime.proof.json"},{"diff_id":"W3-08","req_id":"REQ-WMS-W3-08","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y1","Z":"Z1","T":"T2","template":"TEMPLATE_C"},"template":"TEMPLATE_C","patterns":["P-04","P-03","P-10.S1"],"idioms":["HB-02","HB-08","HB-12"],"hardware_sensitive":false,"req_file":"w308-window-insets.req.yaml","proof_file":"w308-window-insets.proof.json"},{"diff_id":"W3-09","req_id":"REQ-WMS-W3-09","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z1","T":"T0","template":"TEMPLATE_G"},"template":"TEMPLATE_G","patterns":["P-10.S1","P-11"],"idioms":["HB-02","HB-12"],"hardware_sensitive":false,"req_file":"w309-secure-flag-capture.req.yaml","proof_file":"w309-secure-flag-capture.proof.json"},{"diff_id":"W3-10","req_id":"REQ-WMS-W3-10","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X3","Y":"Y1","Z":"Z3","T":"T0","template":"TEMPLATE_F"},"template":"TEMPLATE_F","patterns":["P-08","P-10.S1"],"idioms":["HB-02","HB-12"],"hardware_sensitive":false,"req_file":"w310-multi-display-virtual.req.yaml","proof_file":"w310-multi-display-virtual.proof.json"},{"diff_id":"W4-01a","req_id":"REQ-WMS-W4-01A","domain":"WMS","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-02","P-05"],"idioms":["HB-01","HB-02","HB-04","HB-10","HB-12"],"hardware_sensitive":false,"req_file":"w401a-multiwindow-geom.req.yaml","proof_file":"w401a-multiwindow-geom.proof.json"},{"diff_id":"W4-01b","req_id":"REQ-WMS-W4-01B","domain":"WMS","wave":"w2-batch","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-11","P-06"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"w401b-multiwindow-density.req.yaml","proof_file":"w401b-multiwindow-density.proof.json"},{"diff_id":"W4-02","req_id":"REQ-WMS-W4-02","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-11","P-04"],"idioms":["HB-02","HB-04","HB-06","HB-12"],"hardware_sensitive":false,"req_file":"w402-overlay-security-revoke.req.yaml","proof_file":"w402-overlay-security-revoke.proof.json"},{"diff_id":"W4-03","req_id":"REQ-WMS-W4-03","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y1","Z":"Z1","T":"T2","template":"TEMPLATE_C"},"template":"TEMPLATE_C","patterns":["P-03","P-03.S1"],"idioms":["HB-03","HB-08","HB-12"],"hardware_sensitive":true,"req_file":"w403-negative-z-embed.req.yaml","proof_file":"w403-negative-z-embed.proof.json"},{"diff_id":"W4-04","req_id":"REQ-WMS-W4-04","domain":"WMS","wave":"w1-wms","coords_4d":{"X":"X2","Y":"Y3","Z":"Z2","T":"T2","template":"TEMPLATE_E"},"template":"TEMPLATE_E","patterns":["P-12","P-04.S1","P-08"],"idioms":["HB-02","HB-04","HB-06","HB-08","HB-12"],"hardware_sensitive":true,"req_file":"w404-surfacecontrol-mirror.req.yaml","proof_file":"w404-surfacecontrol-mirror.proof.json"}]}</script>
+<script>
+(function () {
+  var INDEX = JSON.parse(document.getElementById('corpus-index-data').textContent);
+  var ITEMS = INDEX.items;
+  var filter = { domain: '', wave: '', template: '', hw: '', kw: '' };
+
+  var DOMAIN_CN = {
+    WMS: '窗口管理', PMS_SECURITY: '包管理与安全',
+    MEDIA_NET_STORAGE: '媒体·网络·存储', AMS: '活动管理',
+    NOTIF_SCHED_DATA: '通知·调度·数据', WIDGET_CLIP_SHARE: '微件·剪贴·分享'
+  };
+
+  function itemText(it) {
+    return [it.diff_id, it.req_id, it.domain, it.wave, it.template,
+            (it.patterns || []).join(' '), (it.idioms || []).join(' '),
+            it.req_file, it.proof_file,
+            it.hardware_sensitive ? 'hardware sensitive 硬件敏感' : ''].join(' ');
+  }
+
+  function visible(it) {
+    if (filter.domain && it.domain !== filter.domain) return false;
+    if (filter.wave && it.wave !== filter.wave) return false;
+    if (filter.template && it.template !== filter.template) return false;
+    if (filter.hw === 'true' && !it.hardware_sensitive) return false;
+    if (filter.hw === 'false' && it.hardware_sensitive) return false;
+    if (filter.kw) {
+      var kw = filter.kw.toLowerCase();
+      if (itemText(it).toLowerCase().indexOf(kw) < 0) return false;
+    }
+    return true;
+  }
+
+  function tag(cls, txt) {
+    return '<span class="t ' + cls + '">' + txt + '</span>';
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function render() {
+    var grid = document.getElementById('cardsGrid');
+    grid.innerHTML = '';
+    var shown = 0;
+    ITEMS.forEach(function (it) {
+      if (!visible(it)) return;
+      shown++;
+      var card = document.createElement('div');
+      card.className = 'c-card' + (it.hardware_sensitive ? ' hw-card' : '');
+      var c = it.coords_4d || {};
+      var patTags = (it.patterns || []).map(function (p) { return tag('', esc(p)); }).join('');
+      var idiomTags = (it.idioms || []).map(function (h) { return tag('', esc(h)); }).join('');
+      card.innerHTML =
+        '<div class="c-head"><span class="c-diff">' + esc(it.diff_id) + '</span>' +
+        '<span class="c-domain d-' + esc(it.domain) + '">' + esc(it.domain) + '</span></div>' +
+        '<div class="c-reqid">' + esc(it.req_id) + '</div>' +
+        '<div class="c-coord"><b>(' + esc(c.X) + ', ' + esc(c.Y) + ', ' + esc(c.Z) + ', ' + esc(c.T) + ')</b> · ' + esc(it.template) + ' · ' + esc(it.wave) + '</div>' +
+        '<div class="tagline">' + tag('tmpl', esc(it.template)) + (it.hardware_sensitive ? tag('hw', '硬件敏感') : '') + patTags + idiomTags + '</div>' +
+        '<div class="c-files">' + esc(it.req_file) + '<br>' + esc(it.proof_file) + '</div>';
+      card.addEventListener('click', function () { openDetail(it); });
+      grid.appendChild(card);
+    });
+    if (shown === 0) {
+      var empty = document.createElement('p');
+      empty.className = 'empty-note';
+      empty.textContent = '（当前筛选下 0 项命中——试试放宽域/波次/模板/关键词）';
+      grid.appendChild(empty);
+    }
+    document.getElementById('resultLine').textContent = shown + ' / ' + ITEMS.length + ' 项 · ' + (shown * 2) + ' 份文件';
+    document.getElementById('metaShown').textContent = shown;
+  }
+
+  function openDetail(it) {
+    var c = it.coords_4d || {};
+    document.getElementById('mTitle').textContent = it.diff_id + ' · ' + it.req_id;
+    var rows = [
+      ['域 domain', esc(it.domain) + ' · ' + esc(DOMAIN_CN[it.domain] || '')],
+      ['波次 wave', esc(it.wave)],
+      ['4D 坐标', '(' + esc(c.X) + ', ' + esc(c.Y) + ', ' + esc(c.Z) + ', ' + esc(c.T) + ')'],
+      ['模板 template', esc(it.template)],
+      ['主模式 patterns', (it.patterns || []).map(function (p) { return tag('', esc(p)); }).join(' ')],
+      ['工程习语 idioms', (it.idioms || []).map(function (h) { return tag('', esc(h)); }).join(' ')],
+      ['硬件敏感', it.hardware_sensitive ? tag('hw', 'true（逐芯不可继承，需独立 HIL）') : 'false']
+    ];
+    document.getElementById('mGrid').innerHTML = rows.map(function (r) {
+      return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
+    }).join('');
+    document.getElementById('mCommands').textContent =
+      'cd examples/corpus-69\n' +
+      'python3 ../../tools/bridge_lint.py req  ' + it.req_file + '\n' +
+      'python3 ../../tools/bridge_lint.py proof ' + it.proof_file + ' --req ' + it.req_file + '\n' +
+      '# 期望: PASS（69/69 对全 PASS，138/138 份）';
+    var frows = [
+      ['规格卡', esc(it.req_file)],
+      ['证明卡', esc(it.proof_file)]
+    ];
+    document.getElementById('mFiles').innerHTML = frows.map(function (r) {
+      return '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>';
+    }).join('');
+    document.getElementById('detailModal').showModal();
+  }
+
+  document.querySelectorAll('.chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.getAttribute('data-f'), v = b.getAttribute('data-v');
+      filter[f] = v;
+      document.querySelectorAll('.chip[data-f="' + f + '"]').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      render();
+    });
+  });
+
+  document.getElementById('kwInput').addEventListener('input', function (e) {
+    filter.kw = e.target.value.trim();
+    render();
+  });
+
+  document.querySelectorAll('.chalk-btn[data-quick]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var q = b.getAttribute('data-quick');
+      document.querySelectorAll('.chalk-btn[data-quick]').forEach(function (x) { x.classList.remove('active'); });
+      b.classList.add('active');
+      filter = { domain: '', wave: '', template: '', hw: '', kw: '' };
+      document.querySelectorAll('.chip').forEach(function (x) { x.classList.remove('active'); });
+      document.querySelectorAll('.chip[data-v=""]').forEach(function (x) { x.classList.add('active'); });
+      if (q === 'hw') { filter.hw = 'true'; var chip = document.querySelector('.chip.hw[data-v="true"]'); chip.classList.add('active'); }
+      if (q === 'wms') { filter.domain = 'WMS'; var chip2 = document.querySelector('.chip[data-f="domain"][data-v="WMS"]'); chip2.classList.add('active'); }
+      if (q === 'pms') { filter.domain = 'PMS_SECURITY'; var chip3 = document.querySelector('.chip[data-f="domain"][data-v="PMS_SECURITY"]'); chip3.classList.add('active'); }
+      var kw = document.getElementById('kwInput');
+      kw.value = '';
+      render();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

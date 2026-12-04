@@ -1,0 +1,272 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PKG-S07"
+diff_id: "S-07"
+revision: 1
+title: "Cross-Package Metadata Query & BundleMonitor Change Observer with Install-Time ACL (S-07)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Cross-package metadata queries (getInstalledPackages / queryIntentActivities) and package install/uninstall observers fail across Android apps without leaking full device app inventory; bridge must enforce install-time P-02 visibility ACL via OH BMS and BundleMonitor."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+    - "spec/03-DESIGN-PATTERNS.md#P-02"
+    - "examples/differences-69.json#S-07"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-S07-INSTALLED-PKGS"
+    fqn: "android.content.pm.IPackageManager"
+    method_signature: "ParceledListSlice getInstalledPackages(long flags, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageManager.aidl"
+      line_start: 160
+      line_end: 165
+      symbol: "IPackageManager.getInstalledPackages"
+      blob_sha256: "687e427298b8b8be79599eca8765fd151913c929a3b84f42f14f762f3b73c129"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/interfaces/inner_api/appexecfwk_core/include/bundlemgr/bundle_mgr_interface.h"
+      line_start: 333
+      line_end: 340
+      symbol: "IBundleMgr::GetBundleInfos"
+      blob_sha256: "9109d064284344c517ac9adda024bcf619f85b8918f755c267b400c239027d96"
+  - api_id: "API-S07-QUERY-INTENT"
+    fqn: "android.content.pm.IPackageManager"
+    method_signature: "ParceledListSlice queryIntentActivities(Intent intent, String resolvedType, long flags, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageManager.aidl"
+      line_start: 140
+      line_end: 146
+      symbol: "IPackageManager.queryIntentActivities"
+      blob_sha256: "687e427298b8b8be79599eca8765fd151913c929a3b84f42f14f762f3b73c129"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/interfaces/inner_api/appexecfwk_core/include/bundlemgr/bundle_monitor.h"
+      line_start: 30
+      line_end: 50
+      symbol: "BundleMonitor::UnSubscribe"
+      blob_sha256: "f5b29d6da2fd9ecd172ea1dd406301375a05d23c7937a4658b70c43b86981286"
+scenarios:
+  - scenario_id: "SCN-S07-ACL-FILTERED-QUERY"
+    title: "Cross-package query returns only manifest-declared visible packages and updates on BundleMonitor events"
+    api_refs:
+      - "API-S07-INSTALLED-PKGS"
+      - "API-S07-QUERY-INTENT"
+    expected_behavior: "Queries filter OH BMS results through immutable install-time <queries> ACL; unauthorized UIDs never observe undeclared third-party packages."
+non_goals:
+  - "Exposing full unfiltered device app inventory to unprivileged apps lacking QUERY_ALL_PACKAGES"
+  - "Cross-user package enumeration across isolated HarmonyOS spaces"
+dependencies:
+  nodes:
+    - node_id: "NODE-S07-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/package"
+    - node_id: "NODE-OH-BMS-MON"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bms"
+    - node_id: "NODE-PERM-PKG"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-S07-ADAPTER"
+      to: "NODE-OH-BMS-MON"
+      relation: "CALLS"
+    - from: "NODE-OH-BMS-MON"
+      to: "NODE-PERM-PKG"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.bms.package_visibility_acl_cache"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S07-ACL-VISIBLE"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-S07-INSTALLED-PKGS"
+      - "API-S07-QUERY-INTENT"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "hb12_pkg_visibility_probe_matches_manifest_queries"
+    description: "Caller observes only self and manifest-allowlisted packages; BundleMonitor updates cache on install/uninstall."
+  - assertion_id: "AST-S07-UNDECLARED-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-S07-INSTALLED-PKGS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_zero_undeclared_pkg_leak"
+    description: "Unprivileged UID without <queries> entry receives filtered empty/self-only result with zero inventory leak."
+  - assertion_id: "AST-S07-MONITOR-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-S07-QUERY-INTENT"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_bms_monitor_unsubscribed_on_kill_or_secpage"
+    description: "Process kill or permission revoke unsubscribes BundleMonitor and clears transient observer state within 2000ms."
+nfr:
+  performance:
+    - metric_id: "pkg_query_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_bms_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "installed_application_inventory_privacy"
+  trust_boundaries:
+    - "android_app_uid_to_oh_bms_query_filter"
+  attackers:
+    - "fingerprinting_sdk_enumerating_all_installed_apps"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-S07-INVENTORY-LEAK"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Enforce immutable install-time P-02 ACL filter keyed by callingUid."
+      assertion_ids:
+        - "AST-S07-UNDECLARED-DENY"
+      g7_case_ids:
+        - "FLT-S07-UID-LEAK"
+    - threat_id: "THR-S07-MONITOR-LEAK"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind BundleMonitor::UnSubscribe to DeathRecipient, permission revoke, and security page suspend."
+      assertion_ids:
+        - "AST-S07-MONITOR-RECLAIM"
+      g7_case_ids:
+        - "FLT-S07-KILL"
+        - "FLT-S07-REVOKE"
+        - "FLT-S07-SECPAGE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log full installed package lists; log match counts only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/package/"
+    - "deploy/fragments/REQ-PKG-S07.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s07.crosspkg_query.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S07-ACL-VISIBLE"
+    - "AST-S07-UNDECLARED-DENY"
+    - "AST-S07-MONITOR-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S07-UID-LEAK"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Query undeclared package from unprivileged UID and confirm filtered denial."
+      assertion_ids:
+        - "AST-S07-UNDECLARED-DENY"
+    - case_id: "FLT-S07-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL observer process and verify BundleMonitor subscription count returns to baseline."
+      assertion_ids:
+        - "AST-S07-MONITOR-RECLAIM"
+    - case_id: "FLT-S07-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke query grant and confirm immediate filtered fallback."
+      assertion_ids:
+        - "AST-S07-MONITOR-RECLAIM"
+    - case_id: "FLT-S07-SECPAGE"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Enter security page and confirm background cross-package event delivery pauses safely."
+      assertion_ids:
+        - "AST-S07-MONITOR-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:02:00Z"
+  approved_at: "2026-12-03T16:05:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-5 Architecture-First v3.0 contract card for S-07 cross-package ACL query & BundleMonitor observer (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

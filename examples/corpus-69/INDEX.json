@@ -1,0 +1,1939 @@
+{
+  "schema": "corpus-69-index/v1",
+  "corpus_root": "examples/corpus-69",
+  "pair_count": 69,
+  "file_count": 138,
+  "source": "BridgeLanguage v5.0.0 desensitized contract corpus (69 pairs / 138 files)",
+  "hygiene": {
+    "local_paths": 0,
+    "device_serials": 0,
+    "ips_or_secrets": 0,
+    "bridge_lint_pass": "138/138"
+  },
+  "items": [
+    {
+      "diff_id": "A-01",
+      "req_id": "REQ-AMS-A01",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-01",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a01-document-task-recovery.req.yaml",
+      "proof_file": "a01-document-task-recovery.proof.json"
+    },
+    {
+      "diff_id": "A-02",
+      "req_id": "REQ-AMS-A02",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y4",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-02"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-10",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a02-narrow-gate-bg-and-service-target.req.yaml",
+      "proof_file": "a02-narrow-gate-bg-and-service-target.proof.json"
+    },
+    {
+      "diff_id": "A-03",
+      "req_id": "REQ-AMS-A03",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-01",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a03-cross-app-result-ledger.req.yaml",
+      "proof_file": "a03-cross-app-result-ledger.proof.json"
+    },
+    {
+      "diff_id": "A-04",
+      "req_id": "REQ-AMS-A04",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-01",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a04-cross-process-service-bind.req.yaml",
+      "proof_file": "a04-cross-process-service-bind.proof.json"
+    },
+    {
+      "diff_id": "A-05",
+      "req_id": "REQ-AMS-A05",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a05-foreground-service-continuous-task.req.yaml",
+      "proof_file": "a05-foreground-service-continuous-task.proof.json"
+    },
+    {
+      "diff_id": "A-06",
+      "req_id": "REQ-AMS-A06",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a06-system-broadcast-common-event.req.yaml",
+      "proof_file": "a06-system-broadcast-common-event.proof.json"
+    },
+    {
+      "diff_id": "A-07",
+      "req_id": "REQ-AMS-A07",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-01",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a07-ordered-broadcast-abort-chain.req.yaml",
+      "proof_file": "a07-ordered-broadcast-abort-chain.proof.json"
+    },
+    {
+      "diff_id": "A-08",
+      "req_id": "REQ-AMS-A08",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a08-pending-intent-want-agent.req.yaml",
+      "proof_file": "a08-pending-intent-want-agent.proof.json"
+    },
+    {
+      "diff_id": "A-09",
+      "req_id": "REQ-AMS-A09",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y1",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_C"
+      },
+      "template": "TEMPLATE_C",
+      "patterns": [
+        "P-07",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a09-task-navigation-parent-routing.req.yaml",
+      "proof_file": "a09-task-navigation-parent-routing.proof.json"
+    },
+    {
+      "diff_id": "A-10",
+      "req_id": "REQ-AMS-A10",
+      "domain": "AMS",
+      "wave": "w4-ams",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-10",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "a10-clear-data-and-process-mgmt.req.yaml",
+      "proof_file": "a10-clear-data-and-process-mgmt.proof.json"
+    },
+    {
+      "diff_id": "M-01",
+      "req_id": "REQ-MEDIA-M01",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "m01-location-locator.req.yaml",
+      "proof_file": "m01-location-locator.proof.json"
+    },
+    {
+      "diff_id": "M-02",
+      "req_id": "REQ-MEDIA-M02",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "m02-wifi-scan-state.req.yaml",
+      "proof_file": "m02-wifi-scan-state.proof.json"
+    },
+    {
+      "diff_id": "M-03",
+      "req_id": "REQ-MEDIA-M03",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "m03-media-session-avsession-card.req.yaml",
+      "proof_file": "m03-media-session-avsession-card.proof.json"
+    },
+    {
+      "diff_id": "M-04",
+      "req_id": "REQ-MEDIA-M04",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "m04-sensor-subscribe.req.yaml",
+      "proof_file": "m04-sensor-subscribe.proof.json"
+    },
+    {
+      "diff_id": "M-05",
+      "req_id": "REQ-MEDIA-M05",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-02",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "m05-telephony-cellular-gate.req.yaml",
+      "proof_file": "m05-telephony-cellular-gate.proof.json"
+    },
+    {
+      "diff_id": "M-06",
+      "req_id": "REQ-MEDIA-M06",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "m06-camera-photo-video.req.yaml",
+      "proof_file": "m06-camera-photo-video.proof.json"
+    },
+    {
+      "diff_id": "M-07",
+      "req_id": "REQ-MEDIA-M07",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T0",
+        "template": "TEMPLATE_G"
+      },
+      "template": "TEMPLATE_G",
+      "patterns": [
+        "P-10",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "m07-touch-sound-spatial-audio-probe.req.yaml",
+      "proof_file": "m07-touch-sound-spatial-audio-probe.proof.json"
+    },
+    {
+      "diff_id": "M-08",
+      "req_id": "REQ-POWER-M08",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "m08-power-save-mode-projection.req.yaml",
+      "proof_file": "m08-power-save-mode-projection.proof.json"
+    },
+    {
+      "diff_id": "M-09",
+      "req_id": "REQ-NET-M09",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "m09-vpn-and-uid-traffic-stats.req.yaml",
+      "proof_file": "m09-vpn-and-uid-traffic-stats.proof.json"
+    },
+    {
+      "diff_id": "M-10",
+      "req_id": "REQ-STORAGE-M10",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "m10-storage-volume-dfs-fuse-gate.req.yaml",
+      "proof_file": "m10-storage-volume-dfs-fuse-gate.proof.json"
+    },
+    {
+      "diff_id": "M-11",
+      "req_id": "REQ-MEDIA-M11",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "m11-battery-details.req.yaml",
+      "proof_file": "m11-battery-details.proof.json"
+    },
+    {
+      "diff_id": "M-12",
+      "req_id": "REQ-MEDIA-M12",
+      "domain": "MEDIA_NET_STORAGE",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "m12-thermal-details.req.yaml",
+      "proof_file": "m12-thermal-details.proof.json"
+    },
+    {
+      "diff_id": "N-01",
+      "req_id": "REQ-NOTIF-N01",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-06",
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n01-notification.req.yaml",
+      "proof_file": "n01-notification.proof.json"
+    },
+    {
+      "diff_id": "N-02",
+      "req_id": "REQ-NOTIF-N02",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n02-dnd-zen-mode-gate.req.yaml",
+      "proof_file": "n02-dnd-zen-mode-gate.proof.json"
+    },
+    {
+      "diff_id": "N-03",
+      "req_id": "REQ-NOTIF-N03",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-06",
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n03-background-toast-ans-fallback.req.yaml",
+      "proof_file": "n03-background-toast-ans-fallback.proof.json"
+    },
+    {
+      "diff_id": "N-04",
+      "req_id": "REQ-SCHED-N04",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-01",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n04-jobscheduler-workscheduler-relay.req.yaml",
+      "proof_file": "n04-jobscheduler-workscheduler-relay.proof.json"
+    },
+    {
+      "diff_id": "N-05",
+      "req_id": "REQ-ALARM-N05",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n05-alarm.req.yaml",
+      "proof_file": "n05-alarm.proof.json"
+    },
+    {
+      "diff_id": "N-06",
+      "req_id": "REQ-SCHED-N06",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-01",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n06-doze-standby-allowlist-ledger.req.yaml",
+      "proof_file": "n06-doze-standby-allowlist-ledger.proof.json"
+    },
+    {
+      "diff_id": "N-07",
+      "req_id": "REQ-DATA-N07",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n07-cross-app-content-observer.req.yaml",
+      "proof_file": "n07-cross-app-content-observer.proof.json"
+    },
+    {
+      "diff_id": "N-08",
+      "req_id": "REQ-DATA-N08",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n08-sync-adapter-workscheduler.req.yaml",
+      "proof_file": "n08-sync-adapter-workscheduler.proof.json"
+    },
+    {
+      "diff_id": "N-09",
+      "req_id": "REQ-DATA-N09",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n09-account-manager-app-account.req.yaml",
+      "proof_file": "n09-account-manager-app-account.proof.json"
+    },
+    {
+      "diff_id": "N-10",
+      "req_id": "REQ-DATA-N10",
+      "domain": "NOTIF_SCHED_DATA",
+      "wave": "w4-hw-net",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "n10-usage-stats-bundle-active.req.yaml",
+      "proof_file": "n10-usage-stats-bundle-active.proof.json"
+    },
+    {
+      "diff_id": "PMS-01",
+      "req_id": "REQ-PMS-01",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-02",
+        "P-11"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms01-package-visibility-queries.req.yaml",
+      "proof_file": "pms01-package-visibility-queries.proof.json"
+    },
+    {
+      "diff_id": "PMS-02",
+      "req_id": "REQ-PMS-02",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-01",
+        "P-02"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms02-uri-persistent-grant.req.yaml",
+      "proof_file": "pms02-uri-persistent-grant.proof.json"
+    },
+    {
+      "diff_id": "PMS-03",
+      "req_id": "REQ-PMS-03",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-01",
+        "P-02"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-03",
+        "HB-04",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms02-cross-uid-signature-verify.req.yaml",
+      "proof_file": "pms02-cross-uid-signature-verify.proof.json"
+    },
+    {
+      "diff_id": "PMS-04",
+      "req_id": "REQ-PMS-04",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-05",
+        "P-11"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms04-runtime-permission-state.req.yaml",
+      "proof_file": "pms04-runtime-permission-state.proof.json"
+    },
+    {
+      "diff_id": "PMS-05",
+      "req_id": "REQ-PMS-05",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-05",
+        "P-11"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms05-appops-op-state.req.yaml",
+      "proof_file": "pms05-appops-op-state.proof.json"
+    },
+    {
+      "diff_id": "PMS-06",
+      "req_id": "REQ-PMS-06",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z3",
+        "T": "T0",
+        "template": "TEMPLATE_F"
+      },
+      "template": "TEMPLATE_F",
+      "patterns": [
+        "P-08",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "pms03-keystore-tee-sovereignty-refusal.req.yaml",
+      "proof_file": "pms03-keystore-tee-sovereignty-refusal.proof.json"
+    },
+    {
+      "diff_id": "PMS-07",
+      "req_id": "REQ-PMS-07",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T0",
+        "template": "TEMPLATE_G"
+      },
+      "template": "TEMPLATE_G",
+      "patterns": [
+        "P-10",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms07-applinks-domain-verify.req.yaml",
+      "proof_file": "pms07-applinks-domain-verify.proof.json"
+    },
+    {
+      "diff_id": "PMS-08",
+      "req_id": "REQ-PMS-08",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T0",
+        "template": "TEMPLATE_G"
+      },
+      "template": "TEMPLATE_G",
+      "patterns": [
+        "P-10",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms08-role-manager-absent.req.yaml",
+      "proof_file": "pms08-role-manager-absent.proof.json"
+    },
+    {
+      "diff_id": "PMS-09",
+      "req_id": "REQ-PMS-09",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z3",
+        "T": "T0",
+        "template": "TEMPLATE_F"
+      },
+      "template": "TEMPLATE_F",
+      "patterns": [
+        "P-08",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms09-device-policy-sovereignty-refusal.req.yaml",
+      "proof_file": "pms09-device-policy-sovereignty-refusal.proof.json"
+    },
+    {
+      "diff_id": "PMS-10",
+      "req_id": "REQ-PMS-10",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-02",
+        "P-11"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms10-package-installer-session.req.yaml",
+      "proof_file": "pms10-package-installer-session.proof.json"
+    },
+    {
+      "diff_id": "PMS-11",
+      "req_id": "REQ-PMS-11",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-02",
+        "P-10"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms11-installed-packages-enum.req.yaml",
+      "proof_file": "pms11-installed-packages-enum.proof.json"
+    },
+    {
+      "diff_id": "PMS-12",
+      "req_id": "REQ-PMS-12",
+      "domain": "PMS_SECURITY",
+      "wave": "w4-pms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z3",
+        "T": "T0",
+        "template": "TEMPLATE_F"
+      },
+      "template": "TEMPLATE_F",
+      "patterns": [
+        "P-08",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "pms12-multiuser-sovereignty-refusal.req.yaml",
+      "proof_file": "pms12-multiuser-sovereignty-refusal.proof.json"
+    },
+    {
+      "diff_id": "S-01",
+      "req_id": "REQ-WIDGET-S01",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-09",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s01-appwidget-render.req.yaml",
+      "proof_file": "s01-appwidget-render.proof.json"
+    },
+    {
+      "diff_id": "S-02",
+      "req_id": "REQ-WIDGET-S02",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-02"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-10",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s02-appwidget-pin-discovery.req.yaml",
+      "proof_file": "s02-appwidget-pin-discovery.proof.json"
+    },
+    {
+      "diff_id": "S-03",
+      "req_id": "REQ-CLIPBOARD-S03",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s03-clipboard.req.yaml",
+      "proof_file": "s03-clipboard.proof.json"
+    },
+    {
+      "diff_id": "S-04",
+      "req_id": "REQ-CLIPBOARD-S04",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s04-clipboard-listener-privacy.req.yaml",
+      "proof_file": "s04-clipboard-listener-privacy.proof.json"
+    },
+    {
+      "diff_id": "S-05",
+      "req_id": "REQ-SHORTCUT-S05",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-06",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s05-shortcut-pin.req.yaml",
+      "proof_file": "s05-shortcut-pin.proof.json"
+    },
+    {
+      "diff_id": "S-06",
+      "req_id": "REQ-SHORTCUT-S06",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T1",
+        "template": "TEMPLATE_B"
+      },
+      "template": "TEMPLATE_B",
+      "patterns": [
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s06-shortcut-desktop-sync.req.yaml",
+      "proof_file": "s06-shortcut-desktop-sync.proof.json"
+    },
+    {
+      "diff_id": "S-07",
+      "req_id": "REQ-PKG-S07",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-02"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-10",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s07-crosspkg-query-observer.req.yaml",
+      "proof_file": "s07-crosspkg-query-observer.proof.json"
+    },
+    {
+      "diff_id": "S-08",
+      "req_id": "REQ-WALLPAPER-S08",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-04"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s08-wallpaper-read-projection.req.yaml",
+      "proof_file": "s08-wallpaper-read-projection.proof.json"
+    },
+    {
+      "diff_id": "S-09",
+      "req_id": "REQ-TEXT-S09",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y3",
+        "Z": "Z1",
+        "T": "T0",
+        "template": "TEMPLATE_G"
+      },
+      "template": "TEMPLATE_G",
+      "patterns": [
+        "P-10",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-09",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s09-slice-spellcheck-probe.req.yaml",
+      "proof_file": "s09-slice-spellcheck-probe.proof.json"
+    },
+    {
+      "diff_id": "S-10",
+      "req_id": "REQ-SYS-S10",
+      "domain": "WIDGET_CLIP_SHARE",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-04",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "s10-ui-mode-capability-trim.req.yaml",
+      "proof_file": "s10-ui-mode-capability-trim.proof.json"
+    },
+    {
+      "diff_id": "W3-01",
+      "req_id": "REQ-WMS-W3-01",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-06",
+        "P-11",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w301-bg-toast.req.yaml",
+      "proof_file": "w301-bg-toast.proof.json"
+    },
+    {
+      "diff_id": "W3-02",
+      "req_id": "REQ-WMS-W3-02",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z1",
+        "T": "T0",
+        "template": "TEMPLATE_G"
+      },
+      "template": "TEMPLATE_G",
+      "patterns": [
+        "P-10.S1",
+        "P-06"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w302-system-overlay-diff.req.yaml",
+      "proof_file": "w302-system-overlay-diff.proof.json"
+    },
+    {
+      "diff_id": "W3-03",
+      "req_id": "REQ-WMS-W3-03",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y2",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_D"
+      },
+      "template": "TEMPLATE_D",
+      "patterns": [
+        "P-07.S1",
+        "P-13"
+      ],
+      "idioms": [
+        "HB-03",
+        "HB-04",
+        "HB-07",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w303-embedded-uid-sync.req.yaml",
+      "proof_file": "w303-embedded-uid-sync.proof.json"
+    },
+    {
+      "diff_id": "W3-04",
+      "req_id": "REQ-WMS-W3-04",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z3",
+        "T": "T0",
+        "template": "TEMPLATE_F"
+      },
+      "template": "TEMPLATE_F",
+      "patterns": [
+        "P-08",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w304-pip-transition.req.yaml",
+      "proof_file": "w304-pip-transition.proof.json"
+    },
+    {
+      "diff_id": "W3-05",
+      "req_id": "REQ-WMS-W3-05",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z3",
+        "T": "T0",
+        "template": "TEMPLATE_F"
+      },
+      "template": "TEMPLATE_F",
+      "patterns": [
+        "P-08",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "w305-displayhash.req.yaml",
+      "proof_file": "w305-displayhash.proof.json"
+    },
+    {
+      "diff_id": "W3-06",
+      "req_id": "REQ-WMS-W3-06",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-11",
+        "P-05",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w306-drag-drop.req.yaml",
+      "proof_file": "w306-drag-drop.proof.json"
+    },
+    {
+      "diff_id": "W3-07",
+      "req_id": "REQ-WMS-W3-07",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-04"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-11",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w307-input-focus-ime.req.yaml",
+      "proof_file": "w307-input-focus-ime.proof.json"
+    },
+    {
+      "diff_id": "W3-08",
+      "req_id": "REQ-WMS-W3-08",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y1",
+        "Z": "Z1",
+        "T": "T2",
+        "template": "TEMPLATE_C"
+      },
+      "template": "TEMPLATE_C",
+      "patterns": [
+        "P-04",
+        "P-03",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-08",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w308-window-insets.req.yaml",
+      "proof_file": "w308-window-insets.proof.json"
+    },
+    {
+      "diff_id": "W3-09",
+      "req_id": "REQ-WMS-W3-09",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z1",
+        "T": "T0",
+        "template": "TEMPLATE_G"
+      },
+      "template": "TEMPLATE_G",
+      "patterns": [
+        "P-10.S1",
+        "P-11"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w309-secure-flag-capture.req.yaml",
+      "proof_file": "w309-secure-flag-capture.proof.json"
+    },
+    {
+      "diff_id": "W3-10",
+      "req_id": "REQ-WMS-W3-10",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X3",
+        "Y": "Y1",
+        "Z": "Z3",
+        "T": "T0",
+        "template": "TEMPLATE_F"
+      },
+      "template": "TEMPLATE_F",
+      "patterns": [
+        "P-08",
+        "P-10.S1"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w310-multi-display-virtual.req.yaml",
+      "proof_file": "w310-multi-display-virtual.proof.json"
+    },
+    {
+      "diff_id": "W4-01a",
+      "req_id": "REQ-WMS-W4-01A",
+      "domain": "WMS",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-02",
+        "P-05"
+      ],
+      "idioms": [
+        "HB-01",
+        "HB-02",
+        "HB-04",
+        "HB-10",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w401a-multiwindow-geom.req.yaml",
+      "proof_file": "w401a-multiwindow-geom.proof.json"
+    },
+    {
+      "diff_id": "W4-01b",
+      "req_id": "REQ-WMS-W4-01B",
+      "domain": "WMS",
+      "wave": "w2-batch",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-11",
+        "P-06"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w401b-multiwindow-density.req.yaml",
+      "proof_file": "w401b-multiwindow-density.proof.json"
+    },
+    {
+      "diff_id": "W4-02",
+      "req_id": "REQ-WMS-W4-02",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-11",
+        "P-04"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-12"
+      ],
+      "hardware_sensitive": false,
+      "req_file": "w402-overlay-security-revoke.req.yaml",
+      "proof_file": "w402-overlay-security-revoke.proof.json"
+    },
+    {
+      "diff_id": "W4-03",
+      "req_id": "REQ-WMS-W4-03",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y1",
+        "Z": "Z1",
+        "T": "T2",
+        "template": "TEMPLATE_C"
+      },
+      "template": "TEMPLATE_C",
+      "patterns": [
+        "P-03",
+        "P-03.S1"
+      ],
+      "idioms": [
+        "HB-03",
+        "HB-08",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "w403-negative-z-embed.req.yaml",
+      "proof_file": "w403-negative-z-embed.proof.json"
+    },
+    {
+      "diff_id": "W4-04",
+      "req_id": "REQ-WMS-W4-04",
+      "domain": "WMS",
+      "wave": "w1-wms",
+      "coords_4d": {
+        "X": "X2",
+        "Y": "Y3",
+        "Z": "Z2",
+        "T": "T2",
+        "template": "TEMPLATE_E"
+      },
+      "template": "TEMPLATE_E",
+      "patterns": [
+        "P-12",
+        "P-04.S1",
+        "P-08"
+      ],
+      "idioms": [
+        "HB-02",
+        "HB-04",
+        "HB-06",
+        "HB-08",
+        "HB-12"
+      ],
+      "hardware_sensitive": true,
+      "req_file": "w404-surfacecontrol-mirror.req.yaml",
+      "proof_file": "w404-surfacecontrol-mirror.proof.json"
+    }
+  ]
+}

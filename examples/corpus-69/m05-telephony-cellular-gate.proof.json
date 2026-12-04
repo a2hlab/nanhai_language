@@ -1,0 +1,229 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-MEDIA-M05",
+  "req_revision": 1,
+  "req_sha256": "c208c72fe3368a8897bb9bbd9af770b518b831a27240130d3974d6db6cbaa3d5",
+  "attempt_id": "73c7ca15d60e6c56a3cb4a20b68114ec2c5d819a0c484376cea2ee55ecbea459",
+  "realization_digest": "8449109a91e3fafe9b4a8cac38f19d64e908ea8bb719603c2a5c157a364571df",
+  "context_digest": "a30cd387f1b91a77e098df9c6850b11466e9c6d23524a7de3226c97fb9087410",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": true,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Hardware-sensitive baseband/RIL slice: Wi-Fi-only board (DAYU600) proof cannot be inherited to cellular modem targets (OnePlus 6) without independent HIL execution.",
+    "Does not expose IMEI, IMSI, MEID, or ICCID to normal apps (explicitly denied per Android 10+ and OH privacy sovereignty).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "垫片",
+      "冲突仲裁",
+      "读投影",
+      "适配",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-02",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.m05.telephony.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 and OH 7.0.0.39 source anchors verified with real local SHA-256 for M-05; hardware_sensitive=true per-SoC boundary locked.",
+      "evidence_refs": [
+        "forward-specs/m05-telephony-cellular-gate.req.yaml"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches via HB-06 weak boundary; Kill-Switch persist.bridge.m05.telephony.enabled armed and resource caps declared.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-06"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "All threats for M-05 mapped to G7 fault injection cases; HB-04 cleanup and zero PII log policy enforced.",
+      "evidence_refs": [
+        "forward-specs/m05-telephony-cellular-gate.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation and host unit/mutation suite.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending per-SoC target deployment SHA-256 check and Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until G4A and G4B both PASS.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android M-05 probe on reference device and per-SoC OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-M05-RADIO-SIM-MAP",
+        "AST-M05-IMEI-UID-DENY",
+        "AST-M05-SECPAGE-REVOKE"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending per-SoC fault injection drills for M-05.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-M05-ROGUE-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-M05-IMEI-DENY",
+            "API-M05-NET-TYPE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-M05-SECPAGE",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-M05-NET-TYPE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-M05-PERM-REVOKE",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-M05-NET-TYPE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-M05-KILL-PROC",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-M05-SIM-STATE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:15:00Z",
+      "signature_ref": "review:phase1:design:m-05"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:20:00Z",
+      "signature_ref": "review:phase1:security:m-05"
+    }
+  ]
+}

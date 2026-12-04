@@ -1,0 +1,271 @@
+schema: "bridge-req/v3"
+req_id: "REQ-NOTIF-N03"
+diff_id: "N-03"
+revision: 1
+title: "Background Text Toast Controlled One-Way Proxy to OH ANS with SG-4 Guardrails (N-03)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony has no global system Toast service; background Android text Toasts without a foreground window are silently dropped. Bridge must route background pure-text Toasts through one-way OH ANS notification proxy with SG-4 attribution, rate cap, deduplication, TTL, and lockscreen redaction."
+  evidence_refs:
+    - "examples/differences-69.json#N-03"
+    - "spec/03-DESIGN-PATTERNS.md#P-06"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-N03-PRIMARY"
+    fqn: "android.app.INotificationManager"
+    method_signature: "boolean enqueueTextToast(String pkg, IBinder token, CharSequence text, int duration, boolean isUiContext, int displayId, ITransientNotificationCallback callback)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/INotificationManager.aidl"
+      line_start: 55
+      line_end: 58
+      symbol: "INotificationManager.enqueueTextToast"
+      blob_sha256: "e4e6ea48ce39ade0eac62d4ffffe48894e02c9f63f121793712764bf78c229a7"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/notification_helper.h"
+      line_start: 218
+      line_end: 245
+      symbol: "NotificationHelper::PublishNotification"
+      blob_sha256: "46cc76d430ac62c36d22f83238aa3cad816d8549d11f36af642b012e721d9d24"
+  - api_id: "API-N03-SECONDARY"
+    fqn: "android.app.INotificationManager"
+    method_signature: "void cancelToast(String pkg, IBinder token)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/INotificationManager.aidl"
+      line_start: 59
+      line_end: 60
+      symbol: "INotificationManager.cancelToast"
+      blob_sha256: "e4e6ea48ce39ade0eac62d4ffffe48894e02c9f63f121793712764bf78c229a7"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/notification_helper.h"
+      line_start: 253
+      line_end: 265
+      symbol: "NotificationHelper::CancelNotification"
+      blob_sha256: "46cc76d430ac62c36d22f83238aa3cad816d8549d11f36af642b012e721d9d24"
+scenarios:
+  - scenario_id: "SCN-N03-PRIMARY"
+    title: "Foreground Toast renders in-app while background text Toast routes via controlled OH ANS proxy"
+    api_refs:
+      - "API-N03-PRIMARY"
+      - "API-N03-SECONDARY"
+    expected_behavior: "Foreground Toast uses ToastUi; background pure-text Toast routes one-way to OH ANS with authentic package badge, TTL auto-cancel, and explicit DROPPED telemetry on rate excess."
+  - scenario_id: "SCN-N03-GUARD"
+    title: "SG-4 burst flooding, spoofed pkg, and lockscreen leakage fail closed"
+    api_refs:
+      - "API-N03-PRIMARY"
+    expected_behavior: "50-burst background Toast triggers per-package token bucket drop; lockscreen hides sensitive text; forged pkg throws SecurityException."
+non_goals:
+  - "Background custom Toast View rendering or arbitrary screen coordinate positioning"
+  - "Allowing Toasts to persist over foreign apps after task switch (W3-02 platform diff accepted)"
+  - "PC or Multi-Display Toast routing"
+dependencies:
+  nodes:
+    - node_id: "NODE-N03-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/notification"
+    - node_id: "NODE-N03-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/notification"
+  edges:
+    - from: "NODE-N03-ADAPTER"
+      to: "NODE-N03-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.ans.toast_fallback_rate_bucket"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-N03-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-N03-PRIMARY"
+      - "API-N03-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_ans_hidumper"
+    description: "Background text Toast delivers via OH ANS with authentic package label and auto-cancels upon TTL expiry."
+  - assertion_id: "AST-N03-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-N03-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_ans_hidumper_and_security_audit"
+    description: "Spoofed pkg fails closed, lockscreen redacts private Toast text (SG-4), and >cap bursts emit DROPPED count."
+  - assertion_id: "AST-N03-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-N03-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_ans_hidumper_residual_zero"
+    description: "App SIGKILL clears transient Toast queues and ANS fallback handles within 2000ms."
+nfr:
+  performance:
+    - metric_id: "n03_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ans_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "systemui_notification_shade_and_lockscreen_privacy"
+  trust_boundaries:
+    - "app_process_to_oh-kit_notification"
+  attackers:
+    - "background_app_flooding_or_spoofing_toast"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-N03-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce SG-4 checkCallerIsSameApp, per-package rate bucket, deduplication, and lockscreen VISIBILITY_PRIVATE redaction."
+      assertion_ids:
+        - "AST-N03-BOUNDARY"
+      g7_case_ids:
+        - "FLT-N03-01-UNEXPECTED"
+        - "FLT-N03-02-SECURITY"
+    - threat_id: "THR-N03-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind bounded TTL auto-cancel and HB-04 process-death cleanup for all proxied Toasts."
+      assertion_ids:
+        - "AST-N03-CLEANUP"
+      g7_case_ids:
+        - "FLT-N03-03-TIMEOUT"
+        - "FLT-N03-04-PROCESS"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/notification/"
+    - "deploy/fragments/REQ-NOTIF-N03.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n03.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-N03-CONTRACT"
+    - "AST-N03-BOUNDARY"
+    - "AST-N03-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-N03-01-UNEXPECTED"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke enqueueTextToast with forged pkg and verify SecurityException with zero ANS entry."
+      assertion_ids:
+        - "AST-N03-BOUNDARY"
+    - case_id: "FLT-N03-02-SECURITY"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Enter lockscreen and confirm background Toast text is redacted in ANS dump."
+      assertion_ids:
+        - "AST-N03-BOUNDARY"
+    - case_id: "FLT-N03-03-TIMEOUT"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Send 50 rapid background Toasts; verify rate cap drops excess and TTL clears active entries."
+      assertion_ids:
+        - "AST-N03-CLEANUP"
+    - case_id: "FLT-N03-04-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL Toast producer and verify zero residual Toast/ANS handles."
+      assertion_ids:
+        - "AST-N03-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for N-03 (Background Text Toast Controlled One-Way Proxy to OH ANS with SG-4 Guardrails (N-03)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

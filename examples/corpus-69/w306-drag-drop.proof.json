@@ -1,0 +1,227 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-06",
+  "req_revision": 1,
+  "req_sha256": "d72ace55dfbec053e215a7ad66c85c23e34afe4732fbeeae4bc378e5481e8a8f",
+  "attempt_id": "8eebbe4ba4e9a0a816a5f478925c608830de45a164f60068386ccc2b5bf4853a",
+  "realization_digest": "ab7e3265a2eafc53f5ef83bbcd0d876ab79ebab85471d5f9e0cfc95840ea03bf",
+  "context_digest": "152aa5f8a89217e096a7a33f6c71c26cc3bf29ed19d7595cf51404c5a3db6fe1",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not support silent keyguard removal (disableKeyguard permanently refused in companion REQ-WMS-W3-06-DENY).",
+    "Does not claim GetSecure parity across unverified credential types prior to locked-device hardware verification.",
+    "Phase II build, locked-device dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "读投影",
+      "适配",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-11",
+      "P-05",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w306.keyguard_dismiss.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "W3-06 KeyguardManager query and controlled unlock challenge narrow slice frozen; silent disableKeyguard separated into companion refusal slice.",
+      "evidence_refs": [
+        "forward-specs/w306-drag-drop.req.yaml",
+        "examples/wms/WMS-SRS.md#REQ-WMS-W3-06"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; oh_screenlock_client connects to official OH ScreenLock SA 3704 via HB-06.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-06"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "SG-1 lockscreen gate enforced with P-05 zero-debounce security state transitions and UNEXPECTED_UID/SECURITY_PAGE_SWITCH G7 coverage.",
+      "evidence_refs": [
+        "forward-specs/w306-drag-drop.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit tests.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device atomic manifest deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B PASS under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending KeyguardProbe execution on real credential-secured locked device across PIN/password/pattern/biometric.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W306-LIVE-STATE",
+        "AST-W306-CHALLENGE-CB",
+        "AST-W306-SILENT-DENY",
+        "AST-W306-CB-CLEANUP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance zero-regression matrix and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending silent-unlock rejection, locked dismiss challenge, TTL expiry, and SIGKILL fault injections.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W306-SILENT-UNLOCK",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-W306-KG-DISMISS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W306-LOCK-DISMISS",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W306-KG-STATE",
+            "API-W306-KG-DISMISS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W306-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-W306-KG-DISMISS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W306-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-W306-KG-DISMISS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:55:00Z",
+      "signature_ref": "review:phase1:design:w306-drag-drop"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:security:w306-drag-drop"
+    }
+  ]
+}

@@ -1,0 +1,267 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W4-01B"
+diff_id: "W4-01b"
+revision: 1
+title: "Controlled Call-Overlay LiveView Narrow Proxy & Density-Normalized Retreat Slice (W4-01b Allow Slice)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "Background privileged overlay requests (TYPE_SYSTEM_ERROR / TYPE_KEYGUARD_DIALOG) must never spawn unowned system windows; only verified telecom call cues are projected via OH LiveView/notification proxy with SG-1/SG-4/SG-5 guards while raw privileged types remain refused in companion slice REQ-WMS-W4-01B-DENY."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W4-01B"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W4-01B"
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "W4-01b"
+  slice_role: "ALLOW_SLICE"
+  companion_req_ids:
+    - "REQ-WMS-W4-01B-DENY"
+apis:
+  - api_id: "API-W401B-ADD-CALL-CUE"
+    fqn: "android.view.IWindowSession"
+    method_signature: "int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs, int viewVisibility, int displayId, int userId, InsetsState outInsetsState, InputChannel outInputChannel, InsetsSourceControl.Array outActiveControls)"
+    facade_surface: "public_sdk"
+    caller_privilege: "PRIVILEGED_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/WindowManager.java"
+      line_start: 1
+      line_end: 80
+      symbol: "WindowManager.LayoutParams.TYPE_SYSTEM_ERROR"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/notification_request.h"
+      line_start: 1
+      line_end: 80
+      symbol: "OHOS::Notification::NotificationContent::Type::LIVE_VIEW"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+scenarios:
+  - scenario_id: "SCN-W401B-VERIFIED-CALL-LIVEVIEW"
+    title: "Verified incoming call cue projects to host LiveView with unforgeable source package and TTL expiry"
+    api_refs:
+      - "API-W401B-ADD-CALL-CUE"
+    expected_behavior: "Active ringing call context maps to a bounded OH LiveView cue with density-safe host layout, lockscreen redaction (SG-1/SG-4), and automatic dismissal within 1000ms of hangup or TTL."
+  - scenario_id: "SCN-W401B-ROGUE-AND-PAY-RETREAT"
+    title: "Unverified privileged window types refused and active call cue retreats on payment security page"
+    api_refs:
+      - "API-W401B-ADD-CALL-CUE"
+    expected_behavior: "Non-telecom caller or spoofed UID receives ADD_INVALID_TYPE; entering a payment security page immediately suspends cue occlusion (SG-5)."
+non_goals:
+  - "Allowing arbitrary background TYPE_SYSTEM_ERROR or TYPE_KEYGUARD_DIALOG windows (permanently refused in REQ-WMS-W4-01B-DENY)"
+  - "Silent lockscreen dismissal or elevating third-party caller labels to system-verified trust"
+  - "Source patches to OHOS WindowManager or LiveView service"
+dependencies:
+  nodes:
+    - node_id: "NODE-W401B-CALL-PROXY"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/notification"
+    - node_id: "NODE-OH-LIVEVIEW-SA"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/notification"
+    - node_id: "NODE-TELECOM-VERIFIER"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-W401B-CALL-PROXY"
+      to: "NODE-OH-LIVEVIEW-SA"
+      relation: "CALLS"
+    - from: "NODE-W401B-CALL-PROXY"
+      to: "NODE-TELECOM-VERIFIER"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.notification.liveview_call_slot"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W401B-CALL-LIVEVIEW-ROUTE"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-W401B-ADD-CALL-CUE"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_ans_hidumper_liveview_source_pkg_and_redaction"
+    description: "Verified ringing call session creates bounded OH LiveView entry carrying unforgeable calling package tag and lockscreen redaction."
+  - assertion_id: "AST-W401B-ROGUE-UID-REJECT"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W401B-ADD-CALL-CUE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_add_invalid_type_and_zero_host_sys_window"
+    description: "Caller lacking verified ringing call ownership receives ADD_INVALID_TYPE with zero new host system windows."
+  - assertion_id: "AST-W401B-PAY-RETREAT-AND-TTL"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W401B-ADD-CALL-CUE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hidumper_liveview_cleared_on_pay_ttl_or_kill"
+    description: "Payment security page switch, TTL expiry, or owner SIGKILL clears active call cue within 1000ms with zero residual."
+nfr:
+  performance:
+    - metric_id: "call_cue_clear_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 1000
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 1000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ans_hidumper_liveview"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "lockscreen_and_payment_ui_sovereignty"
+  trust_boundaries:
+    - "background_android_app_to_oh_liveview_proxy"
+  attackers:
+    - "malicious_background_app_spoofing_system_alert_or_call_overlay"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.SYSTEM_ALERT_WINDOW"
+      oh_permission: "ohos.permission.NOTIFICATION_CONTROLLER"
+      authoritative_enforcer: "call_liveview_bridge_and_oh_ans"
+      revocation_assertion_id: "AST-W401B-ROGUE-UID-REJECT"
+  threats:
+    - threat_id: "THR-W401B-SPOOF-SYSWIN"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Short-circuit non-whitelisted privileged window types to ADD_INVALID_TYPE; verify real ringing session and callingUid before LiveView projection."
+      assertion_ids:
+        - "AST-W401B-ROGUE-UID-REJECT"
+      g7_case_ids:
+        - "FLT-W401B-ROGUE-TYPE"
+    - threat_id: "THR-W401B-PAY-OCCLUDE"
+      severity: "CRITICAL"
+      category: "DATA_LEAK"
+      mitigation: "Enforce SG-5 immediate retreat on payment security page and SG-1/SG-4 lockscreen redaction with bounded TTL."
+      assertion_ids:
+        - "AST-W401B-PAY-RETREAT-AND-TTL"
+      g7_case_ids:
+        - "FLT-W401B-PAY-RETREAT"
+        - "FLT-W401B-CALL-TTL"
+        - "FLT-W401B-KILL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log phone numbers, caller names, or message payloads; log session generation and disposition only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/WindowSessionAdapter.java"
+    - "src/framework/app-bridge/notification/java/CallLiveViewBridge.java"
+    - "deploy/fragments/REQ-WMS-W4-01B.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w401b.callproxy.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W401B-CALL-LIVEVIEW-ROUTE"
+    - "AST-W401B-ROGUE-UID-REJECT"
+    - "AST-W401B-PAY-RETREAT-AND-TTL"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W401B-ROGUE-TYPE"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Unverified UID requests TYPE_SYSTEM_ERROR overlay and receives deterministic ADD_INVALID_TYPE with zero host windows."
+      assertion_ids:
+        - "AST-W401B-ROGUE-UID-REJECT"
+    - case_id: "FLT-W401B-PAY-RETREAT"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch foreground to payment security page and verify active call cue retreats with zero occlusion."
+      assertion_ids:
+        - "AST-W401B-PAY-RETREAT-AND-TTL"
+    - case_id: "FLT-W401B-CALL-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Allow CallOverlaySession lease TTL to expire without explicit hangup and confirm automatic LiveView withdrawal."
+      assertion_ids:
+        - "AST-W401B-PAY-RETREAT-AND-TTL"
+    - case_id: "FLT-W401B-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Send SIGKILL to telecom proxy caller and confirm hidumper LiveView entry is reclaimed within 1000ms."
+      assertion_ids:
+        - "AST-W401B-PAY-RETREAT-AND-TTL"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Track B Architecture-First v3.0 contract card for W4-01b controlled call LiveView allow slice paired via slice_group with REQ-WMS-W4-01B-DENY (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

@@ -1,0 +1,228 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W4-01B",
+  "req_revision": 1,
+  "req_sha256": "366b87c16e683d61b2f16aa464e0cd403e77098865e55481cb9bb62d22065319",
+  "attempt_id": "311e5fa3207095173c09daee463d0968cb4db9dd875d1e06b371b61215d1c009",
+  "realization_digest": "3c1032913cef20370501e29fa70b4a89551d6a9dbfe81eb7bfaefc00ab3fefd7",
+  "context_digest": "8f218cafb2ed983389ce9fa690cb2d6be4760746c8fa8defe40654ee6beede67",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not allow raw background TYPE_SYSTEM_ERROR or TYPE_KEYGUARD_DIALOG windows (permanently refused in companion slice REQ-WMS-W4-01B-DENY).",
+    "Does not claim PC, Tablet, or Multi-Display call-cue projection or silent lockscreen dismissal.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "适配",
+      "读投影",
+      "桥代行",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-11",
+      "P-06"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-06.S1",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w401b.callproxy.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "W4-01b allow slice anchors verified (WindowManager TYPE_SYSTEM_ERROR short-circuit + OH LiveView proxy); paired via slice_group with REQ-WMS-W4-01B-DENY.",
+      "evidence_refs": [
+        "examples/wms/WMS-SRS.md#REQ-WMS-W4-01B",
+        "examples/wms/WMS-SDS.md#REQ-WMS-W4-01B"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; CallLiveViewBridge delegates strictly via HB-06 dlopen to OH LiveView/ANS with persist.bridge.w401b.callproxy.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-12",
+        "spec/03-DESIGN-PATTERNS.md#P-06"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Enforces SG-1 verified ringing session, SG-4 unforgeable package attribution and lockscreen redaction, SG-5 payment-page retreat, and Rule 5 UNEXPECTED_UID check.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W4-01B"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android call-cue LiveView and rogue-type refusal probe on target hardware.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W401B-CALL-LIVEVIEW-ROUTE",
+        "AST-W401B-ROGUE-UID-REJECT",
+        "AST-W401B-PAY-RETREAT-AND-TTL"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending unverified UID rejection, payment security-page retreat, TTL expiry, and SIGKILL reclamation fault injection.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W401B-ROGUE-TYPE",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-W401B-ADD-CALL-CUE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W401B-PAY-RETREAT",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W401B-ADD-CALL-CUE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W401B-CALL-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-W401B-ADD-CALL-CUE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W401B-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-W401B-ADD-CALL-CUE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:design:w401b"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:58:00Z",
+      "signature_ref": "review:phase1:security:w401b"
+    }
+  ]
+}

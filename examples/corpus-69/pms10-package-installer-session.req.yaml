@@ -1,0 +1,299 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-10"
+diff_id: "PMS-10"
+revision: 1
+title: "Android PackageInstaller User-Confirmed Session and Atomic Rollback Bridge (PMS-10)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Prior adapters returned null from getPackageInstaller(), leaving in-app update/install sessions completely unusable; bridge must expose user-confirmed, signature-anti-downgrade-verified install sessions delegating to OH BaseBundleInstaller with crash-atomic rollback and strict refusal of silent installation."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-02"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#PMS-10"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS10-CREATE-SESSION"
+    fqn: "android.content.pm.IPackageInstaller"
+    method_signature: "int createSession(PackageInstaller.SessionParams params, String installerPackageName, String installerAttributionTag, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageInstaller.aidl"
+      line_start: 37
+      line_end: 39
+      symbol: "IPackageInstaller.createSession"
+      blob_sha256: "3212e81bde53136ab5846ef18d7d26b326caaeb235885c9a9da6d1ee7a27b405"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/base_bundle_installer.cpp"
+      line_start: 259
+      line_end: 270
+      symbol: "BaseBundleInstaller::InstallBundle"
+      blob_sha256: "9e64bd791bc93ecda11f45fa91e5e08d3b76d3f005e823344ae0555d3daf194b"
+  - api_id: "API-PMS10-OPEN-SESSION"
+    fqn: "android.content.pm.IPackageInstaller"
+    method_signature: "IPackageInstallerSession openSession(int sessionId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageInstaller.aidl"
+      line_start: 45
+      line_end: 45
+      symbol: "IPackageInstaller.openSession"
+      blob_sha256: "3212e81bde53136ab5846ef18d7d26b326caaeb235885c9a9da6d1ee7a27b405"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/base_bundle_installer.cpp"
+      line_start: 1574
+      line_end: 1605
+      symbol: "BaseBundleInstaller::ProcessBundleInstall"
+      blob_sha256: "9e64bd791bc93ecda11f45fa91e5e08d3b76d3f005e823344ae0555d3daf194b"
+  - api_id: "API-PMS10-UNINSTALL"
+    fqn: "android.content.pm.IPackageInstaller"
+    method_signature: "void uninstall(VersionedPackage versionedPackage, String callerPackageName, int flags, IntentSender statusReceiver, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageInstaller.aidl"
+      line_start: 58
+      line_end: 60
+      symbol: "IPackageInstaller.uninstall"
+      blob_sha256: "3212e81bde53136ab5846ef18d7d26b326caaeb235885c9a9da6d1ee7a27b405"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/base_bundle_installer.cpp"
+      line_start: 2165
+      line_end: 2190
+      symbol: "BaseBundleInstaller::ProcessBundleUninstall"
+      blob_sha256: "9e64bd791bc93ecda11f45fa91e5e08d3b76d3f005e823344ae0555d3daf194b"
+scenarios:
+  - scenario_id: "SCN-PMS10-USER-CONFIRMED-INSTALL"
+    title: "Valid signed APK passes v2-v4 anti-downgrade check, explicit user confirmation, and OH BMS commit"
+    api_refs:
+      - "API-PMS10-CREATE-SESSION"
+      - "API-PMS10-OPEN-SESSION"
+    expected_behavior: "Session stages APK, verifies X.509 signature lineage & versionCode monotonicity, requires explicit user confirmation, commits atomically via OH BMS, and reports real host effect receipt."
+  - scenario_id: "SCN-PMS10-MALFORMED-OR-SILENT-REJECT"
+    title: "Malformed APK, signature downgrade, or unauthorized silent install fails closed and rolls back staging"
+    api_refs:
+      - "API-PMS10-CREATE-SESSION"
+      - "API-PMS10-OPEN-SESSION"
+      - "API-PMS10-UNINSTALL"
+    expected_behavior: "Truncated/malformed APK or silent install attempt without whitelist permission fails closed, cleans staging directory with zero residual files, and never returns fake STATUS_SUCCESS."
+non_goals:
+  - "Allowing unprivileged silent background APK installation without user confirmation"
+  - "Permitting signature scheme v1-only downgrade or mismatched certificate overwrite"
+  - "Modifying OpenHarmony public BaseBundleInstaller core installation loop"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS10-INSTALL-SESSION"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-BUNDLE-INSTALLER"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bundle_framework"
+    - node_id: "NODE-PMS10-PERM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-PMS10-INSTALL-SESSION"
+      to: "NODE-PMS10-PERM"
+      relation: "AUTHORIZES"
+    - from: "NODE-PMS10-INSTALL-SESSION"
+      to: "NODE-OH-BUNDLE-INSTALLER"
+      relation: "CALLS"
+  shared_resources:
+    - "app.pms.install_session_wal_staging"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS10-CONFIRMED-COMMIT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-PMS10-CREATE-SESSION"
+      - "API-PMS10-OPEN-SESSION"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_bms_hidumper_bundle_present_and_hb12_installer_probe"
+    description: "User-confirmed valid APK commits via OH BMS and appears in external bm dump with matching installGeneration."
+  - assertion_id: "AST-PMS10-SILENT-AND-MALFORMED-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS10-CREATE-SESSION"
+      - "API-PMS10-OPEN-SESSION"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_status_failure_and_zero_host_mutation"
+    description: "Unauthorized silent install, signature downgrade, or malformed APK fails closed without crashing host BMS."
+  - assertion_id: "AST-PMS10-ATOMIC-ROLLBACK"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-PMS10-OPEN-SESSION"
+      - "API-PMS10-UNINSTALL"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "host_staging_dir_empty_and_wal_reconciled"
+    description: "Session timeout, installer process kill, or commit failure rolls back staging files and WAL atomically with zero residual artifacts."
+nfr:
+  performance:
+    - metric_id: "install_session_create_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "installer_session_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 4096
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 3000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_bms_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "device_software_supply_chain_and_signature_lineage"
+  trust_boundaries:
+    - "installer_app_to_staging_verifier_and_oh_bms"
+  attackers:
+    - "malicious_app_attempting_silent_install_or_malformed_apk_dos"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions:
+    - android_permission: "android.permission.REQUEST_INSTALL_PACKAGES"
+      oh_permission: "ohos.permission.INSTALL_BUNDLE"
+      authoritative_enforcer: "oh_bms_and_user_confirmation_ui"
+      revocation_assertion_id: "AST-PMS10-SILENT-AND-MALFORMED-DENY"
+  threats:
+    - threat_id: "THR-PMS10-SILENT-INSTALL-BYPASS"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce explicit user confirmation, kernel callingUid session ownership, and APK v2-v4 anti-downgrade verification before BMS commit."
+      assertion_ids:
+        - "AST-PMS10-SILENT-AND-MALFORMED-DENY"
+      g7_case_ids:
+        - "FLT-PMS10-SILENT-UID"
+    - threat_id: "THR-PMS10-PARTIAL-INSTALL-CORRUPTION"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Protect bilateral BMS and bridge metadata updates with single-authority WAL and automatic staging cleanup on timeout or process kill."
+      assertion_ids:
+        - "AST-PMS10-ATOMIC-ROLLBACK"
+      g7_case_ids:
+        - "FLT-PMS10-KILL-SESSION"
+        - "FLT-PMS10-TIMEOUT-ROLLBACK"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log session ID, APK SHA-256, status code, and byte size only; never log user directory paths."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/installer/"
+    - "deploy/fragments/REQ-PMS-10.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms10.package_installer.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS10-CONFIRMED-COMMIT"
+    - "AST-PMS10-SILENT-AND-MALFORMED-DENY"
+    - "AST-PMS10-ATOMIC-ROLLBACK"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS10-SILENT-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Attempt openSession/commit from foreign UID or request silent install without whitelist permission; confirm SecurityException."
+      assertion_ids:
+        - "AST-PMS10-SILENT-AND-MALFORMED-DENY"
+    - case_id: "FLT-PMS10-KILL-SESSION"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Send SIGKILL to installer process mid-staging and verify WAL rollback deletes temp APK staging directory."
+      assertion_ids:
+        - "AST-PMS10-ATOMIC-ROLLBACK"
+    - case_id: "FLT-PMS10-TIMEOUT-ROLLBACK"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Abandon uncommitted install session past TTL and confirm automatic session expiration and zero residual disk usage."
+      assertion_ids:
+        - "AST-PMS10-ATOMIC-ROLLBACK"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-10 controlled user-confirmed PackageInstaller session bridge (TRACK_C / ZERO_PATCH)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

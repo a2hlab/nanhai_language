@@ -1,0 +1,296 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W4-04"
+diff_id: "W4-04"
+revision: 1
+title: "VirtualDisplay Bounded Screen Casting with SG-3 Per-Frame Authorization and Secure Blank-Frame Guardrail (W4-04)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android DisplayManager.createVirtualDisplay enables user-consented screen casting and offscreen rendering into a target Surface, currently unimplemented on OpenHarmony 7.0. Bridge must enforce SG-3 explicit single-session consent, resolution/FPS/buffer/duration budgets, <=1-frame secure-page blanking, and complete ScreenId/encoder teardown on kill or SA restart."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W4-04"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W4-04"
+    - "spec/03-DESIGN-PATTERNS.md#P-04"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: true
+apis:
+  - api_id: "API-W404-CREATE-VDISPLAY"
+    fqn: "android.hardware.display.DisplayManager"
+    method_signature: "VirtualDisplay createVirtualDisplay(String name, int width, int height, int densityDpi, Surface surface, int flags, VirtualDisplay.Callback callback, Handler handler)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/hardware/display/DisplayManager.java"
+      line_start: 1050
+      line_end: 1120
+      symbol: "DisplayManager.createVirtualDisplay"
+      blob_sha256: "fc9bcced8af4b8fbe1f8f87084714aca3182b28fd5d0f0617bf49c5405f414c4"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 3640
+      line_end: 3680
+      symbol: "SceneSessionManager::CheckVirtualScreenPermission"
+      blob_sha256: "4d9a284ce1b68f26d2b30cc63e22047e6bfbb393e74b5f9d913f38a835c2ed6e"
+  - api_id: "API-W404-VDISPLAY-CB"
+    fqn: "android.hardware.display.IVirtualDisplayCallback"
+    method_signature: "void onStopped()"
+    facade_surface: "system_api"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/hardware/display/IVirtualDisplayCallback.aidl"
+      line_start: 18
+      line_end: 32
+      symbol: "IVirtualDisplayCallback.onStopped"
+      blob_sha256: "1098f165527e80e9df314186dfa5ef196e46ec847dc9f09a73ec5da2bf3d6c69"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session/screen/src/screen_session.cpp"
+      line_start: 1
+      line_end: 120
+      symbol: "ScreenSession::ExitCoordination"
+      blob_sha256: "b5b2364f65597c7abc169d74e9331b91ade5bcc9f4c8ffb1d1b37e1ab5bbf71c"
+scenarios:
+  - scenario_id: "SCN-W404-AUTH-CAST"
+    title: "User-consented bounded VirtualDisplay renders frames with visible system casting indicator"
+    api_refs:
+      - "API-W404-CREATE-VDISPLAY"
+      - "API-W404-VDISPLAY-CB"
+    expected_behavior: "With explicit single-session user authorization, bounded resolution/FPS/ring-buffer virtual display outputs frames to target Surface with persistent system indicator and stop control."
+  - scenario_id: "SCN-W404-SG3-BLANK-RECLAIM"
+    title: "Zero-consent refusal, <=1-frame secure-page blanking, and immediate teardown on kill/stop"
+    api_refs:
+      - "API-W404-CREATE-VDISPLAY"
+      - "API-W404-VDISPLAY-CB"
+    expected_behavior: "Unconsented creation fails deterministically; entering password/payment/lockscreen switches to BLANKED_SECURE black frame within <=1 frame period without freezing last frame; stop/SIGKILL reclaims ScreenId and encoder buffers within 2000ms."
+non_goals:
+  - "Silent background screen recording or virtual display creation without explicit user consent"
+  - "Cross-GPU-stack evidence inheritance between Mali (V-GPU-MALI) and Adreno/Mesa (V-GPU-ADRENO)"
+  - "Unbounded texture caches, cross-user frame buffer sharing, or modifying foundation/window/ core logic"
+dependencies:
+  nodes:
+    - node_id: "NODE-W404-VD-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/display"
+    - node_id: "NODE-W404-OH-VSCREEN"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/window"
+    - node_id: "NODE-W404-GPU-RING"
+      kind: "SHARED_RESOURCE"
+      owner_domain: "gpu-mali/offscreen-ring"
+  edges:
+    - from: "NODE-W404-VD-ADAPTER"
+      to: "NODE-W404-OH-VSCREEN"
+      relation: "CALLS"
+    - from: "NODE-W404-VD-ADAPTER"
+      to: "NODE-W404-GPU-RING"
+      relation: "REQUIRES"
+  shared_resources:
+    - "oh.display.virtual_screen_pool"
+    - "gpu.offscreen_ring_kRing4"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W404-CONSENT-GATE"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W404-CREATE-VDISPLAY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_virtual_screen_permission_audit_and_exception"
+    description: "Unconsented or unprivileged UID createVirtualDisplay fails deterministically with zero virtual screen allocation."
+  - assertion_id: "AST-W404-SECPAGE-BLACK"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W404-CREATE-VDISPLAY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "virtual_surface_output_frame_hash_pure_black"
+    description: "Upon switching to password, payment, lockscreen, or permission prompt, output frame transitions to pure black within <=1 frame period and never freezes last sensitive frame."
+  - assertion_id: "AST-W404-TEARDOWN-ZERO"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W404-CREATE-VDISPLAY"
+      - "API-W404-VDISPLAY-CB"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_display_hidumper_default_only_and_zero_gpu_ring"
+    description: "On user stop, permission revoke, caller SIGKILL, or host SA restart, hidumper display list returns to default display only with zero encoder/GPU ring leaks within 2000ms."
+nfr:
+  performance:
+    - metric_id: "secure_blank_frame_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 17
+      min_samples: 10
+      aggregator: "max"
+  resource:
+    - metric_id: "gpu_output_ring_slots"
+      unit: "count"
+      direction: "LTE"
+      threshold: 4
+      min_samples: 5
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_display_list_hidumper"
+      - "virtual_surface_frame_hash"
+      - "host_release_audit_record"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "screen_content_confidentiality"
+    - "gpu_encoder_memory_budget"
+  trust_boundaries:
+    - "android_app_to_oh_virtual_screen_and_gpu_stack"
+  attackers:
+    - "silent_screen_scraper_app"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+    - "CREDENTIALS_OR_KEYS"
+  permissions:
+    - android_permission: "android.permission.CAPTURE_VIDEO_OUTPUT"
+      oh_permission: "ohos.permission.CAPTURE_SCREEN"
+      authoritative_enforcer: "oh_check_virtual_screen_permission_and_sg3_session"
+      revocation_assertion_id: "AST-W404-CONSENT-GATE"
+  threats:
+    - threat_id: "THR-W404-SENSITIVE-CAPTURE"
+      severity: "CRITICAL"
+      category: "DATA_LEAK"
+      mitigation: "Enforce SG-3 single-session user consent, per-frame owner+display+purpose validation, and <=1-frame BLANKED_SECURE black-frame substitution on sensitive pages."
+      assertion_ids:
+        - "AST-W404-CONSENT-GATE"
+        - "AST-W404-SECPAGE-BLACK"
+      g7_case_ids:
+        - "FLT-W404-UID"
+        - "FLT-W404-SECPAGE-BLANK"
+        - "FLT-W404-REVOKE"
+    - threat_id: "THR-W404-GPU-RING-LEAK"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bound output ring to kRing=4 and texture LRU to kImportCap=32; bind ScreenId and encoder teardown to DeathRecipient and SA restart observer."
+      assertion_ids:
+        - "AST-W404-TEARDOWN-ZERO"
+      g7_case_ids:
+        - "FLT-W404-KILL"
+        - "FLT-W404-SA-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Emit immutable release-build audit metadata (ownerUid, screenId, generation, blanked state) only; never log raw frame pixels."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/display/java/VirtualDisplayAdapter.java"
+    - "src/framework/app-bridge/display/jni/oh_virtual_screen_bridge.cpp"
+    - "deploy/fragments/REQ-WMS-W4-04.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w404.vdisplay.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W404-CONSENT-GATE"
+    - "AST-W404-SECPAGE-BLACK"
+    - "AST-W404-TEARDOWN-ZERO"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W404-SECPAGE-BLANK"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Enter bank/password/lockscreen while casting; verify output frame hash turns pure black within <=1 frame period."
+      assertion_ids:
+        - "AST-W404-SECPAGE-BLACK"
+    - case_id: "FLT-W404-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL casting process; verify hidumper display list returns to default screen only within 2000ms."
+      assertion_ids:
+        - "AST-W404-TEARDOWN-ZERO"
+    - case_id: "FLT-W404-SA-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart host display/screen SA during active cast; verify onStopped fires and local ring/encoder handles drop to 0."
+      assertion_ids:
+        - "AST-W404-TEARDOWN-ZERO"
+    - case_id: "FLT-W404-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Attempt createVirtualDisplay from unconsented/unauthorized UID; verify CheckVirtualScreenPermission denial and zero screen allocation."
+      assertion_ids:
+        - "AST-W404-CONSENT-GATE"
+    - case_id: "FLT-W404-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke casting consent mid-session; verify immediate stop, black frame, and full ScreenId reclamation."
+      assertion_ids:
+        - "AST-W404-CONSENT-GATE"
+        - "AST-W404-TEARDOWN-ZERO"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 hardware-sensitive requirement contract for W4-04 VirtualDisplay under SG-3 per-frame authorization and kRing=4/kImportCap=32 bounds."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

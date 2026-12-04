@@ -1,0 +1,326 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-03"
+diff_id: "W3-03"
+revision: 1
+title: "Cross-Process Embedded Window (SurfaceControlViewHost) Three-Party UID Auth & SurfaceSyncGroup TTL Guard (W3-03)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Cross-process embedded windows (SurfaceControlViewHost/SurfacePackage + SurfaceSyncGroup) require authenticated owner-to-host adoption without a global Android WMS. Must enforce P-13 three-party UID/generation verification on every cross-process entry (closing red-team CASE-3C) and bounded 3000ms TTL + 6-class DeathRecipient cleanup on SurfaceSyncGroup."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-03"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-03"
+    - "spec/03-DESIGN-PATTERNS.md#P-13"
+    - "spec/03-DESIGN-PATTERNS.md#P-07.S1"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-WMS-EMBED-PKG"
+    fqn: "android.view.SurfaceControlViewHost"
+    method_signature: "SurfacePackage getSurfacePackage()"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/view/SurfaceControlViewHost.java"
+      line_start: 461
+      line_end: 478
+      symbol: "SurfaceControlViewHost.getSurfacePackage"
+      blob_sha256: "612ee0af1b9f651c7fec85727ca4d456a3e0aa8a4e9a1005dee3ebb1b10733a2"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/graphic/graphic_2d/rosen/modules/render_service_client/core/ui/rs_node.h"
+      line_start: 163
+      line_end: 185
+      symbol: "RSNode::AddChild"
+      blob_sha256: "b9b0be78deef249d41582575f27b686f3f5a29998fdf9576be5ec77d4acb2a61"
+  - api_id: "API-WMS-EMBED-LINK"
+    fqn: "android.view.ISurfaceControlViewHost"
+    method_signature: "oneway void onConfigurationChanged(Configuration newConfig)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/view/ISurfaceControlViewHost.aidl"
+      line_start: 30
+      line_end: 45
+      symbol: "ISurfaceControlViewHost"
+      blob_sha256: "075c711bf66e787c11ee460e58c1c8cd60a2e20dc6d6b48f0389890bf1dc22c5"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 4690
+      line_end: 4705
+      symbol: "SceneSession::NotifyDestroy"
+      blob_sha256: "458677850d1e2c57ba6dcd8a2394a750f11a049120c0aa450fa66fabce8f7b6a"
+  - api_id: "API-WMS-SYNC-GROUP"
+    fqn: "android.window.SurfaceSyncGroup"
+    method_signature: "boolean add(SurfaceControlViewHost.SurfacePackage surfacePackage, Runnable runnable)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/window/SurfaceSyncGroup.java"
+      line_start: 258
+      line_end: 378
+      symbol: "SurfaceSyncGroup.add"
+      blob_sha256: "6b37f7d15c5d31b653e687af66472852b282d850041d9f9361e6b9bf27b96abe"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/graphic/graphic_2d/rosen/modules/render_service_client/core/ui/rs_node.h"
+      line_start: 163
+      line_end: 185
+      symbol: "RSNode::RemoveChild"
+      blob_sha256: "b9b0be78deef249d41582575f27b686f3f5a29998fdf9576be5ec77d4acb2a61"
+scenarios:
+  - scenario_id: "SCN-W303-EMBED-ROUNDTRIP"
+    title: "Authenticated cross-process SurfacePackage adoption, input forwarding, focus, and SurfaceSyncGroup commit"
+    api_refs:
+      - "API-WMS-EMBED-PKG"
+      - "API-WMS-EMBED-LINK"
+      - "API-WMS-SYNC-GROUP"
+    expected_behavior: "Owner process exports SurfacePackage bound to (owningUid, expectedHostUid, userId, displayId, generation); host attaches embedded node, delivers touch/focus/back events, and commits SurfaceSyncGroup within <=1 frame non-atomic residual."
+  - scenario_id: "SCN-W303-ROGUE-UID-DENY"
+    title: "Unauthorized third-party UID calling attachHost, setRootHidden, or ParkedTransaction is rejected"
+    api_refs:
+      - "API-WMS-EMBED-LINK"
+      - "API-WMS-SYNC-GROUP"
+    expected_behavior: "Any caller with callingUid not matching owningUid/expectedHostUid or mismatched generation deterministically receives SecurityException with zero mutation to RS tree or sync ledger."
+  - scenario_id: "SCN-W303-TTL-DEATH-CLEAN"
+    title: "Stalled SurfaceSyncGroup expires at 3000ms TTL and SIGKILL reclaims all 6 resource classes"
+    api_refs:
+      - "API-WMS-EMBED-PKG"
+      - "API-WMS-SYNC-GROUP"
+    expected_behavior: "Never-ready sync group auto-rolls back and removes sGroups entry within 3000ms; owner or host SIGKILL reclaims Java map, DeathRecipient, InputChannel, RS node, GPU fence, and sync group to 0; security page switch detaches embedded layer immediately."
+non_goals:
+  - "Orphan DisplayArea or unattached cross-app floating windows without a verified host parent window"
+  - "Strict system-wide single-VSync atomic cross-process SurfaceSyncGroup guarantee (<=1 frame non-atomic residual explicitly disclosed)"
+  - "Any modification to OpenHarmony foundation/window/ SceneSessionManager"
+dependencies:
+  nodes:
+    - node_id: "NODE-W303-EMBED-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W303-SURFACE-BRIDGE"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/surface"
+    - node_id: "NODE-OH-RS-CLIENT"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/rosen"
+  edges:
+    - from: "NODE-W303-EMBED-ADAPTER"
+      to: "NODE-W303-SURFACE-BRIDGE"
+      relation: "CALLS"
+    - from: "NODE-W303-SURFACE-BRIDGE"
+      to: "NODE-OH-RS-CLIENT"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.w303.embedded_link_ledger"
+    - "bridge.w303.surface_sync_group_map"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-W303-EMBED-RENDER-INPUT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-WMS-EMBED-PKG"
+      - "API-WMS-EMBED-LINK"
+      - "API-WMS-SYNC-GROUP"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "external_screenshot_pixel_and_hb12_embed_probe"
+    description: "Cross-process embedded view renders inside host bounds and receives touch, focus, and back-key events."
+  - assertion_id: "AST-W303-UID-AUTH-ENFORCED"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-WMS-EMBED-LINK"
+      - "API-WMS-SYNC-GROUP"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_rogue_uid_probe_security_exception_and_rs_dump"
+    description: "All cross-process control entries verify (owningUid, expectedHostUid, callingUid, userId, generation); rogue UID throws SecurityException with zero side effects."
+  - assertion_id: "AST-W303-SYNC-TTL-ROLLBACK"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-WMS-SYNC-GROUP"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "sync_group_table_zero_and_hb12_timeout_probe"
+    description: "Stalled SurfaceSyncGroup triggers bounded 3000ms TTL timeout rollback and clears sGroups entry without hang or leak."
+  - assertion_id: "AST-W303-DEATH-SECPAGE-CLEAN"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-WMS-EMBED-PKG"
+      - "API-WMS-EMBED-LINK"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_window_rs_hidumper_zero_residual"
+    description: "SIGKILL of owner or host reclaims all 6 resource classes within 2000ms; security page entry detaches embedded display and input immediately."
+nfr:
+  performance:
+    - metric_id: "embed_sync_commit_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 33
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 4096
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_window_rs_hidumper"
+      - "hb12_embed_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "cross_process_embedded_surface_hierarchy_and_input_focus"
+  trust_boundaries:
+    - "owner_app_uid_to_host_app_uid_private_binder_link"
+  attackers:
+    - "third_party_rogue_uid_replaying_or_hijacking_embedded_token"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-W303-UID-HIJACK"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce P-13 three-party UID + generation check on attachHost, setRootHidden, and ParkedTransaction.apply; reject unexpected UIDs with SecurityException."
+      assertion_ids:
+        - "AST-W303-UID-AUTH-ENFORCED"
+      g7_case_ids:
+        - "FLT-W303-ROGUE-UID"
+    - threat_id: "THR-W303-SYNC-HANG"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Enforce 3000ms bounded TTL timer and three-party linkToDeath cleanup on SurfaceSyncGroupController sGroups; dispatch callbacks outside locks (HB-11)."
+      assertion_ids:
+        - "AST-W303-SYNC-TTL-ROLLBACK"
+      g7_case_ids:
+        - "FLT-W303-SYNC-TTL"
+    - threat_id: "THR-W303-ZOMBIE-EMBED"
+      severity: "HIGH"
+      category: "STATE_DESYNC"
+      mitigation: "Bind 6-class resource reclamation to bidirectional DeathRecipient and zero-delay security-page detach (SG-5)."
+      assertion_ids:
+        - "AST-W303-DEATH-SECPAGE-CLEAN"
+      g7_case_ids:
+        - "FLT-W303-KILL-HOST"
+        - "FLT-W303-SECPAGE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log raw input keystrokes or touch payload; log callingUid, expectedHostUid, generation, and numeric error code only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/"
+    - "src/framework/app-bridge/surface/"
+    - "deploy/fragments/REQ-WMS-W3-03.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w303.embed.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W303-EMBED-RENDER-INPUT"
+    - "AST-W303-UID-AUTH-ENFORCED"
+    - "AST-W303-SYNC-TTL-ROLLBACK"
+    - "AST-W303-DEATH-SECPAGE-CLEAN"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W303-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Independent 3rd-party UID invokes attachHost, setRootHidden, and ParkedTransaction.apply; verify SecurityException and unchanged RS node dump."
+      assertion_ids:
+        - "AST-W303-UID-AUTH-ENFORCED"
+    - case_id: "FLT-W303-SYNC-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Create SurfaceSyncGroup that never calls markSyncReady; verify automatic rollback and sGroups count returns to zero after 3000ms."
+      assertion_ids:
+        - "AST-W303-SYNC-TTL-ROLLBACK"
+    - case_id: "FLT-W303-KILL-HOST"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL owner and host processes in turn; verify hidumper confirms zero residual RS nodes, InputChannels, fences, and sync entries."
+      assertion_ids:
+        - "AST-W303-DEATH-SECPAGE-CLEAN"
+    - case_id: "FLT-W303-SECPAGE"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Bring payment/password security page to foreground while embedded window is active; verify zero-delay detach and input isolation."
+      assertion_ids:
+        - "AST-W303-DEATH-SECPAGE-CLEAN"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:55:00Z"
+  approved_at: "2026-12-03T16:00:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 P0 architecture-first requirement card for WMS Wave 1 W3-03 cross-process embedded window P-13 UID auth & SurfaceSyncGroup TTL."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

@@ -1,8 +1,8 @@
-# NanHai BridgeLanguage & Cross-OS Bridging Monograph (`v4.0.0`)
+# NanHai BridgeLanguage & Cross-OS Bridging Monograph (`v5.0.0`)
 
-> **跨操作系统桥接（Cross-OS Bridging）传习五十年领域奠基专著（5 卷 · 24 章 · 4 附录 · 16 幅 3D 绿黑板彩版）、形式化语言规范与离线机械校验工具链**  
-> **3D 绿黑板 24 章专著在线/离线书站**：[`docs/monograph/index.html`](docs/monograph/index.html) ｜ **16 幅 3D 彩版立体画廊**：[`docs/monograph/gallery.html`](docs/monograph/gallery.html) ｜ **规范互动手册**：[`docs/index.html`](docs/index.html)  
-> **规范版本**：`4.0.0` ｜ **冻结原件**：[`spec/frozen/`](spec/frozen/)（逐字节只读）
+> **跨操作系统桥接（Cross-OS Bridging）传习五十年领域奠基专著（5 卷 · 24 章 · 4 附录 · 18 幅 3D 绿黑板彩版）、可执行桥接编译器（`bridge_codegen.py`）、全量 69 项脱敏契约基准语料库（138/138 PASS）与 3D 绿黑板交互演练场**  
+> **3D 绿黑板 24 章专著书站**：[`docs/monograph/index.html`](docs/monograph/index.html) ｜ **19 幅 3D 彩版立体画廊**：[`docs/monograph/gallery.html`](docs/monograph/gallery.html) ｜ **零 `system_server` 第一性原理宣言**：[`docs/manifesto.html`](docs/manifesto.html) ｜ **108 格 4D 交互演练场**：[`docs/playground.html`](docs/playground.html) ｜ **69 项语料浏览器**：[`docs/corpus69.html`](docs/corpus69.html) ｜ **规范互动手册**：[`docs/index.html`](docs/index.html)  
+> **规范版本**：`5.0.0` ｜ **冻结原件**：[`spec/frozen/`](spec/frozen/)（逐字节只读）
 
 ---
 
@@ -21,13 +21,13 @@ $$\mathbf{\mathcal{U}}_{\text{Bridge}} \;=\; \underbrace{\big(\mathcal{Q}_1 \per
 | **第三卷** | **横切六大正交维度专论（$\mathcal{Q}_1$–$\mathcal{Q}_6$）** | [`ch10`–`ch15`](monograph/chapters/) | [`docs/monograph/ch10.html`](docs/monograph/ch10.html) | `Plate 08, 11, 12, 14` |
 | **第四卷** | **设计模式体系与 AI Agent 时代桥接工程学** | [`ch16`–`ch18`](monograph/chapters/) | [`docs/monograph/ch16.html`](docs/monograph/ch16.html) | `Plate 03, 09, 10, 16` |
 | **第五卷** | **纵切五大正交子系统实证（$\mathcal{S}_1$–$\mathcal{S}_5$ · `AOSP 17 ⇝ OH 7.0`）** | [`ch19`–`ch24`](monograph/chapters/) | [`docs/monograph/ch19.html`](docs/monograph/ch19.html) | `Plate 02, 08, 12–15` |
-| **附录 A–D** | 符号公理索引 · 校验器对抗集 · 16 彩版权威图录 · 一手源码仓与文献 | [`appendix-a..d`](monograph/appendices/) | [`docs/monograph/appendix-c.html`](docs/monograph/appendix-c.html) | [`16 幅立体画廊`](docs/monograph/gallery.html) |
+| **附录 A–D** | 符号公理索引 · 校验器对抗集 · 19 幅彩版权威图录 · 一手源码仓与文献 | [`appendix-a..d`](monograph/appendices/) | [`docs/monograph/appendix-c.html`](docs/monograph/appendix-c.html) | [`19 幅立体画廊`](docs/monograph/gallery.html) |
 
 ---
 
-## 二、全视觉教学图谱（单画师 16 幅 3D 绿黑板彩版 × 3 幅原生动图）
+## 二、全视觉教学图谱（单画师 18 幅 3D 绿黑板彩版 × 3 幅原生动图）
 
-> 全部 **16 幅 3D 绿色粉笔黑板教学彩版（`docs/assets/plate-01..16-*.jpg`）** 与 **3 幅 CSS 动画矢量演示（`docs/assets/anim-01..03-*.svg`）** 均可在 [`docs/monograph/gallery.html`](docs/monograph/gallery.html) 一键按卷筛选并全屏灯箱缩放浏览。下方精选代表彩版与动态图：
+> 全部 **18 幅 3D 绿色粉笔黑板教学彩版（`docs/assets/plate-01..18-*.jpg`）** 与 **3 幅 CSS 动画矢量演示（`docs/assets/anim-01..03-*.svg`）** 均可在 [`docs/monograph/gallery.html`](docs/monograph/gallery.html) 一键按卷筛选并全屏灯箱缩放浏览。下方精选代表彩版与动态图：
 
 ### 彩版 I · 永恒原语 $\mathcal{X} \leadsto \mathcal{Y}$ 与 1D–4D 双子塔连廊（`Plate 01` & `Anim 01`）
 
@@ -51,16 +51,24 @@ $$\mathbf{\mathcal{U}}_{\text{Bridge}} \;=\; \underbrace{\big(\mathcal{Q}_1 \per
 
 ![Animated 3D Chalkboard 03: Controlled Swarm, Batch Train, and S4 Single-Slice Auto-Bisect](docs/assets/anim-03-batch-train-bisect.svg)
 
+### 彩版 IV · `v5.0` 可执行编译器流水线（`Plate 17`）与有界拉取软件工厂（`Plate 18`）
+
+![3D Chalkboard Plate 17: BridgeLanguage Compiler & Codegen Pipeline](docs/assets/plate-17-bridge-codegen-compiler.jpg)
+
+![3D Chalkboard Plate 18: Bounded Pull-Based Software Factory & Circuit Breaker](docs/assets/plate-18-bounded-pull-factory.jpg)
+
 ---
 
-## 三、核心规范、流程与机读资产导航
+## 三、核心规范、编译器工具链与全量 69 项基准语料导航
 
 | 分册 | 关键文件 | 核心职责 |
 |---|---|---|
-| **第一编 · 永恒理论规范** | [`spec/01-FIRST-PRINCIPLES.md`](spec/01-FIRST-PRINCIPLES.md) · [`spec/02-BRIDGE-LANGUAGE.md`](spec/02-BRIDGE-LANGUAGE.md) · [`spec/03-DESIGN-PATTERNS.md`](spec/03-DESIGN-PATTERNS.md) · [`spec/04-FORMAL-FOUNDATIONS.md`](spec/04-FORMAL-FOUNDATIONS.md) | 永恒四原语、108 格分区与 7 模板、唯一叶 5 步选型树、18 项冻结模式 ID、`P-13` 三方 UID 鉴权律、双向 `G4` 与可计算防篡改摘要 |
-| **第二编 · AI 时代工程流程** | [`process/01-SRS-EXTRACTION-METHOD.md`](process/01-SRS-EXTRACTION-METHOD.md) · [`process/02-FORWARD-DEV-PIPELINE.md`](process/02-FORWARD-DEV-PIPELINE.md) · [`AGENTS.md`](AGENTS.md) | 五层真源 SRS 抽取、受控 Design Swarm 赛马、不可变 Batch Train、强制 `[S4]` 单片复现 Auto-Bisect、OLP v3 外内环治理 |
-| **第三编 · 当代工业实例** | [`spec/05-AOSP17-OH70-PROFILE.md`](spec/05-AOSP17-OH70-PROFILE.md) · [`examples/wms/WMS-SRS.md`](examples/wms/WMS-SRS.md) · [`examples/wms/WMS-SDS.md`](examples/wms/WMS-SDS.md) · [`examples/differences-69.json`](examples/differences-69.json) | `AOSP 17.0.0_r1 ⇝ OpenHarmony 7.0.0.39` 剖面、`HB-01..12`、`V-*`、`SG-1..5`、69 项全局差异账本（含 `PMS-01..12`）、`S-03` 正例与 `W3-05` 负例卡 |
-| **五卷 24 章奠基专著** | [`monograph/MONOGRAPH_OUTLINE.md`](monograph/MONOGRAPH_OUTLINE.md) · [`monograph/chapters/`](monograph/chapters/) · [`monograph/appendices/`](monograph/appendices/) · [`docs/monograph/index.html`](docs/monograph/index.html) | 完整 24 章 + 4 附录学术正文、16 幅 3D 绿黑板彩版、零依赖 `monograph_lint.py` 与 `build_chalkboard_book.py` 静态书站编排器 |
+| **第一编 · 永恒理论规范** | [`spec/01-FIRST-PRINCIPLES.md`](spec/01-FIRST-PRINCIPLES.md) · [`spec/02-BRIDGE-LANGUAGE.md`](spec/02-BRIDGE-LANGUAGE.md) · [`spec/03-DESIGN-PATTERNS.md`](spec/03-DESIGN-PATTERNS.md) · [`spec/04-FORMAL-FOUNDATIONS.md`](spec/04-FORMAL-FOUNDATIONS.md) | 永恒四原语、108 格分区与 7 模板、唯一叶 5 步选型树、18 项冻结模式 ID、`HB-06.S1` dlopen 路径前缀白名单守卫、有界拉取工厂五词 `fail-closed` 判词演算 |
+| **第二编 · AI 时代工程流程** | [`process/01-SRS-EXTRACTION-METHOD.md`](process/01-SRS-EXTRACTION-METHOD.md) · [`process/02-FORWARD-DEV-PIPELINE.md`](process/02-FORWARD-DEV-PIPELINE.md) · [`AGENTS.md`](AGENTS.md) | 五层真源 SRS 抽取、受控 Design Swarm、`GO-<epoch>` ≤48h + SHA 钉版、`lockctl` Spawn-Gate、C522 独立双审、OLP v3 外内环治理 |
+| **可执行编译器与机械门禁** | [`tools/bridge_lint.py`](tools/bridge_lint.py)（61/61） · [`tools/bridge_codegen.py`](tools/bridge_codegen.py) · [`tools/bridge_g4a_check.py`](tools/bridge_g4a_check.py)（7/7） | 61 项契约门禁（含 `ADV-A01..A16` 细粒度正反用例）、从 `req.yaml+proof.json` 编译生成 `-fno-exceptions` C++17 桥 + `HB-06.S1` 守卫 + `HB-12` 预言机测试、通用 G4A 跨平台静态构建闭包门禁 |
+| **零 `system_server` 第一性原理宣言** | [`docs/manifesto.html`](docs/manifesto.html) · `Plate 19` | 从控制面唯一性、热力学账本、Single-TCB 主权、无感本体论、复杂性坍缩与可证伪边界六维论证为何彻底删除 Android `system_server` |
+| **全量 69 项基准语料库与演练场** | [`examples/corpus-69/`](examples/corpus-69/)（138/138 PASS） · [`docs/playground.html`](docs/playground.html) · [`docs/corpus69.html`](docs/corpus69.html) | 全量 69 对（138 份）脱敏契约卡（0 本机路径/0 序列号）、交互式 108 格 4D 坐标决策演练场与 69 项语料筛选浏览器 |
+| **五卷 24 章奠基专著** | [`monograph/MONOGRAPH_OUTLINE.md`](monograph/MONOGRAPH_OUTLINE.md) · [`monograph/chapters/`](monograph/chapters/) · [`monograph/appendices/`](monograph/appendices/) · [`docs/monograph/index.html`](docs/monograph/index.html) | 完整 24 章 + 4 附录学术正文、18 幅 3D 绿黑板彩版、零依赖 `monograph_lint.py` 与 `build_chalkboard_book.py` 静态书站编排器 |
 | **对抗审稿追踪** | [`docs/REBUTTAL_R1.md`](docs/REBUTTAL_R1.md) · [`docs/REBUTTAL_R2.md`](docs/REBUTTAL_R2.md) | IEEE TSE 形式审稿与一线读者审稿逐条闭环与 `A01..A12` 对抗验证记录 |
 
 ---

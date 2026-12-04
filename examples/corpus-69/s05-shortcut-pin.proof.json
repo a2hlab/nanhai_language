@@ -1,0 +1,194 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-SHORTCUT-S05",
+  "req_revision": 1,
+  "req_sha256": "cf05f5e0b997c4abdfa29d32105053ee41c9e833e317dbec3911bd06505b42fe",
+  "attempt_id": "580552b902861ef3c168942f1d74ac4a582dafa5e944bd6a017079d8afc5c27e",
+  "realization_digest": "14dc11b1a2df6510866be3be739b0a8207497acecdf09c7093231e9faa0b9e92",
+  "context_digest": "214e7a6367a6631f31c870674cf86ff845d423e0560f31eb492291effd80dcec",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim cross-profile pinned shortcuts or unconfirmed silent desktop pinning.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z1",
+      "T": "T1",
+      "template": "TEMPLATE_B"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "读投影",
+      "适配",
+      "桥代行"
+    ],
+    "arch_patterns": [
+      "P-11",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-06",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.s05.shortcut_pin.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 and OpenHarmony 7.0.0.39 source anchors verified for S-05; mismatch taxonomy and non-goals frozen.",
+      "evidence_refs": [
+        "forward-specs/s05-shortcut-pin.req.yaml",
+        "examples/differences-69.json#S-05"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; isolated bridge adapter with persist.bridge.s05.shortcut_pin.enabled kill-switch and native non-interference.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-11"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Security invariants, zero-PII logging policy, and G7 fault obligations closed for S-05.",
+      "evidence_refs": [
+        "forward-specs/s05-shortcut-pin.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit suite.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until G4A and G4B both PASS.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 probe execution for S-05 on Pixel 9 reference and DAYU600 target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-S05-PIN-STORED",
+        "AST-S05-KILL-CLEAN"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending Phase II G7 fault injection cases for S-05.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-S05-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-S05-PIN-SHORTCUT"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:06:00Z",
+      "signature_ref": "review:phase1:design:s05-shortcut-pin"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:07:00Z",
+      "signature_ref": "review:phase1:security:s05-shortcut-pin"
+    }
+  ]
+}

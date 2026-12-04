@@ -1,0 +1,194 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-PMS-07",
+  "req_revision": 1,
+  "req_sha256": "5f26e7a37627ad0d44da05f1ad98bd445d81e65bb00f65b6260d0803d139d5b4",
+  "attempt_id": "ade6fed953f9a426b61879a94f57ca5adcbdc897fdd12c56735b7e78c9591865",
+  "realization_digest": "4b75dfb624c54cf148e4885cfbc90ff06033b498afd8df192d63c3b1ef705d94",
+  "context_digest": "9616fb272ee88eb0a1f78064b3fd85a1a7006d35f460cc38c7a7d5b349fa74da",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim Android Digital Asset Links verification on OpenHarmony 7.0.0.39.",
+    "Does not promote from DESIGN_FALSIFIED to FALSIFIED_UNSUPPORTED until HB-12 negative probe passes on target hardware (G5 PASS)."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X3",
+      "Y": "Y3",
+      "Z": "Z1",
+      "T": "T0",
+      "template": "TEMPLATE_G"
+    },
+    "disposition": "REJECTED",
+    "refusal_kind": "CAPABILITY_ABSENT",
+    "mismatch_set": [
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "空对象",
+      "读投影",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-10",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-06",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.pms07.domain_verify.refusal_locked"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Pre-falsification confirmed: AOSP IDomainVerificationManager lacks equivalent digital asset-link verifier on OpenHarmony 7.0.0.39.",
+      "evidence_refs": [
+        "forward-specs/pms07-applinks-domain-verify.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-10"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; stateless capability-absent refusal isolated inside domain-verify adapter.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-10"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero forged verified domain states; blocks default URI handler hijacking and logs [NO-EQUIV] cleanly.",
+      "evidence_refs": [
+        "forward-specs/pms07-applinks-domain-verify.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 negative probe on target hardware (required before promoting DESIGN_FALSIFIED to FALSIFIED_UNSUPPORTED).",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-PMS07-NEVER-FABRICATE-VERIFIED",
+        "AST-PMS07-REJECT-DEFAULT-HIJACK"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending forged domain selection refusal drill under unprivileged caller UID.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-PMS07-FAKE-DOMAIN-VERIFY",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-PMS07-SET-SELECTION",
+            "API-PMS07-GET-STATE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "DESIGN_FALSIFIED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:design:pms-07"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:30:00Z",
+      "signature_ref": "review:phase1:security:pms-07"
+    }
+  ]
+}

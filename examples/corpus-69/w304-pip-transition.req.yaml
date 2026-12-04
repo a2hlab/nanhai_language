@@ -1,0 +1,238 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-04"
+diff_id: "W3-04"
+revision: 1
+title: "TrustedPresentationListener Compositor-Attested Visibility Explicit Sovereignty Refusal (W3-04)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "Android ITrustedPresentationListener provides tamper-resistant compositor attestation of unoccluded visible area for anti-fraud verification. OpenHarmony 7.0 RenderService only provides ordinary occlusion/visibility notifications without compositor trust attestation; bridge must refuse to fabricate trusted=true callbacks."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-04"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-04"
+    - "spec/03-DESIGN-PATTERNS.md#P-08"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "W3-04"
+  slice_role: "REFUSAL_SLICE"
+  companion_req_ids:
+    - "REQ-WMS-W3-04-APPROX"
+apis:
+  - api_id: "API-W304-TPL-REG"
+    fqn: "android.window.ITrustedPresentationListener"
+    method_signature: "void onTrustedPresentationChanged(int[] inTrustedPresentationStateIds, int[] outOfTrustedPresentationStateIds)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/window/ITrustedPresentationListener.aidl"
+      line_start: 18
+      line_end: 34
+      symbol: "ITrustedPresentationListener.onTrustedPresentationChanged"
+      blob_sha256: "bf2cef7d518201e4bb041a3142c28dade3415d86143acafdc7bd3d3796f762d4"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "NO_EQUIVALENT_TRUSTED_PRESENTATION_ATTESTATION"
+      blob_sha256: "e4feedf84fc5b55cc24095a93d294f07725979f8eb07cdc57a4c86b591b36c15"
+  - api_id: "API-W304-WM-TPL"
+    fqn: "android.view.IWindowManager"
+    method_signature: "void registerTrustedPresentationListener(IBinder window, ITrustedPresentationListener listener, TrustedPresentationThresholds thresholds, int id)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/IWindowManager.aidl"
+      line_start: 960
+      line_end: 985
+      symbol: "IWindowManager.registerTrustedPresentationListener"
+      blob_sha256: "2485e553c1c08e1ee6ebe27a680b95f7a4cc66ad5669124ed39335522386b05c"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "NotifyWindowOcclusionState_UNATTESTED"
+      blob_sha256: "9e2d1c5d045182d19dfee0904fd8253dbf7ade1e832aa3702189611aed2899cb"
+scenarios:
+  - scenario_id: "SCN-W304-NO-FORGED-TRUST"
+    title: "Registering ITrustedPresentationListener never fabricates trusted=true callback across occlusion transitions"
+    api_refs:
+      - "API-W304-TPL-REG"
+      - "API-W304-WM-TPL"
+    expected_behavior: "Registration succeeds without crash, emits machine-readable [NO-EQUIV] disclosure, and never synthesizes trusted=true presentation callbacks from unattested occlusion events."
+non_goals:
+  - "Wrapping discrete NotifyWindowOcclusionState or NotifyWindowVisibility events as compositor-attested trusted presentation proof"
+  - "Modifying OpenHarmony SceneBoard or RenderService to add synthetic trusted presentation signatures"
+dependencies:
+  nodes:
+    - node_id: "NODE-W304-WMA"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W304-OH-OCCL"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/window"
+  edges:
+    - from: "NODE-W304-WMA"
+      to: "NODE-W304-OH-OCCL"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W304-ZERO-FORGED-CALLBACK"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W304-TPL-REG"
+      - "API-W304-WM-TPL"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_zero_trusted_callback_and_no_equiv_audit"
+    description: "Across occlusion and un-occlusion transitions, listener receives zero fabricated trusted=true callbacks and zero listener leaks."
+  - assertion_id: "AST-W304-SAFE-UNREG"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W304-WM-TPL"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_rc_zero_and_zero_crash"
+    description: "Register and unregister calls complete deterministically without crashing or leaking listener bindings."
+nfr:
+  performance:
+    - metric_id: "refusal_response_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_negative_probe_stdout_and_rc"
+      - "host_security_audit_no_equiv_record"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "anti_fraud_visibility_attestation_integrity"
+  trust_boundaries:
+    - "untrusted_app_to_compositor_visibility_attestation"
+  attackers:
+    - "ad_fraud_or_tapjacking_app_exploiting_fake_trusted_flag"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions: []
+  threats:
+    - threat_id: "THR-W304-FAKE-TRUSTED-ATTEST"
+      severity: "CRITICAL"
+      category: "SEMANTIC_GAP"
+      mitigation: "Never map ordinary OH visibility/occlusion notices to ITrustedPresentationListener; emit [NO-EQUIV] and suppress trusted=true permanently."
+      assertion_ids:
+        - "AST-W304-ZERO-FORGED-CALLBACK"
+        - "AST-W304-SAFE-UNREG"
+      g7_case_ids:
+        - "FLT-W304-OCCLUDE-SPOOF"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log [NO-EQUIV] API tag and listener ID only; no window content or pixel data."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/WindowManagerAdapter.java"
+    - "deploy/fragments/REQ-WMS-W3-04.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w304.trusted_pres.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W304-ZERO-FORGED-CALLBACK"
+    - "AST-W304-SAFE-UNREG"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W304-OCCLUDE-SPOOF"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Overlay and remove occluding window over registered probe window; verify zero trusted=true callbacks emitted and audit records [NO-EQUIV]."
+      assertion_ids:
+        - "AST-W304-ZERO-FORGED-CALLBACK"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement contract for W3-04 TrustedPresentationListener refusal slice (DESIGN_FALSIFIED, TEMPLATE_F)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

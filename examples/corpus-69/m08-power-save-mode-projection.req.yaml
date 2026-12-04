@@ -1,0 +1,260 @@
+schema: "bridge-req/v3"
+req_id: "REQ-POWER-M08"
+diff_id: "M-08"
+revision: 1
+title: "Android PowerManager PowerSaveMode Read-Only Projection over OH PowerMgrClient (M-08)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android apps query isPowerSaveMode and listen for power-save state changes to adapt background workload, whereas OH manages PowerMode via PowerMgrClient. Bridge projects GetDeviceMode read-only with change subscription and rejects unprivileged SetDeviceMode writes."
+  evidence_refs:
+    - "examples/differences-69.json#M-08"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-M08-PRIMARY"
+    fqn: "android.os.IPowerManager"
+    method_signature: "boolean isPowerSaveMode()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IPowerManager.aidl"
+      line_start: 67
+      line_end: 69
+      symbol: "IPowerManager.isPowerSaveMode"
+      blob_sha256: "65f500d310f80ff4e7846dd41d7272bff26c3cc4c7dd4e9c75afcfd7efd336b9"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/powermgr/power_manager/interfaces/inner_api/native/include/power_mgr_client.h"
+      line_start: 186
+      line_end: 189
+      symbol: "PowerMgrClient::GetDeviceMode"
+      blob_sha256: "1dfa063882f4c8f57fac858a37eab5bb0d001e42d864ae4392eab485334b1768"
+  - api_id: "API-M08-SECONDARY"
+    fqn: "android.os.IPowerManager"
+    method_signature: "boolean setPowerSaveModeEnabled(boolean mode)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IPowerManager.aidl"
+      line_start: 70
+      line_end: 72
+      symbol: "IPowerManager.setPowerSaveModeEnabled"
+      blob_sha256: "65f500d310f80ff4e7846dd41d7272bff26c3cc4c7dd4e9c75afcfd7efd336b9"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/powermgr/power_manager/interfaces/inner_api/native/include/power_mgr_client.h"
+      line_start: 179
+      line_end: 183
+      symbol: "PowerMgrClient::SetDeviceMode"
+      blob_sha256: "1dfa063882f4c8f57fac858a37eab5bb0d001e42d864ae4392eab485334b1768"
+scenarios:
+  - scenario_id: "SCN-M08-PRIMARY"
+    title: "isPowerSaveMode reflects OH PowerMgrClient::GetDeviceMode accurately and fires change broadcast"
+    api_refs:
+      - "API-M08-PRIMARY"
+      - "API-M08-SECONDARY"
+    expected_behavior: "When host switches between NORMAL_MODE and POWER_SAVE_MODE/EXTREME_POWER_SAVE_MODE, isPowerSaveMode returns matching boolean without stale caching."
+  - scenario_id: "SCN-M08-GUARD"
+    title: "Unprivileged setPowerSaveModeEnabled fails closed without altering host PowerMode"
+    api_refs:
+      - "API-M08-PRIMARY"
+    expected_behavior: "Normal app invoking setPowerSaveModeEnabled throws SecurityException and leaves OH PowerMode unchanged."
+non_goals:
+  - "Allowing third-party Android apps to toggle host system PowerMode"
+  - "Replacing OH thermal or power governor policies"
+  - "PC or Multi-Display power policy projection"
+dependencies:
+  nodes:
+    - node_id: "NODE-M08-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/power"
+    - node_id: "NODE-M08-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/power_manager"
+  edges:
+    - from: "NODE-M08-ADAPTER"
+      to: "NODE-M08-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.powermgr.device_mode_view"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M08-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M08-PRIMARY"
+      - "API-M08-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_powermgr_hidumper"
+    description: "isPowerSaveMode matches OH PowerMgrClient::GetDeviceMode across normal and power-save transitions."
+  - assertion_id: "AST-M08-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M08-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_powermgr_hidumper_and_security_audit"
+    description: "Unprivileged setPowerSaveModeEnabled throws SecurityException with zero host PowerMode change."
+  - assertion_id: "AST-M08-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M08-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_powermgr_hidumper_residual_zero"
+    description: "App SIGKILL or PowerManager SA restart reclaims mode-change callbacks with zero leaks."
+nfr:
+  performance:
+    - metric_id: "m08_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_powermgr_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_power_mode_governance"
+  trust_boundaries:
+    - "app_process_to_oh-kit_power_manager"
+  attackers:
+    - "unprivileged_app_disabling_power_save_mode"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-M08-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Project GetDeviceMode read-only via HB-06; enforce system-only SecurityException on setPowerSaveModeEnabled."
+      assertion_ids:
+        - "AST-M08-BOUNDARY"
+      g7_case_ids:
+        - "FLT-M08-01-PROCESS"
+    - threat_id: "THR-M08-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind power-mode observer cleanup to HB-04 DeathRecipient and PowerManager SA restart handler."
+      assertion_ids:
+        - "AST-M08-CLEANUP"
+      g7_case_ids:
+        - "FLT-M08-01-PROCESS"
+        - "FLT-M08-02-SERVICE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/power/"
+    - "deploy/fragments/REQ-POWER-M08.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m08.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M08-CONTRACT"
+    - "AST-M08-BOUNDARY"
+    - "AST-M08-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M08-01-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL power-mode observer process and verify zero leaked PowerMode callbacks."
+      assertion_ids:
+        - "AST-M08-CLEANUP"
+    - case_id: "FLT-M08-02-SERVICE"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH power_manager SA and verify read projection recovers without stale mode."
+      assertion_ids:
+        - "AST-M08-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for M-08 (Android PowerManager PowerSaveMode Read-Only Projection over OH PowerMgrClient (M-08)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

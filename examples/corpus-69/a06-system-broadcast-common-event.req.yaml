@@ -1,0 +1,271 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A06"
+diff_id: "A-06"
+revision: 1
+title: "Whitelisted System Broadcast & Sticky Event Projection over OH CommonEventManager (A-06)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android apps register for system broadcasts (screen, power, connectivity, locale, time) and sticky snapshots, while OpenHarmony dispatches events via CommonEventManager with distinct event names and sticky restrictions. Bridge must project whitelisted system actions via HB-09 table and honestly disclose unmapped static-receiver gaps."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#A-06"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A06-REGISTER-RCV"
+    fqn: "android.app.IActivityManager"
+    method_signature: "Intent registerReceiverWithFeature(IApplicationThread caller, String callerPackage, String callingFeatureId, String receiverId, IIntentReceiver receiver, IntentFilter filter, String requiredPermission, int userId, int flags)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 189
+      line_end: 195
+      symbol: "IActivityManager.registerReceiverWithFeature"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/common_event_service/interfaces/inner_api/common_event_manager.h"
+      line_start: 153
+      line_end: 186
+      symbol: "CommonEventManager::SubscribeCommonEvent"
+      blob_sha256: "ef33f669752fcf10d77e500b6b7aff448a1a15a9af0204ecceeaddcad455e4c6"
+  - api_id: "API-A06-BROADCAST-INTENT"
+    fqn: "android.app.IActivityManager"
+    method_signature: "int broadcastIntentWithFeature(IApplicationThread caller, String callingFeatureId, Intent intent, String resolvedType, IIntentReceiver resultTo, int resultCode, String resultData, Bundle map, String[] requiredPermissions, String[] excludePermissions, String[] excludePackages, int appOp, Bundle options, boolean serialized, boolean sticky, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 201
+      line_end: 206
+      symbol: "IActivityManager.broadcastIntentWithFeature"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/common_event_service/interfaces/inner_api/common_event_manager.h"
+      line_start: 33
+      line_end: 65
+      symbol: "CommonEventManager::PublishCommonEvent"
+      blob_sha256: "ef33f669752fcf10d77e500b6b7aff448a1a15a9af0204ecceeaddcad455e4c6"
+scenarios:
+  - scenario_id: "SCN-A06-WHITELIST-DELIVER"
+    title: "Whitelisted Android system action maps to OH CommonEvent and delivers to dynamic receiver"
+    api_refs:
+      - "API-A06-REGISTER-RCV"
+      - "API-A06-BROADCAST-INTENT"
+    expected_behavior: "Registering a dynamic receiver for a whitelisted action subscribes to the mapped OH CommonEvent and receives translated Intent extras; sticky read returns authoritative host snapshot when supported."
+  - scenario_id: "SCN-A06-PROTECTED-DENY"
+    title: "Protected system broadcast spoofing or unprivileged sticky publish fails closed"
+    api_refs:
+      - "API-A06-BROADCAST-INTENT"
+    expected_behavior: "Unprivileged app attempting to broadcast protected Android system action or sticky system event receives SecurityException with zero OH CommonEvent published."
+non_goals:
+  - "Cold-waking arbitrary static manifest BroadcastReceivers not supported by OH StaticSubscriber"
+  - "Publishing OH protected system CommonEvents on behalf of unprivileged apps"
+  - "PC or Multi-Display event broadcasting (unverified form factors)"
+dependencies:
+  nodes:
+    - node_id: "NODE-A06-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-OH-CES"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/common_event"
+    - node_id: "NODE-PERM-CES"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-A06-ADAPTER"
+      to: "NODE-OH-CES"
+      relation: "CALLS"
+    - from: "NODE-OH-CES"
+      to: "NODE-PERM-CES"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.ces.app_subscriber_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-A06-WHITELIST-RECV"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A06-REGISTER-RCV"
+      - "API-A06-BROADCAST-INTENT"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_ces_hidumper_and_hb12_broadcast_probe"
+    description: "Dynamic receiver subscribed to whitelisted system action receives mapped OH CommonEvent accurately."
+  - assertion_id: "AST-A06-PROTECTED-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A06-BROADCAST-INTENT"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_ces_audit"
+    description: "Unprivileged caller attempting protected/sticky system broadcast or forged callerPackage receives SecurityException."
+  - assertion_id: "AST-A06-SUB-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A06-REGISTER-RCV"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_ces_hidumper_subscriber_count_zero"
+    description: "SIGKILL of receiver process or CES SA restart reclaims/rebinds CommonEvent subscribers with zero orphan handles."
+nfr:
+  performance:
+    - metric_id: "broadcast_dispatch_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ces_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "system_broadcast_authenticity_and_subscriber_slots"
+  trust_boundaries:
+    - "app_process_to_oh_common_event_service"
+  attackers:
+    - "unprivileged_app_spoofing_protected_system_broadcast"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-A06-PROTECTED-SPOOF"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce protected-broadcast denylist, callingUid/callerPackage match, and OH CES sticky permission enforcement."
+      assertion_ids:
+        - "AST-A06-PROTECTED-DENY"
+      g7_case_ids:
+        - "FLT-A06-ROGUE-UID"
+    - threat_id: "THR-A06-ZOMBIE-SUB"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind CommonEventSubscriber teardown to HB-04 DeathRecipient and CES SA death recovery."
+      assertion_ids:
+        - "AST-A06-SUB-RECLAIM"
+      g7_case_ids:
+        - "FLT-A06-KILL-RCV"
+        - "FLT-A06-CES-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log Intent extras PII; log whitelisted action ID, uid, and subscriber count only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/broadcast/"
+    - "deploy/fragments/REQ-AMS-A06.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a06.broadcast.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A06-WHITELIST-RECV"
+    - "AST-A06-PROTECTED-DENY"
+    - "AST-A06-SUB-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A06-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Attempt protected system/sticky broadcast from unprivileged UID and confirm SecurityException with zero CES event."
+      assertion_ids:
+        - "AST-A06-PROTECTED-DENY"
+    - case_id: "FLT-A06-KILL-RCV"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL dynamic receiver process and confirm OH CES hidumper subscriber count returns to baseline within 2000ms."
+      assertion_ids:
+        - "AST-A06-SUB-RECLAIM"
+    - case_id: "FLT-A06-CES-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH common_event_service and verify clean subscription teardown/rebind without crash or stale sticky replay."
+      assertion_ids:
+        - "AST-A06-SUB-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:05:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:15:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 AMS A-06 v3.0 architecture-first requirement specification (AOSP 17 <-> OH 7.0.0.39 local-tree verified anchors)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

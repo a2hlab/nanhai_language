@@ -1,0 +1,194 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-CLIPBOARD-S04",
+  "req_revision": 1,
+  "req_sha256": "2c9bfd753d0657b23dc3609fd8f02eb88b8a0f246d7adbba016249d29707dd5c",
+  "attempt_id": "2973fc4499b230abb83f7db440c1f727dd855d231c061642eb2062e952d9ebff",
+  "realization_digest": "5752c72ccbc26f2c5cad084e86504153ca519f58bb3930013c030d0d4f1876d2",
+  "context_digest": "59ffd35e648c7f60ab2679d0a831524fad67fe403ea6fdca26102b4c972acba6",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not deliver background clipboard notifications without host permission.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z1",
+      "T": "T1",
+      "template": "TEMPLATE_B"
+    },
+    "disposition": "SUPPORTED",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "读投影",
+      "适配",
+      "桥代行"
+    ],
+    "arch_patterns": [
+      "P-11",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.s04.clipboard_listener.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 and OpenHarmony 7.0.0.39 source anchors verified for S-04; mismatch taxonomy and non-goals frozen.",
+      "evidence_refs": [
+        "forward-specs/s04-clipboard-listener-privacy.req.yaml",
+        "examples/differences-69.json#S-04"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; isolated bridge adapter with persist.bridge.s04.clipboard_listener.enabled kill-switch and native non-interference.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-11"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Security invariants, zero-PII logging policy, and G7 fault obligations closed for S-04.",
+      "evidence_refs": [
+        "forward-specs/s04-clipboard-listener-privacy.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit suite.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until G4A and G4B both PASS.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 probe execution for S-04 on Pixel 9 reference and DAYU600 target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-S04-OBSERVER-ROUNDTRIP",
+        "AST-S04-KILL-UNSUBSCRIBE"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending Phase II G7 fault injection cases for S-04.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-S04-KILL-SUB",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-S04-ADD-LISTENER"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:06:00Z",
+      "signature_ref": "review:phase1:design:s04-clipboard-listener-privacy"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:07:00Z",
+      "signature_ref": "review:phase1:security:s04-clipboard-listener-privacy"
+    }
+  ]
+}

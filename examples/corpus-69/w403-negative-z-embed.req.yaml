@@ -1,0 +1,279 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W4-03"
+diff_id: "W4-03"
+revision: 1
+title: "Media Sub-Window Negative z-order Hardware Hole-Punching & T2 Security-Page Detach (W4-03)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android media sub-windows (TYPE_APPLICATION_MEDIA, relative z-order < 0) must render beneath parent interactive controls so transparent parent regions punch through to video/camera while buttons remain visible and clickable. Must sink media layer into parent private Rosen subtree via SetHardwareEnabled(XCOM) with zero OHOS WMS patches and T2 zero-delay detach on security page switch or parent disconnect."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W4-03"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W4-03"
+    - "spec/03-DESIGN-PATTERNS.md#P-03.S1"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-08"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: true
+apis:
+  - api_id: "API-WMS-MEDIA-SUBWIN"
+    fqn: "android.view.WindowManager.LayoutParams"
+    method_signature: "int TYPE_APPLICATION_MEDIA = FIRST_SUB_WINDOW + 1"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/view/WindowManager.java"
+      line_start: 2366
+      line_end: 2386
+      symbol: "WindowManager.LayoutParams.TYPE_APPLICATION_MEDIA"
+      blob_sha256: "acb92d789151e0f0907b44223c7f23c3cbc0332e1687f93ddabc52003a7e85eb"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/graphic/graphic_2d/rosen/modules/render_service_client/core/ui/rs_surface_node.h"
+      line_start: 230
+      line_end: 242
+      symbol: "RSSurfaceNode::SetHardwareEnabled"
+      blob_sha256: "a6c4f727e462f7eb74fb69160dc1bbcae4870f478a94d017a961dd7810ea1e0e"
+  - api_id: "API-WMS-SC-NEGZ"
+    fqn: "android.view.SurfaceControl.Transaction"
+    method_signature: "Transaction setLayer(SurfaceControl sc, int z)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/view/SurfaceControl.java"
+      line_start: 3770
+      line_end: 3790
+      symbol: "SurfaceControl.Transaction.setLayer"
+      blob_sha256: "3b6a7c7e072cf8dadc6e4ecf3d9aca0bac5fc68e2ae9e850a3814759c8dbd938"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/graphic/graphic_2d/rosen/modules/render_service_client/core/ui/rs_node.h"
+      line_start: 540
+      line_end: 550
+      symbol: "RSNode::SetPositionZ"
+      blob_sha256: "b9b0be78deef249d41582575f27b686f3f5a29998fdf9576be5ec77d4acb2a61"
+scenarios:
+  - scenario_id: "SCN-W403-NEGZ-PUNCH"
+    title: "Negative z-order media layer renders beneath parent UI controls with intact hit-testing"
+    api_refs:
+      - "API-WMS-MEDIA-SUBWIN"
+      - "API-WMS-SC-NEGZ"
+    expected_behavior: "Media sub-window with relative z-order < 0 places self-drawing XCOM surface beneath parent hwui node; transparent punch-hole exposes media content while opaque parent buttons render above and accept touch hits."
+  - scenario_id: "SCN-W403-SECPAGE-DETACH"
+    title: "T2 security page transition or parent disconnect synchronously detaches layer and releases GPU fences"
+    api_refs:
+      - "API-WMS-MEDIA-SUBWIN"
+      - "API-WMS-SC-NEGZ"
+    expected_behavior: "When payment/password security page enters foreground or parent window disconnects/is SIGKILLed, bridge synchronously executes oh_layer_detach, returns GPU release fences, and drops RS node count to baseline within 1 frame / 2000ms."
+non_goals:
+  - "Cross-app arbitrary negative z-order reordering in OpenHarmony public SceneSessionManager"
+  - "Cross-SoC evidence inheritance between V-GPU-MALI (DAYU600) and V-GPU-ADRENO (OnePlus 6) — hardware_sensitive=true mandates independent per-SoC verification"
+  - "PC or Multi-Display media hole-punching (unverified form factors)"
+dependencies:
+  nodes:
+    - node_id: "NODE-W403-SURFACE-BRIDGE"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/surface"
+    - node_id: "NODE-W403-WINDOW-ORDER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-OH-ROSEN-HW"
+      kind: "OH_SERVICE"
+      owner_domain: "gpu-mali/rosen"
+  edges:
+    - from: "NODE-W403-WINDOW-ORDER"
+      to: "NODE-W403-SURFACE-BRIDGE"
+      relation: "CALLS"
+    - from: "NODE-W403-SURFACE-BRIDGE"
+      to: "NODE-OH-ROSEN-HW"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.w403.parent_root_node_child_order"
+    - "gpu.mali.texture_import_lru_cap_32"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-W403-PIXEL-AND-HIT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-WMS-MEDIA-SUBWIN"
+      - "API-WMS-SC-NEGZ"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "external_screenshot_rgb_and_touch_hit_probe"
+    description: "Screenshot confirms bottom media color visible through punch-hole and top parent button pixels intact and clickable."
+  - assertion_id: "AST-W403-SECPAGE-STOP"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-WMS-MEDIA-SUBWIN"
+      - "API-WMS-SC-NEGZ"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_rs_hidumper_detached_and_secpage_screenshot"
+    description: "Entering a password/payment security page triggers synchronous oh_layer_detach within <=1 frame with zero stale media frame leakage."
+  - assertion_id: "AST-W403-RECLAIM-ZERO"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-WMS-MEDIA-SUBWIN"
+      - "API-WMS-SC-NEGZ"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_rs_node_count_and_gpu_vram_baseline"
+    description: "Parent SIGKILL or repeated surface churn (>32 layers) leaves zero orphan RS nodes, zero leaked GPU fences, and bounded VRAM."
+nfr:
+  performance:
+    - metric_id: "negz_compose_frame_time_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 16.6
+      min_samples: 60
+      aggregator: "p95"
+  resource:
+    - metric_id: "gpu_import_cache_entries"
+      unit: "count"
+      direction: "LTE"
+      threshold: 32
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_rs_hidumper"
+      - "external_screenshot_pixel_probe"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "security_page_visual_exclusivity_and_gpu_buffer_isolation"
+  trust_boundaries:
+    - "app_private_rs_subtree_to_host_rosen_compositor"
+  attackers:
+    - "misbehaving_media_app_leaking_layers_or_occluding_security_page"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-W403-SECPAGE-STALE"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Force T2 zero-delay oh_layer_detach and GPU release fence return on security page switch (SG-5), bypassing any animation debounce."
+      assertion_ids:
+        - "AST-W403-SECPAGE-STOP"
+      g7_case_ids:
+        - "FLT-W403-SECPAGE-DETACH"
+    - threat_id: "THR-W403-ORPHAN-VRAM"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind parent disconnect/SIGKILL to active DetachReleasedLayer + oh_layer_destroy; enforce kImportCap=32 LRU eviction and HB-03 explicit enum state."
+      assertion_ids:
+        - "AST-W403-RECLAIM-ZERO"
+      g7_case_ids:
+        - "FLT-W403-PARENT-KILL"
+        - "FLT-W403-CACHE-PRESSURE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never dump raw framebuffer pixels in logs; log layerId, subLayer, explicit LayerState enum, and fence fd status only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/surface/"
+    - "src/framework/app-bridge/window/jni/root_child_order.h"
+    - "src/framework/app-bridge/window/jni/b4_layer_switch.h"
+    - "deploy/fragments/REQ-WMS-W4-03.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w403.negz.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W403-PIXEL-AND-HIT"
+    - "AST-W403-SECPAGE-STOP"
+    - "AST-W403-RECLAIM-ZERO"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W403-PARENT-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL parent media app process and verify OH RS hidumper confirms zero orphan self-drawing nodes and zero GPU buffer leak."
+      assertion_ids:
+        - "AST-W403-RECLAIM-ZERO"
+    - case_id: "FLT-W403-SECPAGE-DETACH"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch foreground to password/payment page while negative z-order media plays; confirm immediate detach and zero stale media frame."
+      assertion_ids:
+        - "AST-W403-SECPAGE-STOP"
+    - case_id: "FLT-W403-CACHE-PRESSURE"
+      fault_type: "CONCURRENT_PRESSURE"
+      observation_proof: "Cycle >32 SurfaceControl media layers continuously; confirm LRU eviction keeps import cache <=32 and VRAM stable."
+      assertion_ids:
+        - "AST-W403-RECLAIM-ZERO"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:55:00Z"
+  approved_at: "2026-12-03T16:00:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 P0 architecture-first requirement card for WMS Wave 1 W4-03 negative z-order media hole-punching & T2 security-page detach (hardware_sensitive=true)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

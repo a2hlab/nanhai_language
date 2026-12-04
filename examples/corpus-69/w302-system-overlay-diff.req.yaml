@@ -1,0 +1,238 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-02"
+diff_id: "W3-02"
+revision: 1
+title: "Toast Subwindow Hides on App Switch Explicit Platform Difference Acceptance (W3-02)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "OH_DIFF"
+  problem: "AOSP Toast may briefly linger over launcher or another app after switching away, whereas OpenHarmony ordinary app Toast (WINDOW_FLAG_IS_TOAST) is bound to parent window lifecycle and hides immediately upon app switch. Bridge explicitly accepts this platform difference without escalating Toast to global overlay privilege."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-02"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-02"
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-W302-TOAST-SHOW"
+    fqn: "android.widget.Toast"
+    method_signature: "void show()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/widget/Toast.java"
+      line_start: 265
+      line_end: 315
+      symbol: "Toast.show"
+      blob_sha256: "88b6fe27fb37222cb65ca66fa4b16d4d3dcd618b5a0991ea274e1b66ac80bbbc"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session/host/src/system_session.cpp"
+      line_start: 84
+      line_end: 123
+      symbol: "SystemSession::Show"
+      blob_sha256: "041b72ed138ce2889ff81fb847bcbc465b3c7fc45683be1dae3bf1ca0730c770"
+  - api_id: "API-W302-WIN-ADD"
+    fqn: "android.view.IWindowSession"
+    method_signature: "int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs, int viewVisibility, int displayId, int userId, int requestedVisibleTypes, InputChannel outInputChannel, InsetsState outInsetsState, InsetsSourceControl.Array outActiveControls)"
+    facade_surface: "system_api"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/IWindowSession.aidl"
+      line_start: 50
+      line_end: 78
+      symbol: "IWindowSession.addToDisplayAsUser"
+      blob_sha256: "bf0cd2b5793d0cc9b990e033d62a4badba45187726e647beb07ebc325f44b105"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 120
+      symbol: "SceneSessionManager::CreateAndConnectSpecificSession"
+      blob_sha256: "1bd739235c54cf17585eca5350535bb585d87293345178c49fbec4e8765b9631"
+scenarios:
+  - scenario_id: "SCN-W302-FG-DISPLAY"
+    title: "Foreground Toast displays normally inside active app window"
+    api_refs:
+      - "API-W302-TOAST-SHOW"
+      - "API-W302-WIN-ADD"
+    expected_behavior: "While app remains foreground, Toast subwindow renders via WINDOW_FLAG_IS_TOAST and dismisses cleanly."
+  - scenario_id: "SCN-W302-SWITCH-HIDE"
+    title: "Switching to launcher or another app hides Toast subwindow with zero float escalation"
+    api_refs:
+      - "API-W302-WIN-ADD"
+    expected_behavior: "Upon leaving the app, Toast subwindow hides within 200ms with zero lingering overlay over launcher or new foreground app; bridge emits [PARTIAL] audit tag."
+non_goals:
+  - "Cross-app lingering Toast over launcher or third-party foreground applications"
+  - "Promoting Toast windows to WINDOW_TYPE_FLOAT global overlay privilege"
+  - "Modifying OpenHarmony SceneBoard public subwindow parent-child visibility rules"
+dependencies:
+  nodes:
+    - node_id: "NODE-W302-WSA"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W302-SCENEBOARD"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/window"
+  edges:
+    - from: "NODE-W302-WSA"
+      to: "NODE-W302-SCENEBOARD"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W302-FG-VISIBLE"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-W302-TOAST-SHOW"
+      - "API-W302-WIN-ADD"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "external_screenshot_and_hidumper_subwindow"
+    description: "Toast subwindow is visibly rendered while its parent Activity stays in foreground."
+  - assertion_id: "AST-W302-SWITCH-NO-LINGER"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W302-WIN-ADD"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hidumper_window_tree_zero_lingering_toast_and_no_float"
+    description: "After switching to home or another app, Toast hides within 200ms and never escalates to WINDOW_TYPE_FLOAT."
+nfr:
+  performance:
+    - metric_id: "toast_switch_hide_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 200
+      min_samples: 10
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_window_tree_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "foreground_app_visual_integrity"
+  trust_boundaries:
+    - "toast_subwindow_to_other_foreground_app"
+  attackers:
+    - "android_app_attempting_cross_app_toast_overlay"
+  data_classes:
+    - "PUBLIC"
+  permissions: []
+  threats:
+    - threat_id: "THR-W302-FLOAT-ESCALATION"
+      severity: "MEDIUM"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Keep Toast strictly mapped to parent-bound WINDOW_FLAG_IS_TOAST subwindow; forbid fallback to WINDOW_TYPE_FLOAT under SG-4."
+      assertion_ids:
+        - "AST-W302-SWITCH-NO-LINGER"
+      g7_case_ids:
+        - "FLT-W302-SWITCH-CLEAN"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Emit [PARTIAL] platform-difference code and window token ID only; never log Toast text."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/WindowSessionAdapter.java"
+    - "deploy/fragments/REQ-WMS-W3-02.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w302.toast_diff.accepted"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W302-FG-VISIBLE"
+    - "AST-W302-SWITCH-NO-LINGER"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W302-SWITCH-CLEAN"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch from Toast-showing app to launcher/secure page; verify hidumper shows zero lingering Toast or FLOAT windows within 200ms."
+      assertion_ids:
+        - "AST-W302-SWITCH-NO-LINGER"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement contract for W3-02 explicit PLATFORM_DIFF_ACCEPTED (TEMPLATE_G) without float escalation."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

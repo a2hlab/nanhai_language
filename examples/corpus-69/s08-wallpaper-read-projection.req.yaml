@@ -1,0 +1,275 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WALLPAPER-S08"
+diff_id: "S-08"
+revision: 1
+title: "Controlled Wallpaper Color Read Projection & Silent System Write Refusal (S-08 Allow Slice)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android apps query WallpaperColors for Material You theming and request wallpaper updates; bridge must project read-only WallpaperColors via OH WallpaperManager::GetColors under permission gate while refusing silent third-party host wallpaper tampering (paired with REQ-WALLPAPER-S08-DENY)."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+    - "examples/differences-69.json#S-08"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "S-08"
+  slice_role: "ALLOW_SLICE"
+  companion_req_ids:
+    - "REQ-WALLPAPER-S08-DENY"
+apis:
+  - api_id: "API-S08-GET-COLORS"
+    fqn: "android.app.IWallpaperManager"
+    method_signature: "WallpaperColors getWallpaperColors(int which, int userId, int displayId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IWallpaperManager.aidl"
+      line_start: 233
+      line_end: 238
+      symbol: "IWallpaperManager.getWallpaperColors"
+      blob_sha256: "8ccf27eff3c19881930a2aaf70ebc47e61397e45d15191dba8749db8572e28dd"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/theme/wallpaper_mgr/frameworks/native/include/wallpaper_manager.h"
+      line_start: 79
+      line_end: 85
+      symbol: "WallpaperManager::GetColors"
+      blob_sha256: "752ce20c0f2dc99f9744040654fef71f6442f99a68a9346d2829021cef4e0cd5"
+  - api_id: "API-S08-SET-WALLPAPER"
+    fqn: "android.app.IWallpaperManager"
+    method_signature: "ParcelFileDescriptor setWallpaper(String name, String callingPackage, Rect cropHint, boolean allowBackup, Bundle extras, int which, IWallpaperManagerCallback completion, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IWallpaperManager.aidl"
+      line_start: 58
+      line_end: 65
+      symbol: "IWallpaperManager.setWallpaper"
+      blob_sha256: "8ccf27eff3c19881930a2aaf70ebc47e61397e45d15191dba8749db8572e28dd"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/theme/wallpaper_mgr/frameworks/native/include/wallpaper_manager.h"
+      line_start: 52
+      line_end: 58
+      symbol: "WallpaperManager::SetWallpaper"
+      blob_sha256: "752ce20c0f2dc99f9744040654fef71f6442f99a68a9346d2829021cef4e0cd5"
+scenarios:
+  - scenario_id: "SCN-S08-COLORS-READ-AND-WRITE-REFUSE"
+    title: "App reads extracted WallpaperColors safely while silent third-party setWallpaper is refused fail-closed"
+    api_refs:
+      - "API-S08-GET-COLORS"
+      - "API-S08-SET-WALLPAPER"
+    expected_behavior: "getWallpaperColors maps OH WallpaperManager::GetColors palette into Android WallpaperColors; unprivileged setWallpaper fails closed without mutating host desktop wallpaper."
+non_goals:
+  - "Allowing unprivileged third-party APKs to silently overwrite OpenHarmony system or lockscreen wallpaper"
+  - "Hosting Android LiveWallpaperService inside OpenHarmony desktop"
+dependencies:
+  nodes:
+    - node_id: "NODE-S08-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/wallpaper"
+    - node_id: "NODE-OH-WALLPAPER"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/wallpaper_mgr"
+    - node_id: "NODE-PERM-WALLPAPER"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-S08-ADAPTER"
+      to: "NODE-OH-WALLPAPER"
+      relation: "CALLS"
+    - from: "NODE-OH-WALLPAPER"
+      to: "NODE-PERM-WALLPAPER"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.wallpaper_mgr.color_palette_view"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S08-COLOR-PALETTE"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-S08-GET-COLORS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_wallpaper_color_palette_matches_oh_colors"
+    description: "getWallpaperColors returns primary/secondary/tertiary colors projected from OH WallpaperManager::GetColors."
+  - assertion_id: "AST-S08-WRITE-REFUSED"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-S08-SET-WALLPAPER"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_wallpaper_hash_unchanged_and_security_exception"
+    description: "Unprivileged setWallpaper fails closed with zero mutation to host desktop or lockscreen wallpaper hash."
+  - assertion_id: "AST-S08-KILL-SECPAGE-CLEAN"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-S08-GET-COLORS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_wallpaper_zero_leaked_fd_or_listener"
+    description: "Security page switch, permission revoke, or SIGKILL releases wallpaper color observers and file descriptors cleanly."
+nfr:
+  performance:
+    - metric_id: "wallpaper_color_query_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 1000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_wallpaper_hash_audit"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_desktop_and_lockscreen_wallpaper_integrity"
+  trust_boundaries:
+    - "android_app_to_oh_wallpaper_mgr"
+  attackers:
+    - "unprivileged_apk_tampering_with_system_wallpaper"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-S08-WALLPAPER-TAMPER"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Gate setWallpaper fail-closed on callingUid and host wallpaper permission; expose only read-only color projection."
+      assertion_ids:
+        - "AST-S08-WRITE-REFUSED"
+      g7_case_ids:
+        - "FLT-S08-WRITE-UID"
+    - threat_id: "THR-S08-FD-LEAK"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Close transient wallpaper read descriptors on security page switch, permission revoke, or SIGKILL."
+      assertion_ids:
+        - "AST-S08-KILL-SECPAGE-CLEAN"
+      g7_case_ids:
+        - "FLT-S08-KILL"
+        - "FLT-S08-REVOKE"
+        - "FLT-S08-SECPAGE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log wallpaper image pixels; log ARGB palette summary only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/wallpaper/"
+    - "deploy/fragments/REQ-WALLPAPER-S08.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s08.wallpaper_colors.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S08-COLOR-PALETTE"
+    - "AST-S08-WRITE-REFUSED"
+    - "AST-S08-KILL-SECPAGE-CLEAN"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S08-WRITE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Unprivileged APK calls setWallpaper; confirm SecurityException and identical host wallpaper hash."
+      assertion_ids:
+        - "AST-S08-WRITE-REFUSED"
+    - case_id: "FLT-S08-SECPAGE"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch to lockscreen/security page and confirm zero wallpaper projection interference."
+      assertion_ids:
+        - "AST-S08-KILL-SECPAGE-CLEAN"
+    - case_id: "FLT-S08-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke read permission and confirm graceful empty color fallback."
+      assertion_ids:
+        - "AST-S08-KILL-SECPAGE-CLEAN"
+    - case_id: "FLT-S08-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL caller and confirm zero leaked wallpaper handles."
+      assertion_ids:
+        - "AST-S08-KILL-SECPAGE-CLEAN"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:02:00Z"
+  approved_at: "2026-12-03T16:05:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-5 Architecture-First v3.0 contract card for S-08 wallpaper color read projection & silent write refusal (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

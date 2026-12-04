@@ -1,0 +1,249 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-08"
+diff_id: "W3-08"
+revision: 1
+title: "WallpaperManager In-App Container Background Parallax Projection without Global Desktop Pollution (W3-08)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android apps invoke WallpaperManager offset and background parallax callbacks expecting visual parallax inside transparent containers, while OpenHarmony isolates system desktop wallpaper sovereignty. Bridge must confine decorative parallax strictly inside the app's own window container and explicitly reject global system wallpaper mutations."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-08"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-08"
+    - "spec/03-DESIGN-PATTERNS.md#P-04"
+priority: "SHOULD"
+track: "TRACK_B"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "W3-08"
+  slice_role: "APPROX_SLICE"
+  companion_req_ids:
+    - "REQ-WMS-W3-08-DENY"
+apis:
+  - api_id: "API-W308-WP-OFFSET"
+    fqn: "android.app.WallpaperManager"
+    method_signature: "void setWallpaperOffsets(IBinder windowToken, float xOffset, float yOffset)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/WallpaperManager.java"
+      line_start: 2180
+      line_end: 2220
+      symbol: "WallpaperManager.setWallpaperOffsets"
+      blob_sha256: "2c4ebed3a449ca9ef7d11faf5ebd5ae8fa59089bfc3279dda5db2df1e8fa5a6f"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "LOCAL_APP_RS_CONTAINER_PARALLAX_ONLY"
+      blob_sha256: "18c9a95e49fdd87455590538e600b066a93842e17ba7580a6e360cac643604bd"
+  - api_id: "API-W308-WP-SET"
+    fqn: "android.app.WallpaperManager"
+    method_signature: "void setBitmap(Bitmap fullImage)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/WallpaperManager.java"
+      line_start: 1350
+      line_end: 1395
+      symbol: "WallpaperManager.setBitmap"
+      blob_sha256: "10d45331434a539421b23f18afdee23935b23d03c27fd92b4f740e79942fd39b"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "NO_GLOBAL_WALLPAPER_WRITE_FOR_APK"
+      blob_sha256: "42ddb0ed14fcbe477f702908ceaf790cda7427da76fd1e74007d087e70ceb19c"
+scenarios:
+  - scenario_id: "SCN-W308-LOCAL-PARALLAX"
+    title: "App-scoped background parallax inside own RS container respecting reduce-motion setting"
+    api_refs:
+      - "API-W308-WP-OFFSET"
+    expected_behavior: "Offset updates project strictly onto the app's own container background node, release on page exit or security page switch, and respect system reduce-motion preferences."
+  - scenario_id: "SCN-W308-NO-DESKTOP-POLLUTION"
+    title: "Global wallpaper write attempts are safely rejected with zero desktop mutation"
+    api_refs:
+      - "API-W308-WP-SET"
+    expected_behavior: "setBitmap returns deterministic refusal with [NO-EQUIV] log tag; host desktop wallpaper metadata and visual hash remain 100% unchanged."
+non_goals:
+  - "Modifying OpenHarmony global system desktop wallpaper or registering Android Live Wallpaper services"
+  - "Driving global SceneBoard wallpaper offset across other applications"
+dependencies:
+  nodes:
+    - node_id: "NODE-W308-WP-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W308-LOCAL-RS"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/surface"
+  edges:
+    - from: "NODE-W308-WP-ADAPTER"
+      to: "NODE-W308-LOCAL-RS"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W308-LOCAL-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W308-WP-OFFSET"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hidumper_rs_node_zero_residual_after_exit"
+    description: "Local container parallax RS nodes are completely released upon page exit, security page switch, or process SIGKILL."
+  - assertion_id: "AST-W308-DESKTOP-HASH-UNCHANGED"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W308-WP-OFFSET"
+      - "API-W308-WP-SET"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_desktop_wallpaper_config_and_screenshot_hash"
+    description: "Before and after WallpaperManager calls, host native desktop wallpaper hash and metadata remain 100% identical."
+nfr:
+  performance:
+    - metric_id: "parallax_offset_update_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 16
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 1000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "host_desktop_wallpaper_hash"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_desktop_wallpaper_sovereignty"
+  trust_boundaries:
+    - "app_window_container_to_host_desktop"
+  attackers:
+    - "android_app_attempting_global_wallpaper_overwrite"
+  data_classes:
+    - "PUBLIC"
+  permissions: []
+  threats:
+    - threat_id: "THR-W308-DESKTOP-POLLUTION"
+      severity: "MEDIUM"
+      category: "STATE_DESYNC"
+      mitigation: "Confine parallax rendering strictly to app-owned RS subtree (P-03/P-04), detach on security page switch, and reject global wallpaper writes."
+      assertion_ids:
+        - "AST-W308-DESKTOP-HASH-UNCHANGED"
+        - "AST-W308-LOCAL-RECLAIM"
+      g7_case_ids:
+        - "FLT-W308-EXIT-RESTORE"
+        - "FLT-W308-SECPAGE-DETACH"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log [NO-EQUIV] refusal codes and local layer IDs only; never log user wallpaper images."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/WallpaperAdapter.java"
+    - "deploy/fragments/REQ-WMS-W3-08.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w308.wallpaper_local.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W308-LOCAL-RECLAIM"
+    - "AST-W308-DESKTOP-HASH-UNCHANGED"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W308-EXIT-RESTORE"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL probe app during parallax animation; verify host desktop wallpaper hash unchanged and RS node residual == 0."
+      assertion_ids:
+        - "AST-W308-LOCAL-RECLAIM"
+        - "AST-W308-DESKTOP-HASH-UNCHANGED"
+    - case_id: "FLT-W308-SECPAGE-DETACH"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch to secure password/payment page; verify local parallax layer immediately detaches and releases GPU buffers."
+      assertion_ids:
+        - "AST-W308-LOCAL-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement contract for W3-08 in-app wallpaper parallax projection slice (TEMPLATE_C with P-03 T2 security-page detach)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

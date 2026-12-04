@@ -1,0 +1,273 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A01"
+diff_id: "A-01"
+revision: 1
+title: "Android Document-Centric Task & Multi-Instance Recovery Ledger (A-01)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony SceneBoard mission management lacks Android document-keyed multi-instance recovery and install-generation fencing; bridge must maintain a bounded cross-process document/task lease ledger without modifying OHOS SceneBoard core."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-01"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-04"
+    - "examples/differences-69.json#A-01"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A01-GET-APP-TASKS"
+    fqn: "android.app.IActivityTaskManager"
+    method_signature: "List<IBinder> getAppTasks(String callingPackage)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityTaskManager.aidl"
+      line_start: 177
+      line_end: 178
+      symbol: "IActivityTaskManager.getAppTasks"
+      blob_sha256: "1352fedd3746bdc377d4b42f844eba53c27697cee8fb8b6d8445759c5c3c2e23"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 7446
+      line_end: 7470
+      symbol: "AbilityManagerService::MoveMissionToFront"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+  - api_id: "API-A01-MOVE-TASK-FRONT"
+    fqn: "android.app.IActivityTaskManager"
+    method_signature: "void moveTaskToFront(IApplicationThread app, String callingPackage, int task, int flags, Bundle options)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityTaskManager.aidl"
+      line_start: 152
+      line_end: 154
+      symbol: "IActivityTaskManager.moveTaskToFront"
+      blob_sha256: "1352fedd3746bdc377d4b42f844eba53c27697cee8fb8b6d8445759c5c3c2e23"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 7446
+      line_end: 7470
+      symbol: "AbilityManagerService::MoveMissionToFront"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+scenarios:
+  - scenario_id: "SCN-A01-DOC-RECOVERY"
+    title: "Same-owner document-keyed task restoration across process suspend/resume within valid install generation"
+    api_refs:
+      - "API-A01-GET-APP-TASKS"
+      - "API-A01-MOVE-TASK-FRONT"
+    expected_behavior: "Owner process queries its document-keyed tasks and restores a live task bound to a real OH mission handle; missing host handle falls back explicitly to cold launch without forging live session state."
+  - scenario_id: "SCN-A01-GEN-FENCE-REFUSE"
+    title: "Stale install generation or cross-UID document task hijack refusal"
+    api_refs:
+      - "API-A01-MOVE-TASK-FRONT"
+    expected_behavior: "After uninstall/re-sign or when a foreign UID attempts moveTaskToFront on another owner's document key, ledger rejects with SecurityException and zero state mutation."
+non_goals:
+  - "Modifying OpenHarmony SceneBoard core mission loop or introducing a second global Android ActivityTaskManagerService"
+  - "Multi-display or PC freeform document task migration (unverified form factors)"
+  - "Cross-user document task sharing across OS user profiles"
+dependencies:
+  nodes:
+    - node_id: "NODE-A01-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-A01-LEDGER"
+      kind: "SHARED_RESOURCE"
+      owner_domain: "bridge-daemon/doc-task-ledger"
+    - node_id: "NODE-OH-AMS"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/ability_runtime"
+  edges:
+    - from: "NODE-A01-ADAPTER"
+      to: "NODE-A01-LEDGER"
+      relation: "CALLS"
+    - from: "NODE-A01-LEDGER"
+      to: "NODE-OH-AMS"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.db.document_task_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-A01-DOC-RESTORE"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A01-GET-APP-TASKS"
+      - "API-A01-MOVE-TASK-FRONT"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_mission_hidumper_and_hb12_task_probe"
+    description: "Document-keyed task created by owner UID maps to a distinct OH mission handle and restores cleanly when generation matches."
+  - assertion_id: "AST-A01-UID-GEN-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A01-MOVE-TASK-FRONT"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_ledger_audit"
+    description: "Foreign callingUid or stale installGeneration cannot inspect or promote another application's document task."
+  - assertion_id: "AST-A01-DEATH-LEASE-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A01-GET-APP-TASKS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hidumper_mission_and_ledger_active_lease_zero"
+    description: "SIGKILL of owner process triggers HB-04 DeathRecipient reclamation of transient task lease within 2000ms while preserving honest cold-restart state."
+nfr:
+  performance:
+    - metric_id: "doc_task_lookup_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "ledger_entries_hard_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ability_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "document_task_identity_and_session_lease"
+  trust_boundaries:
+    - "app_process_to_bridge_daemon_doc_ledger"
+  attackers:
+    - "foreign_uid_app_forging_task_or_generation"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-A01-CROSS-UID-HIJACK"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce kernel callingUid == owningUid and monotonic installGeneration check on every ledger read/restore entry."
+      assertion_ids:
+        - "AST-A01-UID-GEN-DENY"
+      g7_case_ids:
+        - "FLT-A01-ROGUE-UID"
+    - threat_id: "THR-A01-ZOMBIE-LEASE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind transient task lease to HB-04 DeathRecipient and bounded TTL expiration; clear lease idempotently on death or uninstall."
+      assertion_ids:
+        - "AST-A01-DEATH-LEASE-RECLAIM"
+      g7_case_ids:
+        - "FLT-A01-KILL-OWNER"
+        - "FLT-A01-LEASE-TTL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log document content URIs or user file paths; log hashed document key and generation only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/doc_task/"
+    - "src/daemon/bridge-ledger/doc_task_ledger.cpp"
+    - "deploy/fragments/REQ-AMS-A01.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a01.doc_task.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A01-DOC-RESTORE"
+    - "AST-A01-UID-GEN-DENY"
+    - "AST-A01-DEATH-LEASE-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A01-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke moveTaskToFront from foreign UID or with stale generation and confirm deterministic SecurityException with unchanged ledger."
+      assertion_ids:
+        - "AST-A01-UID-GEN-DENY"
+    - case_id: "FLT-A01-KILL-OWNER"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Send SIGKILL to document owner process and verify HB-04 DeathRecipient reclaims transient task lease to zero residual within 2000ms."
+      assertion_ids:
+        - "AST-A01-DEATH-LEASE-RECLAIM"
+    - case_id: "FLT-A01-LEASE-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Expire detached document task lease TTL and confirm expired session returns explicit cold-start fallback rather than dangling handle."
+      assertion_ids:
+        - "AST-A01-DEATH-LEASE-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:00:00Z"
+  updated_at: "2026-12-03T15:10:00Z"
+  approved_at: "2026-12-03T15:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for AMS A-01 document task & multi-instance recovery ledger with HB-04 death reclamation."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

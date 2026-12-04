@@ -1,0 +1,259 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-12"
+diff_id: "PMS-12"
+revision: 1
+title: "Android Cross-User / Multi-User Identity Z3/X3 Constitutional Refusal (PMS-12)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "OpenHarmony os_account multi-user isolation is governed strictly by host OS account sovereignty with non-equivalent user ID semantics; bridge must honestly disclose single-user execution for current user and constitutionally refuse cross-user access, secondary profile creation, or USER_SYSTEM identity spoofing under Z3/X3."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-08"
+    - "spec/03-DESIGN-PATTERNS.md#P-10.S1"
+    - "examples/differences-69.json#PMS-12"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS12-CREATE-PROFILE"
+    fqn: "android.os.IUserManager"
+    method_signature: "UserInfo createProfileForUserWithThrow(String name, String userType, int flags, int userId, String[] disallowedPackages)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IUserManager.aidl"
+      line_start: 49
+      line_end: 51
+      symbol: "IUserManager.createProfileForUserWithThrow"
+      blob_sha256: "278785b102c1167465bca9b822b9cdc182ed109c3226b796b4b9d13069003ad0"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/account/os_account/services/accountmgr/src/osaccount/os_account_manager_service.cpp"
+      line_start: 241
+      line_end: 261
+      symbol: "OsAccountManagerService::CreateOsAccount_SOVEREIGN"
+      blob_sha256: "fe0da61bbff4ff843922ade4c1ccc40bde58d9998263bfad09469b72bbfb5d7b"
+  - api_id: "API-PMS12-GET-USERS"
+    fqn: "android.os.IUserManager"
+    method_signature: "List<UserInfo> getUsers(boolean excludeDying)"
+    facade_surface: "system_api"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IUserManager.aidl"
+      line_start: 68
+      line_end: 68
+      symbol: "IUserManager.getUsers"
+      blob_sha256: "278785b102c1167465bca9b822b9cdc182ed109c3226b796b4b9d13069003ad0"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/account/os_account/services/accountmgr/src/osaccount/os_account_manager_service.cpp"
+      line_start: 910
+      line_end: 925
+      symbol: "OsAccountManagerService::QueryAllCreatedOsAccounts"
+      blob_sha256: "fe0da61bbff4ff843922ade4c1ccc40bde58d9998263bfad09469b72bbfb5d7b"
+  - api_id: "API-PMS12-GET-USER-INFO"
+    fqn: "android.os.IUserManager"
+    method_signature: "UserInfo getUserInfo(int userId)"
+    facade_surface: "system_api"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IUserManager.aidl"
+      line_start: 82
+      line_end: 82
+      symbol: "IUserManager.getUserInfo"
+      blob_sha256: "278785b102c1167465bca9b822b9cdc182ed109c3226b796b4b9d13069003ad0"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/account/os_account/services/accountmgr/src/osaccount/os_account_manager_service.cpp"
+      line_start: 968
+      line_end: 985
+      symbol: "OsAccountManagerService::QueryCurrentOsAccount"
+      blob_sha256: "fe0da61bbff4ff843922ade4c1ccc40bde58d9998263bfad09469b72bbfb5d7b"
+scenarios:
+  - scenario_id: "SCN-PMS12-CROSS-USER-REFUSE"
+    title: "Cross-user enumeration and foreign userId inspection are constitutionally refused"
+    api_refs:
+      - "API-PMS12-GET-USERS"
+      - "API-PMS12-GET-USER-INFO"
+    expected_behavior: "Requests querying other OS users or spoofing USER_SYSTEM deterministically throw SecurityException with [NO-EQUIV] sovereignty marker."
+  - scenario_id: "SCN-PMS12-CREATE-PROFILE-REFUSE"
+    title: "Secondary work/managed profile creation is deterministically refused without host account mutation"
+    api_refs:
+      - "API-PMS12-CREATE-PROFILE"
+    expected_behavior: "createProfileForUserWithThrow throws SecurityException and leaves OpenHarmony os_account table completely unmodified."
+non_goals:
+  - "Emulating Android multi-user profiles or INTERACT_ACROSS_USERS_FULL privileges"
+  - "Mapping an ordinary unprivileged user identity to Android USER_SYSTEM privileges"
+  - "Modifying OpenHarmony OsAccountManagerService source code"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS12-USER-REFUSAL"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-OS-ACCOUNT"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/os_account"
+  edges:
+    - from: "NODE-PMS12-USER-REFUSAL"
+      to: "NODE-OH-OS-ACCOUNT"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS12-REFUSE-CROSS-USER"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS12-GET-USERS"
+      - "API-PMS12-GET-USER-INFO"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_security_exception_cross_user_denied"
+    description: "Cross-user queries and USER_SYSTEM spoofing deterministically fail closed with SecurityException."
+  - assertion_id: "AST-PMS12-REFUSE-PROFILE-CREATE"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-PMS12-CREATE-PROFILE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_security_exception_and_os_account_unchanged"
+    description: "createProfileForUserWithThrow deterministically refuses profile creation with zero host os_account mutation."
+nfr:
+  performance:
+    - metric_id: "multiuser_refusal_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "multiuser_refusal_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_negative_probe_stdout_and_rc"
+      - "host_security_audit_no_equiv_record"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "os_account_user_boundary_isolation"
+  trust_boundaries:
+    - "single_user_android_app_to_host_os_account_sovereignty"
+  attackers:
+    - "malicious_app_attempting_cross_user_read_or_user_system_impersonation"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions: []
+  threats:
+    - threat_id: "THR-PMS12-CROSS-USER-CONFUSION"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bind every call to real host OS account identity and constitutionally refuse cross-user reads, profile creation, and USER_SYSTEM spoofing."
+      assertion_ids:
+        - "AST-PMS12-REFUSE-CROSS-USER"
+        - "AST-PMS12-REFUSE-PROFILE-CREATE"
+      g7_case_ids:
+        - "FLT-PMS12-CROSS-USER-UID"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log OS account display names; log refusal code and API identifier only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/multiuser/"
+    - "deploy/fragments/REQ-PMS-12.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms12.multiuser.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS12-REFUSE-CROSS-USER"
+    - "AST-PMS12-REFUSE-PROFILE-CREATE"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS12-CROSS-USER-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke getUsers, foreign getUserInfo, and createProfileForUserWithThrow from unprivileged probe APK and confirm SecurityException."
+      assertion_ids:
+        - "AST-PMS12-REFUSE-CROSS-USER"
+        - "AST-PMS12-REFUSE-PROFILE-CREATE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-12 cross-user and USER_SYSTEM Z3/X3 constitutional refusal (DESIGN_FALSIFIED)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

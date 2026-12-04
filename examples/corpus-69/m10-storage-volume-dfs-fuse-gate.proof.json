@@ -1,0 +1,228 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-STORAGE-M10",
+  "req_revision": 1,
+  "req_sha256": "9110c5f5dec9a06b130d7ec750594a4e8a0f0061e2a9715455ebc6e812361858",
+  "attempt_id": "28fe1b3281d9593eaaa273245a31f2f9c3bbeaba453859d63899c6e4e0e6c0c8",
+  "realization_digest": "1821ee096dba4a7119e6074d592656669baa2659bc45618c605aaf34776f1a32",
+  "context_digest": "7feec416c6ad80c58cd22f09164ad4a4f4a9eb41b566d0011e860ac67e82a8c8",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Granting third-party Android apps raw block-device or StorageDaemon FUSE/DFS mount privileges (explicitly bounded residual / non-claim).",
+    "Does not claim PC, Tablet, or Multi-Display interoperability (unverified form factors).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "BEHAVIORAL",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "垫片",
+      "读投影",
+      "适配",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.m10.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 IStorageManager.getVolumeList and OH 7.0.0.39 StorageManagerProvider::MountMediaFuse local-tree anchors verified with exact SHA-256.",
+      "evidence_refs": [
+        "forward-specs/m10-storage-volume-dfs-fuse-gate.req.yaml"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; TEMPLATE_E (P-12) with kill-switch persist.bridge.m10.enabled.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Boundary invariants and lifecycle reclamation mapped to G7 cases (UNEXPECTED_UID, SECURITY_PAGE_SWITCH, PROCESS_KILL, PERMISSION_REVOKE).",
+      "evidence_refs": [
+        "forward-specs/m10-storage-volume-dfs-fuse-gate.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending Linux cross-compilation, SBOM generation, and host test execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment hash verification and Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 independent probe for M-10 on reference device and DAYU600 OH 7.0.0.39.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-M10-CONTRACT",
+        "AST-M10-BOUNDARY",
+        "AST-M10-CLEANUP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending M-10 G7 fault injection cases with fault_observed=true.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-M10-01-UNEXPECTED",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-M10-PRIMARY",
+            "API-M10-SECONDARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-M10-02-SECURITY",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-M10-PRIMARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-M10-03-PROCESS",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-M10-PRIMARY",
+            "API-M10-SECONDARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-M10-04-PERMISSION",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-M10-PRIMARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:design:m10"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:30:00Z",
+      "signature_ref": "review:phase1:security:m10"
+    }
+  ]
+}

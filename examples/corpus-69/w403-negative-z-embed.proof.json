@@ -1,0 +1,219 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W4-03",
+  "req_revision": 1,
+  "req_sha256": "e134639f67d1ceaa9701a6fa178cac769408996857d88c906ddcb2a06bd927a9",
+  "attempt_id": "e4308fc3e59dbcaae2df92ed7556d64778d9e5d4ff341c995a7a0acb17065b76",
+  "realization_digest": "ebb3946c7231ed37ef310e94f1c9c82cef4445f4b324cf8910ca426f4f22a73e",
+  "context_digest": "e601133dfe75c1a4c33f805c3dbf479053a9c9f3b9577354a46358d3304ceda6",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": true,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "hardware_sensitive=true: evidence on V-GPU-MALI (DAYU600) CANNOT be inherited by V-GPU-ADRENO (OnePlus 6) without independent per-SoC build and verification.",
+    "Does not claim cross-app arbitrary negative z-order reordering in OpenHarmony SceneSessionManager.",
+    "Does not claim PC, Tablet, or Multi-Display media hole-punching (unverified form factors).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y1",
+      "Z": "Z1",
+      "T": "T2",
+      "template": "TEMPLATE_C"
+    },
+    "disposition": "SUPPORTED",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "TECHNICAL",
+      "BEHAVIORAL",
+      "QOS"
+    ],
+    "nine_operations": [
+      "适配",
+      "桥生",
+      "桥代行",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-03",
+      "P-03.S1"
+    ],
+    "eng_idioms": [
+      "HB-03",
+      "HB-08",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-GPU-MALI"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w403.negz.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 TYPE_APPLICATION_MEDIA/SurfaceControl.setLayer and OH 7.0.0.39 RSSurfaceNode::SetHardwareEnabled(XCOM)/RSNode::SetPositionZ anchors verified with real SHA-256.",
+      "evidence_refs": [
+        "forward-specs/w403-negative-z-embed.req.yaml",
+        "examples/wms/WMS-SDS.md#REQ-WMS-W4-03"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS WMS patches; sinks negative z-order media layer into parent private Rosen subtree (P-03 + P-03.S1) reusing root_child_order.h model with kImportCap=32 LRU cap.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-03",
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-08"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Enforces pattern-driven T2 zero-delay oh_layer_detach + GPU release fence return on SECURITY_PAGE_SWITCH (SG-5), parent PROCESS_KILL cleanup, and HB-03 explicit enum state.",
+      "evidence_refs": [
+        "forward-specs/w403-negative-z-embed.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on Linux build node, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment artifact SHA-256 verification and one-click Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 SurfaceView/NdkScProbe external screenshot pixel + parent button hit-test verification on DAYU600 V-GPU-MALI.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W403-PIXEL-AND-HIT",
+        "AST-W403-SECPAGE-STOP",
+        "AST-W403-RECLAIM-ZERO"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending parent PROCESS_KILL RS node/VRAM reclamation, SECURITY_PAGE_SWITCH <=1 frame detach, and >32 layer LRU CONCURRENT_PRESSURE injection.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W403-PARENT-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-WMS-MEDIA-SUBWIN",
+            "API-WMS-SC-NEGZ"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W403-SECPAGE-DETACH",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-WMS-MEDIA-SUBWIN",
+            "API-WMS-SC-NEGZ"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W403-CACHE-PRESSURE",
+          "fault_type": "CONCURRENT_PRESSURE",
+          "bound_apis": [
+            "API-WMS-SC-NEGZ"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:05:00Z",
+      "signature_ref": "review:phase1:design:w403-negative-z-embed"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:10:00Z",
+      "signature_ref": "review:phase1:security:w403-negative-z-embed"
+    }
+  ]
+}

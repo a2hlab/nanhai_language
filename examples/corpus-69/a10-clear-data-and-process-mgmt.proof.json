@@ -1,0 +1,229 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-AMS-A10",
+  "req_revision": 1,
+  "req_sha256": "d15c90b8ebbf5d9dcc6770aafeef4727fcdb4ca1f6bc12c22b14329845381808",
+  "attempt_id": "7f569ccbd9d7114aef716e5afbdaac934f26462e4f068fc25a064a4455d4818a",
+  "realization_digest": "5aa810ba7c97423864a5077388c3a7e90f212bf69f2d296264823336f2a0516b",
+  "context_digest": "36f75949a0d64841a8464045ccc88e217cffd15d4ead6e66755c22ccac2abbbc",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim unprivileged cross-package forceStopPackage or clearApplicationUserData.",
+    "Does not claim PC, Tablet, or Multi-Display process management interop.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "BEHAVIORAL",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "垫片",
+      "读投影",
+      "冲突仲裁",
+      "适配",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-10",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.a10.proc_mgmt.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 IActivityManager clearApplicationUserData/killBackgroundProcesses/forceStopPackage and OH 7.0.0.39 AppMgrClient/AbilityManagerService anchors verified with real SHA-256.",
+      "evidence_refs": [
+        "forward-specs/a10-clear-data-and-process-mgmt.req.yaml"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; P-10 capability probe + P-12 narrow gate requiring real host effect receipt; TRACK_C serialized.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Cross-app wipe/kill blocked fail-closed; P-12 T2 obligations bound to UNEXPECTED_UID, SECURITY_PAGE_SWITCH, PROCESS_KILL, and TIMEOUT_TTL.",
+      "evidence_refs": [
+        "forward-specs/a10-clear-data-and-process-mgmt.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on Linux build node, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment hash verification and one-click Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android A-10 probe execution on reference device and DAYU600 OH 7.0.0.39.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-A10-EFFECT-RECEIPT",
+        "AST-A10-CROSS-APP-DENY",
+        "AST-A10-SECPAGE-RECLAIM"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending A-10 G7 fault injection drills with fault_observed=true.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-A10-ROGUE-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-A10-CLEAR-DATA",
+            "API-A10-FORCE-STOP"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A10-SECPAGE",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-A10-CLEAR-DATA"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A10-KILL-CALLER",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-A10-CLEAR-DATA"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A10-OP-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-A10-CLEAR-DATA"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:20:00Z",
+      "signature_ref": "review:phase1:design:a-10"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:security:a-10"
+    }
+  ]
+}

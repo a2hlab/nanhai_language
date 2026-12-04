@@ -1,0 +1,248 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-09"
+diff_id: "W3-09"
+revision: 1
+title: "Cross-Task Transition Native SceneBoard Acceptance and FLAG_SECURE Zero-Snapshot Invariant (W3-09)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "OH_DIFF"
+  problem: "Android apps attempt to customize cross-task Activity transitions via ActivityOptions and overridePendingTransition, whereas OpenHarmony SceneBoard owns cross-task transition choreography. Bridge explicitly accepts native SceneBoard cross-task transitions while strictly forbidding plaintext transition snapshots for FLAG_SECURE/payment/password pages."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-09"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-09"
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "W3-09"
+  slice_role: "RESIDUAL_SLICE"
+  companion_req_ids:
+    - "REQ-WMS-W3-09-INTRATASK"
+apis:
+  - api_id: "API-W309-ACT-OPTS"
+    fqn: "android.app.ActivityOptions"
+    method_signature: "ActivityOptions makeCustomAnimation(Context context, int enterResId, int exitResId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/ActivityOptions.java"
+      line_start: 480
+      line_end: 530
+      symbol: "ActivityOptions.makeCustomAnimation"
+      blob_sha256: "adab4060a1f0f6ee965c951fc3c315ad9f4f2161b83085716818a2652afe5796"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "SceneBoard_NativeCrossTaskTransition"
+      blob_sha256: "737d8b8784b6950db501f8fda2d34ea474b2345f16c9b79085cd246ab942f712"
+  - api_id: "API-W309-OVERRIDE-TRANS"
+    fqn: "android.app.Activity"
+    method_signature: "void overridePendingTransition(int enterAnim, int exitAnim)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/Activity.java"
+      line_start: 7450
+      line_end: 7500
+      symbol: "Activity.overridePendingTransition"
+      blob_sha256: "24c053b24f0067b4d23e0b3b210d6d6a23d2dc5962e368985b650be7a10454b5"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "SceneBoard_NoAppCrossTaskOverride"
+      blob_sha256: "6d21f4b3f1bbb17ceb479f5282b3eb5871a6834ce4779cc67b4030d917549930"
+scenarios:
+  - scenario_id: "SCN-W309-CROSS-TASK-ACCEPT"
+    title: "Cross-task transition delegates smoothly to native SceneBoard with [PARTIAL] disclosure"
+    api_refs:
+      - "API-W309-ACT-OPTS"
+      - "API-W309-OVERRIDE-TRANS"
+    expected_behavior: "Cross-task switches render native OH SceneBoard transitions with zero crash, zero latency regression, and [PARTIAL] audit tag."
+  - scenario_id: "SCN-W309-SECURE-NOSNAP"
+    title: "FLAG_SECURE / payment / password pages retain zero plaintext snapshot during transition"
+    api_refs:
+      - "API-W309-OVERRIDE-TRANS"
+    expected_behavior: "Transitioning away from FLAG_SECURE windows discards frame caches immediately and preserves zero plaintext snapshot in memory or recents."
+non_goals:
+  - "Hijacking or rewriting OpenHarmony SceneBoard cross-task transition state machine or shared-element transitions"
+  - "Caching plaintext screenshots of FLAG_SECURE, payment, or password pages during animations"
+dependencies:
+  nodes:
+    - node_id: "NODE-W309-TRANS-CTL"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W309-SCENEBOARD"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/window"
+  edges:
+    - from: "NODE-W309-TRANS-CTL"
+      to: "NODE-W309-SCENEBOARD"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W309-NATIVE-SMOOTH"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W309-ACT-OPTS"
+      - "API-W309-OVERRIDE-TRANS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "host_sceneboard_transition_and_zero_crash"
+    description: "Cross-task custom transition calls complete without crash while delegating choreography to native SceneBoard."
+  - assertion_id: "AST-W309-ZERO-SECURE-SNAP"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W309-OVERRIDE-TRANS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "recents_and_snapshot_cache_blank_for_flag_secure"
+    description: "FLAG_SECURE pages produce zero plaintext cached snapshot during backgrounding or cross-task transitions."
+nfr:
+  performance:
+    - metric_id: "cross_task_transition_overhead_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 5
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "host_recents_snapshot_audit"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "flag_secure_window_confidentiality"
+  trust_boundaries:
+    - "flag_secure_window_to_transition_snapshot_cache"
+  attackers:
+    - "recents_or_transition_cache_plaintext_leak"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-W309-SECURE-SNAPSHOT-LEAK"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Disable transition snapshot caching whenever FLAG_SECURE or secure page state is active and discard animation buffers immediately on switch/kill."
+      assertion_ids:
+        - "AST-W309-ZERO-SECURE-SNAP"
+      g7_case_ids:
+        - "FLT-W309-SECURE-NOSNAP"
+        - "FLT-W309-KILL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log [PARTIAL] cross-task delegation and taskId only; never dump transition frame buffers."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/TaskTransitionController.java"
+    - "deploy/fragments/REQ-WMS-W3-09.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w309.crosstask_diff.accepted"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W309-NATIVE-SMOOTH"
+    - "AST-W309-ZERO-SECURE-SNAP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W309-SECURE-NOSNAP"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch away from FLAG_SECURE page; verify external screenshot/recents snapshot audit shows zero plaintext content."
+      assertion_ids:
+        - "AST-W309-ZERO-SECURE-SNAP"
+    - case_id: "FLT-W309-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL app mid-transition; verify zero frozen transition ghost frame and zero SceneBoard regression."
+      assertion_ids:
+        - "AST-W309-NATIVE-SMOOTH"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement contract for W3-09 cross-task transition PLATFORM_DIFF_ACCEPTED slice (TEMPLATE_G) with FLAG_SECURE zero-snapshot invariant."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

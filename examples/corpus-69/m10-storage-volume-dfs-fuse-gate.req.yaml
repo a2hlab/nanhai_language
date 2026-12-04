@@ -1,0 +1,275 @@
+schema: "bridge-req/v3"
+req_id: "REQ-STORAGE-M10"
+diff_id: "M-10"
+revision: 1
+title: "App-Scoped StorageVolume Projection & Privileged Mount Refusal over OH StorageService (M-10)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android StorageManager exposes both app-scoped volume queries (getVolumeList) and privileged volume mount/unmount controls; OpenHarmony strictly separates app sandbox directories from StorageDaemon DFS/FUSE mount privileges. Bridge projects app-scoped primary volume info via P-12 narrow gate while refusing unprivileged mount/unmount."
+  evidence_refs:
+    - "examples/differences-69.json#M-10"
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-M10-PRIMARY"
+    fqn: "android.os.storage.IStorageManager"
+    method_signature: "StorageVolume[] getVolumeList(int userId, String callingPackage, int flags)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/storage/IStorageManager.aidl"
+      line_start: 83
+      line_end: 86
+      symbol: "IStorageManager.getVolumeList"
+      blob_sha256: "01c230e09901621cae04f437331b5a60d47c7a09c5cc335a5d32f5d246a0b6c4"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/filemanagement/storage_service/services/storage_manager/include/ipc/storage_manager_provider.h"
+      line_start: 115
+      line_end: 121
+      symbol: "StorageManagerProvider::MountMediaFuse"
+      blob_sha256: "c009924d442d618eabf161573b72fa805f5b1eeff343f65fc937467e6c70d77e"
+  - api_id: "API-M10-SECONDARY"
+    fqn: "android.os.storage.IStorageManager"
+    method_signature: "void mount(String volId)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/storage/IStorageManager.aidl"
+      line_start: 109
+      line_end: 113
+      symbol: "IStorageManager.mount"
+      blob_sha256: "01c230e09901621cae04f437331b5a60d47c7a09c5cc335a5d32f5d246a0b6c4"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/filemanagement/storage_service/services/storage_manager/include/ipc/storage_manager_provider.h"
+      line_start: 106
+      line_end: 112
+      symbol: "StorageManagerProvider::MountDfsDocs"
+      blob_sha256: "c009924d442d618eabf161573b72fa805f5b1eeff343f65fc937467e6c70d77e"
+scenarios:
+  - scenario_id: "SCN-M10-PRIMARY"
+    title: "App queries its scoped primary StorageVolume metadata accurately"
+    api_refs:
+      - "API-M10-PRIMARY"
+      - "API-M10-SECONDARY"
+    expected_behavior: "getVolumeList returns primary emulated volume anchored to caller's OH sandbox path with accurate state/free-space metadata."
+  - scenario_id: "SCN-M10-GUARD"
+    title: "Unprivileged mount/unmount or cross-sandbox volume traversal fails closed"
+    api_refs:
+      - "API-M10-PRIMARY"
+    expected_behavior: "Normal app calling mount/unmount or requesting foreign package volume paths receives SecurityException with zero OH StorageDaemon FUSE/DFS mutation."
+non_goals:
+  - "Granting third-party Android apps raw block-device or StorageDaemon FUSE/DFS mount privileges"
+  - "Bypassing OH app sandbox directory isolation"
+  - "PC or Multi-Display external USB mount management"
+dependencies:
+  nodes:
+    - node_id: "NODE-M10-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/storage"
+    - node_id: "NODE-M10-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/storage_service"
+  edges:
+    - from: "NODE-M10-ADAPTER"
+      to: "NODE-M10-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.storage.app_sandbox_volume_view"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M10-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M10-PRIMARY"
+      - "API-M10-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_storage_hidumper"
+    description: "getVolumeList accurately reports caller-scoped primary volume path and mounted state."
+  - assertion_id: "AST-M10-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M10-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_storage_hidumper_and_security_audit"
+    description: "Unprivileged mount/unmount or cross-UID callingPackage throws SecurityException with zero mount table change."
+  - assertion_id: "AST-M10-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M10-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_storage_hidumper_residual_zero"
+    description: "App exit or storage permission revocation leaves zero dangling FUSE/volume listener descriptors."
+nfr:
+  performance:
+    - metric_id: "m10_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_storage_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_storage_mount_table_and_sandbox_isolation"
+  trust_boundaries:
+    - "app_process_to_oh-kit_storage_service"
+  attackers:
+    - "unprivileged_app_mounting_or_escaping_sandbox"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions:
+    - android_permission: "android.permission.MOUNT_UNMOUNT_FILESYSTEMS"
+      oh_permission: "ohos.permission.STORAGE_MANAGER"
+      authoritative_enforcer: "oh_storage_manager_and_accesstoken"
+      revocation_assertion_id: "AST-M10-BOUNDARY"
+  threats:
+    - threat_id: "THR-M10-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Isolate app-scoped read projection from privileged StorageDaemon mount APIs; enforce callingUid + OH AccessToken STORAGE_MANAGER."
+      assertion_ids:
+        - "AST-M10-BOUNDARY"
+      g7_case_ids:
+        - "FLT-M10-01-UNEXPECTED"
+        - "FLT-M10-02-SECURITY"
+        - "FLT-M10-04-PERMISSION"
+    - threat_id: "THR-M10-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind volume-listener cleanup to HB-04 DeathRecipient, security-page boundary check, and permission revocation."
+      assertion_ids:
+        - "AST-M10-CLEANUP"
+      g7_case_ids:
+        - "FLT-M10-03-PROCESS"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/storage/"
+    - "deploy/fragments/REQ-STORAGE-M10.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m10.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M10-CONTRACT"
+    - "AST-M10-BOUNDARY"
+    - "AST-M10-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M10-01-UNEXPECTED"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Unprivileged UID calls mount/unmount or spoofs callingPackage and receives SecurityException."
+      assertion_ids:
+        - "AST-M10-BOUNDARY"
+    - case_id: "FLT-M10-02-SECURITY"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Confirm storage picker/security-page transitions maintain strict sandbox boundaries without stale grants."
+      assertion_ids:
+        - "AST-M10-BOUNDARY"
+    - case_id: "FLT-M10-03-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL storage observer process and confirm zero leaked storage listener handles."
+      assertion_ids:
+        - "AST-M10-CLEANUP"
+    - case_id: "FLT-M10-04-PERMISSION"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke media/storage permission and verify scoped access fails closed immediately."
+      assertion_ids:
+        - "AST-M10-BOUNDARY"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for M-10 (App-Scoped StorageVolume Projection & Privileged Mount Refusal over OH StorageService (M-10)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

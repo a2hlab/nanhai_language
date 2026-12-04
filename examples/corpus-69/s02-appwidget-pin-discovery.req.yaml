@@ -1,0 +1,277 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WIDGET-S02"
+diff_id: "S-02"
+revision: 1
+title: "AppWidget Discovery & User-Confirmed Pinning via OH FormMgr Narrow Gate (S-02)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "AppWidget provider discovery and requestPinAppWidget fail on OpenHarmony without FormMgr integration; bridge must gate discovery by install-time ACL and require explicit user confirmation via IFormMgr::RequestPublishForm while retreating on security pages."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+    - "spec/03-DESIGN-PATTERNS.md#P-02"
+    - "examples/differences-69.json#S-02"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-S02-PROVIDERS"
+    fqn: "com.android.internal.appwidget.IAppWidgetService"
+    method_signature: "ParceledListSlice getInstalledProvidersForProfile(int categoryFilter, int profileId, String packageName)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/com/android/internal/appwidget/IAppWidgetService.aidl"
+      line_start: 64
+      line_end: 70
+      symbol: "IAppWidgetService.getInstalledProvidersForProfile"
+      blob_sha256: "61d0236e801643f49c4e6564d4e3fb66ba1bb817671eefe6313c521cc6656049"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/form_fwk/interfaces/inner_api/include/form_mgr_interface.h"
+      line_start: 330
+      line_end: 340
+      symbol: "IFormMgr::GetAllFormsInfo"
+      blob_sha256: "ceb953d2a4762bf5f856b13e75419bd17a359fe2bf18134ce4e54006d8b00ecf"
+  - api_id: "API-S02-REQUEST-PIN"
+    fqn: "com.android.internal.appwidget.IAppWidgetService"
+    method_signature: "boolean requestPinAppWidget(String packageName, ComponentName providerComponent, Bundle extras, IntentSender resultIntent)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/com/android/internal/appwidget/IAppWidgetService.aidl"
+      line_start: 80
+      line_end: 86
+      symbol: "IAppWidgetService.requestPinAppWidget"
+      blob_sha256: "61d0236e801643f49c4e6564d4e3fb66ba1bb817671eefe6313c521cc6656049"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/form_fwk/interfaces/inner_api/include/form_mgr_interface.h"
+      line_start: 144
+      line_end: 154
+      symbol: "IFormMgr::RequestPublishForm"
+      blob_sha256: "ceb953d2a4762bf5f856b13e75419bd17a359fe2bf18134ce4e54006d8b00ecf"
+scenarios:
+  - scenario_id: "SCN-S02-ACL-DISCOVERY-AND-PIN"
+    title: "Foreground app discovers own/allowlisted widgets and triggers user-confirmed FormMgr pin dialog"
+    api_refs:
+      - "API-S02-PROVIDERS"
+      - "API-S02-REQUEST-PIN"
+    expected_behavior: "Discovery filters strictly by P-02 visibility ACL; pinning invokes OH RequestPublishForm confirmation UI and never silently adds desktop cards."
+  - scenario_id: "SCN-S02-DENY-SPOOF-AND-SECPAGE"
+    title: "Spoofed packageName or security-page state deterministically blocks pin prompt"
+    api_refs:
+      - "API-S02-REQUEST-PIN"
+    expected_behavior: "Mismatched callingUid/packageName throws SecurityException; active security page aborts pin confirmation immediately."
+non_goals:
+  - "Silent desktop widget placement without explicit user confirmation"
+  - "Cross-user or cross-profile widget enumeration"
+dependencies:
+  nodes:
+    - node_id: "NODE-S02-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/appwidget"
+    - node_id: "NODE-OH-FORMMGR"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/form_fwk"
+    - node_id: "NODE-PERM-FORM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-S02-ADAPTER"
+      to: "NODE-OH-FORMMGR"
+      relation: "CALLS"
+    - from: "NODE-OH-FORMMGR"
+      to: "NODE-PERM-FORM"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.form_fwk.publish_confirmation_slot"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S02-PIN-CONSENT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-S02-PROVIDERS"
+      - "API-S02-REQUEST-PIN"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_form_mgr_publish_dialog_and_result_intent"
+    description: "Allowlisted app discovers own providers and pins via user-confirmed RequestPublishForm."
+  - assertion_id: "AST-S02-SPOOF-UID-DENY"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-S02-REQUEST-PIN"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_security_exception_and_zero_pinned_card"
+    description: "Spoofed packageName or unauthorized UID fails closed with SecurityException."
+  - assertion_id: "AST-S02-SECPAGE-KILL-CLEAN"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-S02-REQUEST-PIN"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_form_mgr_zero_orphan_pending_request"
+    description: "Security page switch, permission revoke, or caller SIGKILL cancels pending pin request with zero residual."
+nfr:
+  performance:
+    - metric_id: "pin_request_dispatch_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_form_mgr_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_home_screen_card_layout_sovereignty"
+  trust_boundaries:
+    - "android_app_to_oh_form_mgr_publish_gate"
+  attackers:
+    - "background_adware_spamming_widget_pin_prompts"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-S02-UID-SPOOF"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Verify callingUid matches packageName and enforce install-time P-02 visibility ACL."
+      assertion_ids:
+        - "AST-S02-SPOOF-UID-DENY"
+      g7_case_ids:
+        - "FLT-S02-SPOOF-UID"
+    - threat_id: "THR-S02-SECPAGE-INTERRUPT"
+      severity: "HIGH"
+      category: "STATE_DESYNC"
+      mitigation: "Abort pending pin dialog on security page switch, permission revoke, or caller SIGKILL."
+      assertion_ids:
+        - "AST-S02-SECPAGE-KILL-CLEAN"
+      g7_case_ids:
+        - "FLT-S02-SECPAGE"
+        - "FLT-S02-REVOKE"
+        - "FLT-S02-KILL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log component hash and disposition only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/appwidget/"
+    - "deploy/fragments/REQ-WIDGET-S02.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s02.appwidget_pin.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S02-PIN-CONSENT"
+    - "AST-S02-SPOOF-UID-DENY"
+    - "AST-S02-SECPAGE-KILL-CLEAN"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S02-SPOOF-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Spoofed UID invokes requestPinAppWidget and receives SecurityException."
+      assertion_ids:
+        - "AST-S02-SPOOF-UID-DENY"
+    - case_id: "FLT-S02-SECPAGE"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Enter security page during pin prompt; confirm immediate dismissal."
+      assertion_ids:
+        - "AST-S02-SECPAGE-KILL-CLEAN"
+    - case_id: "FLT-S02-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke form publish grant and confirm fail-closed denial."
+      assertion_ids:
+        - "AST-S02-SECPAGE-KILL-CLEAN"
+    - case_id: "FLT-S02-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL caller and confirm zero residual pending pin state."
+      assertion_ids:
+        - "AST-S02-SECPAGE-KILL-CLEAN"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:02:00Z"
+  approved_at: "2026-12-03T16:05:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-5 Architecture-First v3.0 contract card for S-02 AppWidget discovery and user-confirmed pinning (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

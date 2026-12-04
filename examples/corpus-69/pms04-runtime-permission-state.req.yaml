@@ -1,0 +1,278 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-04"
+diff_id: "PMS-04"
+revision: 1
+title: "Android Runtime Permission State Machine Projection over OH AccessToken (PMS-04)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android runtime permissions expose grant/deny/revoke flags while OpenHarmony AccessToken governs user-grant permissions authoritatively and restricts cross-app inspection; bridge must project self permission states faithfully from AccessToken, never self-grant in-process, and return fail-closed denied/unknown for unmapped or foreign-package queries."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-05"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#PMS-04"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS04-CHECK-PERM"
+    fqn: "android.permission.IPermissionManager"
+    method_signature: "int checkPermission(String packageName, String permissionName, String persistentDeviceId, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/permission/IPermissionManager.aidl"
+      line_start: 105
+      line_end: 107
+      symbol: "IPermissionManager.checkPermission"
+      blob_sha256: "2080a132e57ad9d2e5f46acc0058b6befee401ce0eb0733be0d8e85679292061"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/security/access_token/services/accesstokenmanager/main/cpp/src/permission/permission_manager.cpp"
+      line_start: 263
+      line_end: 285
+      symbol: "PermissionManager::GetPermissionFlag"
+      blob_sha256: "0fdeec40458cc5bb43ace128ce07bc1d8feb26118b3c5210fff936062bf477b5"
+  - api_id: "API-PMS04-GET-FLAGS"
+    fqn: "android.permission.IPermissionManager"
+    method_signature: "int getPermissionFlags(String packageName, String permissionName, String persistentDeviceId, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/permission/IPermissionManager.aidl"
+      line_start: 46
+      line_end: 48
+      symbol: "IPermissionManager.getPermissionFlags"
+      blob_sha256: "2080a132e57ad9d2e5f46acc0058b6befee401ce0eb0733be0d8e85679292061"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/security/access_token/services/accesstokenmanager/main/cpp/src/permission/permission_manager.cpp"
+      line_start: 717
+      line_end: 745
+      symbol: "PermissionManager::GrantPermission_RevokePermission"
+      blob_sha256: "0fdeec40458cc5bb43ace128ce07bc1d8feb26118b3c5210fff936062bf477b5"
+scenarios:
+  - scenario_id: "SCN-PMS04-SELF-PERM-SYNC"
+    title: "App queries own runtime permission state and observes real OH AccessToken grant/revoke transitions"
+    api_refs:
+      - "API-PMS04-CHECK-PERM"
+      - "API-PMS04-GET-FLAGS"
+    expected_behavior: "Mapped Android dangerous permissions reflect real OH AccessToken authorization immediately on user grant or settings revocation with zero debounce delay."
+  - scenario_id: "SCN-PMS04-FOREIGN-OR-UNMAPPED-DENY"
+    title: "Unmapped permission or unauthorized foreign package permission query fails closed"
+    api_refs:
+      - "API-PMS04-CHECK-PERM"
+      - "API-PMS04-GET-FLAGS"
+    expected_behavior: "Unmapped Android permissions deterministically return PERMISSION_DENIED; unauthorized queries targeting another UID fail closed without leaking foreign grant state."
+non_goals:
+  - "Allowing third-party Android apps to silently self-grant dangerous permissions in-process"
+  - "Mutating OpenHarmony AccessTokenManagerService source code"
+  - "Exposing arbitrary foreign app permission state without privileged host authorization"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS04-PERM-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-ATM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-PMS04-PERM-ADAPTER"
+      to: "NODE-OH-ATM"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "app.pms.runtime_permission_projection_readonly"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS04-SELF-STATE-MATCH"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-PMS04-CHECK-PERM"
+      - "API-PMS04-GET-FLAGS"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_atm_hidumper_and_hb12_perm_probe"
+    description: "Self checkPermission and flags accurately track real OH AccessToken user grant and revocation."
+  - assertion_id: "AST-PMS04-UNMAPPED-AND-UID-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS04-CHECK-PERM"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_perm_denied_and_zero_self_grant"
+    description: "Unmapped permissions and cross-UID spoofed checks deterministically return PERMISSION_DENIED."
+  - assertion_id: "AST-PMS04-IMMEDIATE-REVOKE"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-PMS04-CHECK-PERM"
+      - "API-PMS04-GET-FLAGS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_zero_delay_revoke_and_secpage_drop"
+    description: "Permission revocation, secure-page switch, or ATM restart immediately invalidates permission projection cache."
+nfr:
+  performance:
+    - metric_id: "perm_check_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "perm_projection_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 1000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_atm_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "runtime_permission_authorization_integrity"
+  trust_boundaries:
+    - "android_app_to_oh_accesstoken_manager"
+  attackers:
+    - "malicious_app_attempting_in_process_permission_forgery"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions:
+    - android_permission: "android.permission.CAMERA"
+      oh_permission: "ohos.permission.CAMERA"
+      authoritative_enforcer: "oh_accesstoken_manager"
+      revocation_assertion_id: "AST-PMS04-IMMEDIATE-REVOKE"
+  threats:
+    - threat_id: "THR-PMS04-SELF-GRANT-ESCALATION"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Delegate all grant/revoke decisions exclusively to OH AccessToken; return PERMISSION_DENIED for unmapped permissions and unexpected UIDs."
+      assertion_ids:
+        - "AST-PMS04-UNMAPPED-AND-UID-DENY"
+      g7_case_ids:
+        - "FLT-PMS04-SPOOF-UID"
+    - threat_id: "THR-PMS04-STALE-GRANT-AFTER-REVOKE"
+      severity: "HIGH"
+      category: "STATE_DESYNC"
+      mitigation: "Bypass hysteresis debounce on revocation and security-page switches (Axiom 3) and flush state on ATM DeathRecipient."
+      assertion_ids:
+        - "AST-PMS04-IMMEDIATE-REVOKE"
+      g7_case_ids:
+        - "FLT-PMS04-REVOKE-PERM"
+        - "FLT-PMS04-SECPAGE-DROP"
+        - "FLT-PMS04-ATM-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log permission enum ID, calling UID, and grant/deny code only; never log user identifiers."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/permissions/"
+    - "deploy/fragments/REQ-PMS-04.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms04.runtime_perm.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS04-SELF-STATE-MATCH"
+    - "AST-PMS04-UNMAPPED-AND-UID-DENY"
+    - "AST-PMS04-IMMEDIATE-REVOKE"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS04-SPOOF-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Query checkPermission for foreign package/UID from unprivileged caller and verify fail-closed denial."
+      assertion_ids:
+        - "AST-PMS04-UNMAPPED-AND-UID-DENY"
+    - case_id: "FLT-PMS04-REVOKE-PERM"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke permission in OH system settings and observe immediate PERMISSION_DENIED without stale cache hit."
+      assertion_ids:
+        - "AST-PMS04-IMMEDIATE-REVOKE"
+    - case_id: "FLT-PMS04-SECPAGE-DROP"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Enter secure authentication/payment page and verify zero-delay cache bypass and host-authoritative re-check."
+      assertion_ids:
+        - "AST-PMS04-IMMEDIATE-REVOKE"
+    - case_id: "FLT-PMS04-ATM-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH AccessTokenManagerService and verify DeathRecipient flushes projection cache and reconnects fail-closed."
+      assertion_ids:
+        - "AST-PMS04-IMMEDIATE-REVOKE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-04 runtime permission state projection over OH AccessToken (ZERO_PATCH / TRACK_B)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

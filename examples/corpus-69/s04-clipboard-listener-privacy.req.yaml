@@ -1,0 +1,232 @@
+schema: "bridge-req/v3"
+req_id: "REQ-CLIPBOARD-S04"
+diff_id: "S-04"
+revision: 1
+title: "Clipboard Change Listener Subscription, Host Privacy Notice & Death Reclamation (S-04)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android OnPrimaryClipChangedListener notifications and clipboard-access privacy prompts are missing when clipboard changes originate from external Android or native OpenHarmony apps; bridge must subscribe to OH_Pasteboard_Subscribe and bind subscriber teardown to DeathRecipient."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#S-04"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-S04-ADD-LISTENER"
+    fqn: "android.content.IClipboard"
+    method_signature: "void addPrimaryClipChangedListener(IOnPrimaryClipChangedListener listener, String callingPackage, String attributionTag, int userId, int deviceId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/IClipboard.aidl"
+      line_start: 38
+      line_end: 41
+      symbol: "IClipboard.addPrimaryClipChangedListener"
+      blob_sha256: "e3b7249a7b4a314cb12d688f80a1c505a4584a9670dd2919a01a5b8406ed4226"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/distributeddatamgr/pasteboard/interfaces/ndk/include/oh_pasteboard.h"
+      line_start: 254
+      line_end: 262
+      symbol: "OH_Pasteboard_Subscribe"
+      blob_sha256: "5e8504ff61188beca057e2a9f14582f62ce833e7364afe469efc7720aa5fb5d9"
+  - api_id: "API-S04-REM-LISTENER"
+    fqn: "android.content.IClipboard"
+    method_signature: "void removePrimaryClipChangedListener(IOnPrimaryClipChangedListener listener, String callingPackage, String attributionTag, int userId, int deviceId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/IClipboard.aidl"
+      line_start: 41
+      line_end: 44
+      symbol: "IClipboard.removePrimaryClipChangedListener"
+      blob_sha256: "e3b7249a7b4a314cb12d688f80a1c505a4584a9670dd2919a01a5b8406ed4226"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/distributeddatamgr/pasteboard/interfaces/ndk/include/oh_pasteboard.h"
+      line_start: 269
+      line_end: 276
+      symbol: "OH_Pasteboard_Unsubscribe"
+      blob_sha256: "5e8504ff61188beca057e2a9f14582f62ce833e7364afe469efc7720aa5fb5d9"
+scenarios:
+  - scenario_id: "SCN-S04-CHANGE-NOTIFY-AND-PRIVACY"
+    title: "Foreground listener receives cross-process pasteboard updates and host emits privacy notice on read"
+    api_refs:
+      - "API-S04-ADD-LISTENER"
+      - "API-S04-REM-LISTENER"
+    expected_behavior: "Writing clipboard from another app fires onPrimaryClipChanged on foreground subscriber; reading triggers OH native pasteboard privacy banner; unsubscribe and SIGKILL cleanly release OH_PasteboardObserver."
+non_goals:
+  - "Delivering clipboard change events or plaintext payloads to unprivileged background apps"
+  - "Suppressing OpenHarmony native clipboard privacy prompts"
+dependencies:
+  nodes:
+    - node_id: "NODE-S04-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/clipboard"
+    - node_id: "NODE-OH-PASTEBOARD"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/pasteboard"
+  edges:
+    - from: "NODE-S04-ADAPTER"
+      to: "NODE-OH-PASTEBOARD"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.pasteboard.observer_registry"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S04-OBSERVER-ROUNDTRIP"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-S04-ADD-LISTENER"
+      - "API-S04-REM-LISTENER"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_pasteboard_hidumper_and_hb12_callback_count"
+    description: "Foreground listener receives cross-process pasteboard change event and stops upon unsubscribe."
+  - assertion_id: "AST-S04-KILL-UNSUBSCRIBE"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-S04-ADD-LISTENER"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_pasteboard_hidumper_observer_count_zero"
+    description: "SIGKILL of subscriber process triggers OH_Pasteboard_Unsubscribe within 2000ms with zero residual observers."
+nfr:
+  performance:
+    - metric_id: "clip_change_notify_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 30
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_pasteboard_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "user_clipboard_change_timing_and_privacy_notice"
+  trust_boundaries:
+    - "android_clipboard_listener_to_oh_pasteboard_ndk"
+  attackers:
+    - "background_app_polling_clipboard_events"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-S04-OBSERVER-LEAK"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind OH_Pasteboard_Unsubscribe to DeathRecipient and process exit."
+      assertion_ids:
+        - "AST-S04-KILL-UNSUBSCRIBE"
+      g7_case_ids:
+        - "FLT-S04-KILL-SUB"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log clipboard text; log subscription sequence only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/clipboard/"
+    - "deploy/fragments/REQ-CLIPBOARD-S04.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s04.clipboard_listener.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S04-OBSERVER-ROUNDTRIP"
+    - "AST-S04-KILL-UNSUBSCRIBE"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S04-KILL-SUB"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL listener process and verify OH pasteboard observer count returns to baseline."
+      assertion_ids:
+        - "AST-S04-KILL-UNSUBSCRIBE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:02:00Z"
+  approved_at: "2026-12-03T16:05:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-5 Architecture-First v3.0 contract card for S-04 clipboard change listener & privacy notice bridge (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

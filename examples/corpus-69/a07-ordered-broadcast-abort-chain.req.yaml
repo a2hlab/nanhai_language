@@ -1,0 +1,272 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A07"
+diff_id: "A-07"
+revision: 1
+title: "Cross-Process Ordered Broadcast Result Ledger & Abort Chain Coordinator (A-07)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony CommonEvent ordered delivery lacks Android cross-process resultTo final-receiver accumulation, Bundle resultExtras propagation, and explicit incomplete-chain reporting on receiver death. Bridge must coordinate ordered result/abort state in bounded D_B ledger reusing CommonEventSubscriber::SetCodeAndData/AbortCommonEvent."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-01"
+    - "examples/differences-69.json#A-07"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A07-ORDERED-SEND"
+    fqn: "android.app.IActivityManager"
+    method_signature: "int broadcastIntentWithFeature(..., IIntentReceiver resultTo, int resultCode, String resultData, Bundle map, ..., boolean serialized, boolean sticky, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 201
+      line_end: 206
+      symbol: "IActivityManager.broadcastIntentWithFeature"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/common_event_service/interfaces/inner_api/common_event_subscriber.h"
+      line_start: 95
+      line_end: 122
+      symbol: "CommonEventSubscriber::AbortCommonEvent"
+      blob_sha256: "2a1b55ff37e4ade52c04a480a7ffb10de975dcaf5a60aa0f1bfb89a889b5967a"
+  - api_id: "API-A07-FINISH-RCV"
+    fqn: "android.app.IActivityManager"
+    method_signature: "oneway void finishReceiver(IBinder who, int resultCode, String resultData, Bundle map, boolean abortBroadcast, int flags)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 207
+      line_end: 209
+      symbol: "IActivityManager.finishReceiver"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/common_event_service/interfaces/inner_api/common_event_subscriber.h"
+      line_start: 95
+      line_end: 103
+      symbol: "CommonEventSubscriber::SetCodeAndData"
+      blob_sha256: "2a1b55ff37e4ade52c04a480a7ffb10de975dcaf5a60aa0f1bfb89a889b5967a"
+scenarios:
+  - scenario_id: "SCN-A07-ORDERED-ABORT"
+    title: "Priority-ordered cross-process result mutation, abort short-circuit, and final resultTo delivery"
+    api_refs:
+      - "API-A07-ORDERED-SEND"
+      - "API-A07-FINISH-RCV"
+    expected_behavior: "Receiver 1 updates resultCode/resultData; Receiver 2 sets abortBroadcast=true; Receiver 3 is skipped; final resultTo receives exact accumulated result and abort state."
+  - scenario_id: "SCN-A07-ROGUE-FINISH-DENY"
+    title: "Foreign UID forging finishReceiver/abort or stale orderedGeneration fails closed"
+    api_refs:
+      - "API-A07-FINISH-RCV"
+    expected_behavior: "Non-current receiver UID or replayed orderedGeneration calling finishReceiver is rejected with SecurityException and zero chain mutation."
+non_goals:
+  - "Cross-process serialization of non-Parcelable arbitrary Binder extras without real Binder transport (reported explicitly as UNAVAILABLE)"
+  - "Modifying OpenHarmony CommonEventService core C++ dispatcher"
+  - "PC or Multi-Display ordered broadcast chaining"
+dependencies:
+  nodes:
+    - node_id: "NODE-A07-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-A07-ORDERED-LEDGER"
+      kind: "SHARED_RESOURCE"
+      owner_domain: "bridge-daemon/ordered-broadcast"
+    - node_id: "NODE-OH-CES"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/common_event"
+  edges:
+    - from: "NODE-A07-ADAPTER"
+      to: "NODE-A07-ORDERED-LEDGER"
+      relation: "CALLS"
+    - from: "NODE-A07-ORDERED-LEDGER"
+      to: "NODE-OH-CES"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.db.ordered_broadcast_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-A07-ABORT-CHAIN"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A07-ORDERED-SEND"
+      - "API-A07-FINISH-RCV"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "hb12_ordered_broadcast_probe_and_ledger_dump"
+    description: "Ordered receivers execute in priority sequence, abortBroadcast halts downstream receivers, and resultTo observes final mutated result."
+  - assertion_id: "AST-A07-UID-GEN-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A07-FINISH-RCV"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_ordered_audit"
+    description: "Foreign UID or stale orderedGeneration cannot inject abort or overwrite resultBundle."
+  - assertion_id: "AST-A07-TIMEOUT-DEATH"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A07-FINISH-RCV"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "ordered_ledger_active_zero_and_incomplete_flag"
+    description: "Mid-chain receiver SIGKILL or finishReceiver hang triggers bounded TTL timeout, marks chain incomplete, and reclaims ledger entry to zero."
+nfr:
+  performance:
+    - metric_id: "ordered_hop_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "ordered_ledger_hard_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ces_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "ordered_broadcast_result_integrity_and_abort_control"
+  trust_boundaries:
+    - "receiver_uid_to_ordered_ledger_daemon"
+  attackers:
+    - "rogue_app_forging_finishReceiver_or_stalling_broadcast_queue"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-A07-FORGED-ABORT"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bind each delivery step to (activeReceiverUid, receiverIndex, orderedGeneration); reject mismatched finishReceiver fail-closed."
+      assertion_ids:
+        - "AST-A07-UID-GEN-DENY"
+      g7_case_ids:
+        - "FLT-A07-ROGUE-UID"
+    - threat_id: "THR-A07-CHAIN-STALL"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Enforce bounded per-receiver finish TTL + HB-04 DeathRecipient; advance/finalize with explicit incomplete status on death or timeout."
+      assertion_ids:
+        - "AST-A07-TIMEOUT-DEATH"
+      g7_case_ids:
+        - "FLT-A07-KILL-RCV"
+        - "FLT-A07-STEP-TTL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log resultData strings or Bundle extras; log orderedGeneration, receiverIndex, resultCode, and aborted flag only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/ordered_broadcast/"
+    - "src/daemon/bridge-ledger/ordered_broadcast_ledger.cpp"
+    - "deploy/fragments/REQ-AMS-A07.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a07.ordered_broadcast.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A07-ABORT-CHAIN"
+    - "AST-A07-UID-GEN-DENY"
+    - "AST-A07-TIMEOUT-DEATH"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A07-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke finishReceiver from non-current UID or stale orderedGeneration and confirm SecurityException with intact chain."
+      assertion_ids:
+        - "AST-A07-UID-GEN-DENY"
+    - case_id: "FLT-A07-KILL-RCV"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL active mid-chain receiver and confirm ledger marks chain incomplete, notifies resultTo, and reclaims entry."
+      assertion_ids:
+        - "AST-A07-TIMEOUT-DEATH"
+    - case_id: "FLT-A07-STEP-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Stall receiver finishReceiver past TTL and verify bounded timeout finalizes chain and clears ledger."
+      assertion_ids:
+        - "AST-A07-TIMEOUT-DEATH"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:05:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:15:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 AMS A-07 v3.0 architecture-first requirement specification (AOSP 17 <-> OH 7.0.0.39 local-tree verified anchors)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

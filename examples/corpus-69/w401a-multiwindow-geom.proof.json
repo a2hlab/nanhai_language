@@ -1,0 +1,229 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W4-01A",
+  "req_revision": 1,
+  "req_sha256": "fa0d913d9d840e6a33600cebc095348a9d104676e6adcadd77e268b9658dbc85",
+  "attempt_id": "8b891c26c447d68d0e9737a64cb643260ea686b106f37a8da7b8354256cef8dc",
+  "realization_digest": "85c8e6c573fde3ceae734a8ecf9557faf535e596f82b2eccb5bca567d996b3ff",
+  "context_digest": "53a9c1f02bb0cdbdbffebc89fd20b7603078999880db8d1167712ff1c3d9dd00",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim PC, Tablet, or Multi-Display floating window support (OHOS IsPcWindow bypasses HideNonSecureFloatingWindows).",
+    "Does not claim system privileged window types beyond TYPE_APPLICATION_OVERLAY.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "垫片",
+      "适配",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-02",
+      "P-05"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-10",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w401a.float.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP Settings.canDrawOverlays / IWindowSession.addToDisplayAsUser and OHOS SceneSessionManager anchors verified; SG-5 retreat budget (p95<=50ms) and PC non-claims frozen.",
+      "evidence_refs": [
+        "examples/wms/WMS-SRS.md#REQ-WMS-W4-01A",
+        "examples/wms/WMS-SDS.md#REQ-WMS-W4-01A"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS WMS patches; pure adapter OverlayConsentLedger + oh-kit float session client with persist.bridge.w401a.float.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-12",
+        "spec/03-DESIGN-PATTERNS.md#P-02"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Default-deny overlay consent, callingUid verification, zero-delay SG-5 security-page retreat bypassing P-05 debounce, and full G7 coverage (KILL/SECPAGE/REVOKE/UID).",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W4-01A"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android floating overlay probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W401A-DEFAULT-DENY",
+        "AST-W401A-SECPAGE-RETREAT",
+        "AST-W401A-REVOKE-AND-RECLAIM"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending SIGKILL, security-page retreat, runtime permission revoke, and unconsented UID fault injection.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W401A-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-W401A-ADD-OVERLAY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W401A-SECPAGE",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W401A-ADD-OVERLAY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W401A-REVOKE",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-W401A-ADD-OVERLAY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W401A-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-W401A-CAN-DRAW",
+            "API-W401A-ADD-OVERLAY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:design:w401a"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:58:00Z",
+      "signature_ref": "review:phase1:security:w401a"
+    }
+  ]
+}

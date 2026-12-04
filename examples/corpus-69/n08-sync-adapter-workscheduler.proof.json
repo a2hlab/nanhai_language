@@ -1,0 +1,208 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-DATA-N08",
+  "req_revision": 1,
+  "req_sha256": "352a5d212b3ea87b5f10de46f44e40864363830e4f740b6f437a90b594ad53de",
+  "attempt_id": "e58cbd073b2b813d147f387fc6f29fbebaed5d6a40ebbdc89369947309b7ec69",
+  "realization_digest": "c4d20c4caf69cb4be3ff1325aabc99255793c33a3151a70388541be68f45cc9d",
+  "context_digest": "34aed837e2af98b125151b3913def7267c5b86b3c0b24156af65f4b3d002e2ca",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Full Android global Accounts+Sync Settings UI integration (explicitly bounded residual / non-claim).",
+    "Does not claim PC, Tablet, or Multi-Display interoperability (unverified form factors).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z1",
+      "T": "T1",
+      "template": "TEMPLATE_B"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "BEHAVIORAL",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "垫片",
+      "适配",
+      "桥代行",
+      "读投影"
+    ],
+    "arch_patterns": [
+      "P-11",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.n08.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 IContentService.requestSync and OH 7.0.0.39 WorkSchedulerSrvClient::StartWork local-tree anchors verified with exact SHA-256.",
+      "evidence_refs": [
+        "forward-specs/n08-sync-adapter-workscheduler.req.yaml"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; TEMPLATE_B (P-11) with kill-switch persist.bridge.n08.enabled.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Boundary invariants and lifecycle reclamation mapped to G7 cases (PROCESS_KILL, SERVICE_RESTART).",
+      "evidence_refs": [
+        "forward-specs/n08-sync-adapter-workscheduler.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending Linux cross-compilation, SBOM generation, and host test execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment hash verification and Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 independent probe for N-08 on reference device and DAYU600 OH 7.0.0.39.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-N08-CONTRACT",
+        "AST-N08-BOUNDARY",
+        "AST-N08-CLEANUP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending N-08 G7 fault injection cases with fault_observed=true.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-N08-01-PROCESS",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-N08-PRIMARY",
+            "API-N08-SECONDARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-N08-02-SERVICE",
+          "fault_type": "SERVICE_RESTART",
+          "bound_apis": [
+            "API-N08-PRIMARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:design:n08"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:30:00Z",
+      "signature_ref": "review:phase1:security:n08"
+    }
+  ]
+}

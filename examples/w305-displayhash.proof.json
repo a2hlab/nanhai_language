@@ -27,7 +27,8 @@
   },
   "non_claims": [
     "Does not claim hardware-attested DisplayHash support on OpenHarmony 7.0.0.39 (hardware attestation root absent).",
-    "Does not promote to FALSIFIED_UNSUPPORTED until HB-12 negative probe executes on target hardware (G5 PASS) with controller signature."
+    "Does not promote to FALSIFIED_UNSUPPORTED until HB-12 negative probe executes on target hardware (G5 PASS) with controller signature.",
+    "Does not claim cross-SoC inheritance: this evidence is bound to the declared device_profiles and is NOT inheritable to any other SoC or chip."
   ],
   "bridge_language": {
     "coords_4d": {

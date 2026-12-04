@@ -2,9 +2,33 @@
 
 > **对应 3D 绿色粉笔黑板彩版**：主版 **`Plate 08`**（《$\mathcal{Q}_6 \otimes \mathcal{S}_5$ 30 格全域正交张量魔方》）、**`Plate 11`**（《双神谕对照 × 同机三组零回归 × `G3/G7` 故障注入实验台全景》）与 **`Plate 15`**（《69 项跨系统差异全域地形图：WMS 15 / AMS 10 / PMS 12 / Sys 20 / Media 12》）；安全主权红线联映 **`Plate 12`**。
 > **卷属与全书收束定位**：第五卷终章，亦为全书（第一卷至第五卷）的实证总账与学术展望。本章完成两项不可替代的终局使命：其一，将第三卷六大正交维度（$\mathcal{Q}_1$–$\mathcal{Q}_6$）与第五卷五大纵切子系统（$\mathcal{S}_1$–$\mathcal{S}_5$）的直积展开为完整的 **$6 \times 5 = 30$ 格全域正交张量真机验证总账**，在严格恪守证据单调性铁律的前提下，固化双神谕、同机 3×3 零回归、G3$\leftrightarrow$G7 故障注入与双类硬件平台实证协议及待标定槽位；其二，面向未来五十年的操作系统、硬件架构与人工智能演化趋势，以形式化纲领提出跨操作系统桥接领域的**十大开放研究问题（`OP-01..OP-10`）**。
-> **证据单调性最高声明**：本章绝对禁止任何形式的“预支真机结果”或伪造跑分数据。截至本专著锁定版本（`nanhai_language v3.0.0`，`AOSP 17.0.0_r1 ⇝ OpenHarmony 7.0.0.39`），全集 69 项差异 $D_{69}$ 在本工作区的独立实证状态严格停留于 **`evidence_level: source_only`（`E1`）、`verification_state: UNVERIFIED`**。其中 `S-03` 为 `SPEC_APPROVED`（`G1..G3 = PASS`，`G4A..G7 = UNKNOWN`），`W3-05` 为 `DESIGN_FALSIFIED`（`G1..G3 = PASS`，待上机负例探针），14 项 WMS 差异为 `WMS_SDS_DESIGNED`，其余 53 项为 `CATALOGED_SOURCE_ONLY` `[LOCAL_TREE_VERIFIED]`。所有运行期实测数值均以结构化**待实机标定项（Measurement Slot）**挂槽等待独立可信控制器在物理设备上填实并签发不可变信封。
+> **证据单调性最高声明**：本章绝对禁止任何形式的“预支真机结果”或伪造跑分数据。截至本专著 v5.0.0 第一实践校准版本（`AOSP 17.0.0_r1 ⇝ OpenHarmony 7.0.0.39`），全集 69 项差异 $D_{69}$ 已形成 69/69 架构先行切片，统一主机回归 26/26 标准与 ASan/UBSan 通过，最高仅为 **`evidence_level: host`、`verification_state: PARTIALLY_VERIFIED`**。G4A 目标交叉编译、G4B 部署回滚、G5 双神谕、G6 原生回归、G7 真机故障与 `V_VERIF` HIL 仍未闭合；主机覆盖不得反写历史基线为真机已证，宪法拒收仍须设备负例探针后才能晋级 `[LOCAL_TREE_VERIFIED]`。所有运行期实测数值均以结构化**待实机标定项（Measurement Slot）**挂槽等待独立可信控制器在物理设备上填实并签发不可变信封。
 
 ---
+
+## 24.1A v5.0.0 第一实践校准：69/69 主机闭合与 HIL 开放边界
+
+v5.0.0 校准新增一项可复核的**架构先行主机证据**：69/69 个架构先行切片已经统一主机回归覆盖，26/26 套件通过标准构建与 ASan/UBSan 检查。该结论仅指锁定代码树上的主机状态机、ABI、映射、资源回收及故障用例，属于 `host` 层的部分验证；它不能替换双干净目标工具链构建、部署回滚、独立神谕、同机回归和故障注入。**[LOCAL_TREE_VERIFIED]**
+
+证据张量因此必须写为：$D_{69}$ 的架构先行主机覆盖为 69/69，统一回归为 26/26；G4A 的目标交叉编译闭包、G4B 的设备部署与回滚、G5 双神谕、G6 原生零回归及 G7 真机故障注入仍为待实测项。`V_VERIF` 真机 HIL 不能用主机通过数填格，也不能由集成提交数或外环文字采认推导。硬件敏感切片还必须逐 SoC、逐驱动栈独立验证，不得继承其他目标的结果。**[LOCAL_TREE_VERIFIED]**
+
+| 证据层 | v5.0.0 可陈述事实 | 不可外推结论 |
+|---|---|---|
+| 架构与规范 | 69/69 已形成架构先行切片及 REQ/Proof 契约 | 不等于所有真实宿主适配完成 |
+| 主机行为 | 26/26 统一套件标准与 ASan/UBSan 通过 | 不等于 Linux/Bionic arm64 或真机 ABI 通过 |
+| G4A/G4B | 目标构建闭包、部署及回滚仍需独立证据 | 不得写 `G4_Aggregate=PASS` |
+| G5/G6/G7 与 `V_VERIF` | 双神谕、零回归、故障注入和 HIL 待实测 | 不得写 `HIL_GREEN` 或 `CERTIFIED_WITHIN_SCOPE` |
+
+反例一：26/26 主机回归通过却将 69 项全部标为真机兼容，混淆了实现覆盖与独立设备证据。反例二：目标交叉编译尚未闭合便宣称 G4A 已通过，混淆了静态清单存在与真实工具链构建。两种写法均违反证据单调性。**[AXIOMATIC_PROOF]**
+
+```mermaid
+flowchart LR
+  H["69/69 architecture-first host slices"] --> S["26/26 standard ASan UBSan suites"]
+  S --> P["HOST partially verified only"]
+  P --> A["G4A target build pending"]
+  P --> B["G4B deployment rollback pending"]
+  P --> V["V_VERIF HIL G5 G6 G7 pending"]
+```
 
 ## 24.1 证据单调性宪章与全域实证基线盘点
 
@@ -23,7 +47,7 @@ $$\mathrm{CertifiedWithinScope}(a, s, E, C) \iff \big(G_1 \land G_2 \land G_3\bi
 | **$\mathcal{S}_3$ 活动、进程与生命周期（AMS）** | `A-01..A-10` | **10** | **0**（纯 `system_server` 逻辑） | 10 项 `CATALOGED_SOURCE_ONLY`（含深度 SRS/SDS 提炼） | `E1: source_only` / `UNVERIFIED` | 寒冰自述 `R-ADP-069/070/041` 推进同任务与跨进程服务，`A-10` 暴露 `D2.7-23` 伪成功缺陷 |
 | **$\mathcal{S}_4$ 包管理、安装与解析（PMS）** | `PMS-01..PMS-12` | **12** | **1**（`PMS-06` KeyStore 硬件根） | 12 项 `CATALOGED_SOURCE_ONLY`（含深度 SRS/SDS 提炼） | `E1: source_only` / `UNVERIFIED` | 寒冰自述 `R-ADP-045/050/054` 推进部分查询与签名，`D2.6-04` 安装器 0%、`D2.7-01` URI 恒授权 |
 | **$\mathcal{S}_5$ 水平服务、多媒体与外设** | `S-01..S-10`, `N-01..N-10`, `M-01..M-12` | **32** | **7**（`M-01/02/04/05/06/11/12`，另含 Codec/WebView 视频） | `S-03` `SPEC_APPROVED`；其余 31 项 `CATALOGED_SOURCE_ONLY` | `E1: source_only` / `UNVERIFIED` | 寒冰自述剪贴板 100%、通知 83% 实为进程内空转（经典“数字陷阱”反例） |
-| **全域合计** | **`differences-69.json`（$D_{69}$）** | **69** | **11**（显式标记） | 1 `SPEC_APPROVED` / 1 `DESIGN_FALSIFIED` / 14 `WMS_SDS_DESIGNED` / 53 `CATALOGED_SOURCE_ONLY` | 全部 **`E1: source_only` / `UNVERIFIED`** | 尚无任何一项获独立可信控制器与外环双签授予 `CERTIFIED_WITHIN_SCOPE` 或 `FALSIFIED_UNSUPPORTED` |
+| **全域合计** | **`differences-69.json`（$D_{69}$）** | **69** | **11**（显式标记） | 69/69 架构先行主机切片；26/26 统一标准与 ASan/UBSan 套件通过 | 最高 **`host` / `PARTIALLY_VERIFIED`**；G4A/G4B/G5/G6/G7 未闭合 | 尚无任何一项获独立可信控制器与外环双签授予 `CERTIFIED_WITHIN_SCOPE` 或 `FALSIFIED_UNSUPPORTED` |
 
 ---
 
@@ -31,7 +55,7 @@ $$\mathrm{CertifiedWithinScope}(a, s, E, C) \iff \big(G_1 \land G_2 \land G_3\bi
 
 全书总纲将跨操作系统桥接的知识与验证空间正交分解为直积张量 $\mathbf{\mathcal{U}}_{\text{Bridge}} = (\mathcal{Q}_1 \perp \dots \perp \mathcal{Q}_6) \otimes (\mathcal{S}_1 \perp \dots \perp \mathcal{S}_5)$。据此，构建完整的 **$6 \times 5 = 30$ 格张量真机验证总账**。每一格 $\mathbf{T}_{i,j} = (\mathcal{Q}_i, \mathcal{S}_j)$ 均唯一绑定精化义务（$\text{Obl}_1 / \text{Obl}_2 / \text{Obl}_3$）、外部可观测神谕判据、必过门禁以及待实机标定槽位编号 `MS-Qi-Sj` `[AXIOMATIC_PROOF]` `[LOCAL_TREE_VERIFIED]`。
 
-### 24.2.1 30 格全域正交张量矩阵总表（当前全格基线：`evidence_level: source_only`、`verification_state: UNVERIFIED`）
+### 24.2.1 30 格全域正交张量矩阵总表（主机已有部分覆盖；真机测量槽仍为 `NOT_OBSERVED`，不得填绿）
 
 | 横切维度 $\mathcal{Q}_i$ | $\mathcal{S}_1$ 运行时/IPC/VFS | $\mathcal{S}_2$ WMS/图形/输入 | $\mathcal{S}_3$ AMS 生命周期 | $\mathcal{S}_4$ PMS 包与解析 | $\mathcal{S}_5$ 水平服务与外设 |
 |---|---|---|---|---|---|

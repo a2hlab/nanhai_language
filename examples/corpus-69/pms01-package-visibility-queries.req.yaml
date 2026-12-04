@@ -1,0 +1,278 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-01"
+diff_id: "PMS-01"
+revision: 1
+title: "Android Package Visibility <queries> Whitelist ACL Filter over OH BMS (PMS-01)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony BundleManagerService enforces privileged system-app gating on GetBundleInfos and lacks Android manifest <queries> package visibility semantics; bridge must project read-only BMS queries through an install-time whitelist ACL filter with zero OHOS patches."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-02"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#PMS-01"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS01-QUERY-ACTIVITIES"
+    fqn: "android.content.pm.IPackageManager"
+    method_signature: "ParceledListSlice queryIntentActivities(Intent intent, String resolvedType, long flags, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageManager.aidl"
+      line_start: 141
+      line_end: 143
+      symbol: "IPackageManager.queryIntentActivities"
+      blob_sha256: "687e427298b8b8be79599eca8765fd151913c929a3b84f42f14f762f3b73c129"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_mgr_host_impl.cpp"
+      line_start: 1209
+      line_end: 1238
+      symbol: "BundleMgrHostImpl::QueryAbilityInfos"
+      blob_sha256: "5af2cae916ec9ad9269889557212c0e08d605cfe3fe5784173252d12c9031538"
+  - api_id: "API-PMS01-GET-INSTALLED"
+    fqn: "android.content.pm.IPackageManager"
+    method_signature: "PackageInfoList getInstalledPackages(long flags, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageManager.aidl"
+      line_start: 161
+      line_end: 162
+      symbol: "IPackageManager.getInstalledPackages"
+      blob_sha256: "687e427298b8b8be79599eca8765fd151913c929a3b84f42f14f762f3b73c129"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_mgr_host_impl.cpp"
+      line_start: 640
+      line_end: 658
+      symbol: "BundleMgrHostImpl::GetBundleInfos"
+      blob_sha256: "5af2cae916ec9ad9269889557212c0e08d605cfe3fe5784173252d12c9031538"
+scenarios:
+  - scenario_id: "SCN-PMS01-QUERIES-ALLOW"
+    title: "Caller declaring <queries> resolves matching target package and exported intent handlers"
+    api_refs:
+      - "API-PMS01-QUERY-ACTIVITIES"
+      - "API-PMS01-GET-INSTALLED"
+    expected_behavior: "Package explicitly declared in caller's install-time <queries> ACL or explicitly exposed by host policy is returned with accurate metadata."
+  - scenario_id: "SCN-PMS01-UNDECLARED-FILTER"
+    title: "Unprivileged caller without <queries> or QUERY_ALL_PACKAGES cannot enumerate third-party packages"
+    api_refs:
+      - "API-PMS01-QUERY-ACTIVITIES"
+      - "API-PMS01-GET-INSTALLED"
+    expected_behavior: "Undeclared third-party packages are deterministically filtered out; bridge never exposes unrestricted OH BMS global enumeration to Android apps."
+non_goals:
+  - "Granting automatic QUERY_ALL_PACKAGES bypass to normal third-party Android apps"
+  - "Patching OpenHarmony BundleManagerService source code"
+  - "Cross-user package enumeration across secondary OS user profiles"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS01-ACL-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-BMS"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bundle_framework"
+    - node_id: "NODE-PMS01-PERM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-PMS01-ACL-ADAPTER"
+      to: "NODE-PMS01-PERM"
+      relation: "AUTHORIZES"
+    - from: "NODE-PMS01-ACL-ADAPTER"
+      to: "NODE-OH-BMS"
+      relation: "CALLS"
+  shared_resources:
+    - "app.pms.install_time_queries_acl_readonly"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS01-QUERIES-MATCH"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-PMS01-QUERY-ACTIVITIES"
+      - "API-PMS01-GET-INSTALLED"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_bms_hidumper_and_hb12_queries_probe"
+    description: "Packages matched by caller's install-time <queries> declaration are returned accurately from OH BMS projection."
+  - assertion_id: "AST-PMS01-ENUM-BLOCKED"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS01-GET-INSTALLED"
+      - "API-PMS01-QUERY-ACTIVITIES"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_filtered_empty_and_no_leak"
+    description: "Caller without <queries> match or privileged permission cannot enumerate undeclared third-party packages."
+  - assertion_id: "AST-PMS01-CACHE-INVALIDATE"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-PMS01-GET-INSTALLED"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_post_uninstall_and_bms_restart"
+    description: "Package uninstall, permission revocation, or BMS restart flushes visibility cache within 2000ms with zero stale entries."
+nfr:
+  performance:
+    - metric_id: "package_visibility_query_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "acl_cache_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_bms_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "installed_application_inventory_privacy"
+  trust_boundaries:
+    - "unprivileged_android_app_to_oh_bms_projection"
+  attackers:
+    - "fingerprinting_app_attempting_global_package_enumeration"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.QUERY_ALL_PACKAGES"
+      oh_permission: "ohos.permission.GET_BUNDLE_INFO_PRIVILEGED"
+      authoritative_enforcer: "oh_bms_and_accesstoken"
+      revocation_assertion_id: "AST-PMS01-ENUM-BLOCKED"
+  threats:
+    - threat_id: "THR-PMS01-GLOBAL-ENUM-LEAK"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Freeze <queries> whitelist ACL at install time as read-only; filter every BMS projection result strictly by kernel callingUid and declared rules."
+      assertion_ids:
+        - "AST-PMS01-ENUM-BLOCKED"
+      g7_case_ids:
+        - "FLT-PMS01-ENUM-UID"
+    - threat_id: "THR-PMS01-STALE-VISIBILITY-CACHE"
+      severity: "MEDIUM"
+      category: "STATE_DESYNC"
+      mitigation: "Bind HB-04 invalidation nonce to BMS DeathRecipient and bundle uninstall/revocation events."
+      assertion_ids:
+        - "AST-PMS01-CACHE-INVALIDATE"
+      g7_case_ids:
+        - "FLT-PMS01-BMS-RESTART"
+        - "FLT-PMS01-REVOKE-VIS"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log full installed package lists; log caller UID and matched count only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/visibility/"
+    - "deploy/fragments/REQ-PMS-01.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms01.visibility.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS01-QUERIES-MATCH"
+    - "AST-PMS01-ENUM-BLOCKED"
+    - "AST-PMS01-CACHE-INVALIDATE"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS01-ENUM-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke getInstalledPackages and queryIntentActivities from unprivileged UID without <queries> and confirm undeclared third-party packages are excluded."
+      assertion_ids:
+        - "AST-PMS01-ENUM-BLOCKED"
+    - case_id: "FLT-PMS01-BMS-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH BundleManagerService and confirm HB-04 DeathRecipient flushes stale visibility cache without crash."
+      assertion_ids:
+        - "AST-PMS01-CACHE-INVALIDATE"
+    - case_id: "FLT-PMS01-REVOKE-VIS"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Uninstall target package or revoke visibility grant and verify subsequent query immediately omits removed package."
+      assertion_ids:
+        - "AST-PMS01-CACHE-INVALIDATE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:00:00Z"
+  updated_at: "2026-12-03T15:10:00Z"
+  approved_at: "2026-12-03T15:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-01 <queries> package visibility whitelist ACL filter (ZERO_PATCH / TRACK_B)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

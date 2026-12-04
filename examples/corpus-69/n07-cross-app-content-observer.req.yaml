@@ -1,0 +1,260 @@
+schema: "bridge-req/v3"
+req_id: "REQ-DATA-N07"
+diff_id: "N-07"
+revision: 1
+title: "Cross-Process ContentObserver URI Notification Bridge over OH DataShare (N-07)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "In-process ContentServiceAdapter only notifies observers within the same app process, breaking cross-app ContentProvider data change observation. Bridge delegates registerContentObserver/notifyChange to OH DataShareHelper native cross-process observer engine with zero host patches."
+  evidence_refs:
+    - "examples/differences-69.json#N-07"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-N07-PRIMARY"
+    fqn: "android.content.IContentService"
+    method_signature: "void registerContentObserver(Uri uri, boolean notifyForDescendants, IContentObserver observer, int userHandle, int targetSdkVersion)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/IContentService.aidl"
+      line_start: 44
+      line_end: 47
+      symbol: "IContentService.registerContentObserver"
+      blob_sha256: "855d605f790eea2001f9ef52229a7a9612eed53f0cadf88b5c8e3bfd1db31657"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/distributeddatamgr/data_share/interfaces/inner_api/consumer/include/datashare_helper.h"
+      line_start: 280
+      line_end: 284
+      symbol: "DataShareHelper::RegisterObserver"
+      blob_sha256: "cdfccc0f54b76294dbe9eb890f18d9e680164d2fc9e997caa98e1a49d8d12823"
+  - api_id: "API-N07-SECONDARY"
+    fqn: "android.content.IContentService"
+    method_signature: "void notifyChange(Uri[] uris, IContentObserver observer, boolean observerWantsSelfNotifications, int flags, int userId, int targetSdkVersion, String callingPackage)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/IContentService.aidl"
+      line_start: 54
+      line_end: 57
+      symbol: "IContentService.notifyChange"
+      blob_sha256: "855d605f790eea2001f9ef52229a7a9612eed53f0cadf88b5c8e3bfd1db31657"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/distributeddatamgr/data_share/interfaces/inner_api/consumer/include/datashare_helper.h"
+      line_start: 298
+      line_end: 302
+      symbol: "DataShareHelper::NotifyChange"
+      blob_sha256: "cdfccc0f54b76294dbe9eb890f18d9e680164d2fc9e997caa98e1a49d8d12823"
+scenarios:
+  - scenario_id: "SCN-N07-PRIMARY"
+    title: "Process A notifyChange delivers URI change callback to Process B ContentObserver via OH DataShare"
+    api_refs:
+      - "API-N07-PRIMARY"
+      - "API-N07-SECONDARY"
+    expected_behavior: "Process B registers ContentObserver mapped to OH DataShareHelper::RegisterObserver; Process A triggers notifyChange; Process B receives onChange callback with matching URI."
+  - scenario_id: "SCN-N07-GUARD"
+    title: "Unauthorized URI observation without read permission or invalid URI fails closed"
+    api_refs:
+      - "API-N07-PRIMARY"
+    expected_behavior: "Observer lacking read visibility on target authority is refused by OH DataShare without leaking data URI notifications."
+non_goals:
+  - "Cross-device distributed DataShare sync"
+  - "Granting implicit URI read access via observer registration"
+  - "PC or Multi-Display observer sync"
+dependencies:
+  nodes:
+    - node_id: "NODE-N07-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/content"
+    - node_id: "NODE-N07-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/data_share"
+  edges:
+    - from: "NODE-N07-ADAPTER"
+      to: "NODE-N07-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.datashare.uri_observer_registry"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-N07-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-N07-PRIMARY"
+      - "API-N07-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_datashare_hidumper"
+    description: "Cross-process notifyChange delivers onChange to registered observer via OH DataShareHelper."
+  - assertion_id: "AST-N07-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-N07-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_datashare_hidumper_and_security_audit"
+    description: "Unpermitted or malformed URI observer registration fails closed with zero cross-UID metadata leak."
+  - assertion_id: "AST-N07-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-N07-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_datashare_hidumper_residual_zero"
+    description: "Observer SIGKILL or DataShare SA restart reclaims observer handles cleanly to zero residual."
+nfr:
+  performance:
+    - metric_id: "n07_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_datashare_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "content_provider_uri_change_privacy"
+  trust_boundaries:
+    - "app_process_to_oh-kit_data_share"
+  attackers:
+    - "unprivileged_app_observing_private_provider_uris"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-N07-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Delegate URI visibility and authority access check to OH DataShareHelper and PMS URI permissions."
+      assertion_ids:
+        - "AST-N07-BOUNDARY"
+      g7_case_ids:
+        - "FLT-N07-01-PROCESS"
+    - threat_id: "THR-N07-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind UnregisterObserver teardown to HB-04 DeathRecipient and DataShare SA restart recovery."
+      assertion_ids:
+        - "AST-N07-CLEANUP"
+      g7_case_ids:
+        - "FLT-N07-01-PROCESS"
+        - "FLT-N07-02-SERVICE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/content/"
+    - "deploy/fragments/REQ-DATA-N07.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n07.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-N07-CONTRACT"
+    - "AST-N07-BOUNDARY"
+    - "AST-N07-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-N07-01-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL observer process and verify OH DataShare hidumper observer count returns to baseline."
+      assertion_ids:
+        - "AST-N07-CLEANUP"
+    - case_id: "FLT-N07-02-SERVICE"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH datashare service and confirm clean rebind/cleanup without crash."
+      assertion_ids:
+        - "AST-N07-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for N-07 (Cross-Process ContentObserver URI Notification Bridge over OH DataShare (N-07)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

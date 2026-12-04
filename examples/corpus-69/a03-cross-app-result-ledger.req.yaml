@@ -1,0 +1,275 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A03"
+diff_id: "A-03"
+revision: 1
+title: "Android Cross-App Activity Result & One-Shot State Ledger with HB-04 Death Reclamation (A-03)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony StartAbilityForResult does not preserve Android cross-app resultTo ownership, one-shot consumption fencing, or Binder-death DROPPED auditing across isolated processes; bridge must provide a bounded generation-fenced result ledger with HB-04 bidirectional death reclamation."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-01"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-03"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-04"
+    - "examples/differences-69.json#A-03"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A03-START-FOR-RESULT"
+    fqn: "android.app.IActivityTaskManager"
+    method_signature: "int startActivity(IApplicationThread caller, String callingPackage, String callingFeatureId, Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode, int flags, ProfilerInfo profilerInfo, Bundle options)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityTaskManager.aidl"
+      line_start: 97
+      line_end: 101
+      symbol: "IActivityTaskManager.startActivity"
+      blob_sha256: "1352fedd3746bdc377d4b42f844eba53c27697cee8fb8b6d8445759c5c3c2e23"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 785
+      line_end: 801
+      symbol: "AbilityManagerService::StartAbility"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+  - api_id: "API-A03-FINISH-ACTIVITY"
+    fqn: "android.app.IActivityManager"
+    method_signature: "boolean finishActivity(IBinder token, int code, Intent data, int finishTask)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 183
+      line_end: 185
+      symbol: "IActivityManager.finishActivity"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 785
+      line_end: 801
+      symbol: "AbilityManagerService::StartAbility"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+scenarios:
+  - scenario_id: "SCN-A03-ONESHOT-DELIVERY"
+    title: "Cross-app startActivityForResult one-shot result delivery with HB-03 explicit state transition"
+    api_refs:
+      - "API-A03-START-FOR-RESULT"
+      - "API-A03-FINISH-ACTIVITY"
+    expected_behavior: "Serializable Intent result delivered exactly once to original owner/requestCode/generation; second consumption attempt deterministically rejected."
+  - scenario_id: "SCN-A03-DEATH-OR-FORGERY-CLOSE"
+    title: "Source/target death reclamation and cross-UID result spoofing refusal"
+    api_refs:
+      - "API-A03-FINISH-ACTIVITY"
+    expected_behavior: "Foreign UID result injection throws SecurityException; peer SIGKILL transitions pending ledger entry to auditable DROPPED and reclaims handles; non-serializable raw Binder extras fail explicitly rather than reporting silent success."
+non_goals:
+  - "General-purpose ownerless cross-app Intent bus bypassing Android component identity"
+  - "Transparent JSON serialization of opaque live cross-process IBinder extras (explicitly disclosed residual)"
+  - "Multi-display cross-task result routing (unverified form factor)"
+dependencies:
+  nodes:
+    - node_id: "NODE-A03-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-A03-RESULT-LEDGER"
+      kind: "SHARED_RESOURCE"
+      owner_domain: "bridge-daemon/result-ledger"
+    - node_id: "NODE-OH-AMS"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/ability_runtime"
+  edges:
+    - from: "NODE-A03-ADAPTER"
+      to: "NODE-A03-RESULT-LEDGER"
+      relation: "CALLS"
+    - from: "NODE-A03-RESULT-LEDGER"
+      to: "NODE-OH-AMS"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.db.cross_app_result_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-A03-ONESHOT-RESULT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A03-START-FOR-RESULT"
+      - "API-A03-FINISH-ACTIVITY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "hb12_cross_app_result_exact_once_delivery"
+    description: "Cross-app Activity result is delivered exactly once to the originating owner and requestCode, with replay rejected."
+  - assertion_id: "AST-A03-UID-SPOOF-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A03-FINISH-ACTIVITY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_ledger_audit"
+    description: "Foreign UID attempting to forge, hijack, or double-consume a pending result entry is deterministically denied."
+  - assertion_id: "AST-A03-PEER-DEATH-DROP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A03-START-FOR-RESULT"
+      - "API-A03-FINISH-ACTIVITY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "ledger_pending_result_zero_after_kill_or_ttl"
+    description: "SIGKILL of source or target process triggers HB-04 DeathRecipient cleanup, marking entry DROPPED and leaving zero residual handles within 2000ms."
+nfr:
+  performance:
+    - metric_id: "result_commit_deliver_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "pending_result_ledger_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ability_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "cross_app_activity_result_payload_and_ownership"
+  trust_boundaries:
+    - "caller_and_callee_processes_to_result_ledger"
+  attackers:
+    - "third_party_uid_forging_activity_result"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-A03-RESULT-SPOOFING"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bind every resultKey to (owningUid, targetUid, generation, explicit HB-03 state enum) and verify kernel callingUid before delivery or consumption."
+      assertion_ids:
+        - "AST-A03-UID-SPOOF-DENY"
+      g7_case_ids:
+        - "FLT-A03-ROGUE-RESULT"
+    - threat_id: "THR-A03-ORPHAN-RESULT-LEAK"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Register bidirectional HB-04 DeathRecipient on source and target processes plus bounded TTL expiry; drain pending callbacks lock-free per HB-11."
+      assertion_ids:
+        - "AST-A03-PEER-DEATH-DROP"
+      g7_case_ids:
+        - "FLT-A03-PEER-KILL"
+        - "FLT-A03-RESULT-TTL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log Intent result extras or URI strings; log resultKey digest, state enum, and generation only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/result_ledger/"
+    - "src/daemon/bridge-ledger/result_ledger.cpp"
+    - "deploy/fragments/REQ-AMS-A03.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a03.result_ledger.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A03-ONESHOT-RESULT"
+    - "AST-A03-UID-SPOOF-DENY"
+    - "AST-A03-PEER-DEATH-DROP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A03-ROGUE-RESULT"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Inject finishActivity result from third-party UID or replay already-consumed resultKey and confirm SecurityException with zero state change."
+      assertion_ids:
+        - "AST-A03-UID-SPOOF-DENY"
+    - case_id: "FLT-A03-PEER-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL target or caller process mid-transaction and confirm HB-04 DeathRecipient transitions ledger entry to DROPPED with zero residual handles."
+      assertion_ids:
+        - "AST-A03-PEER-DEATH-DROP"
+    - case_id: "FLT-A03-RESULT-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Allow unconsumed cross-app result to exceed bounded TTL and confirm automatic reclamation with zero leak."
+      assertion_ids:
+        - "AST-A03-PEER-DEATH-DROP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:00:00Z"
+  updated_at: "2026-12-03T15:10:00Z"
+  approved_at: "2026-12-03T15:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for AMS A-03 cross-app result one-shot ledger with HB-04 death reclamation."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

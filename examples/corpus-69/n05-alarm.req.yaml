@@ -1,0 +1,305 @@
+schema: "bridge-req/v3"
+req_id: "REQ-ALARM-N05"
+diff_id: "N-05"
+revision: 1
+title: "Android AlarmManager to OpenHarmony ReminderRequestAlarm Cross-Process Persistence Bridge (N-05)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Current AlarmManagerAdapter runs AlarmLogic inside an in-process HandlerThread; when the app process dies or is killed by LMK, all pending alarms are lost. Must bridge persistent alarm scheduling to OH ReminderHelper/ReminderRequestAlarm via zero-patch kit boundary with honest precision residual disclosure."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-06"
+    - "examples/differences-69.json#N-05"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-ALARM-SET"
+    fqn: "android.app.IAlarmManager"
+    method_signature: "void set(String callingPackage, int type, long triggerAtTime, long windowLength, long interval, int flags, PendingIntent operation, IAlarmListener listener, String listenerTag, WorkSource workSource, AlarmManager.AlarmClockInfo alarmClock)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/apex/jobscheduler/framework/java/android/app/IAlarmManager.aidl"
+      line_start: 33
+      line_end: 39
+      symbol: "IAlarmManager.set"
+      blob_sha256: "063e84ea3429e5918714ca0b1cb64f879c2d0839d39b99f7a45204120455dc41"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/reminder_helper.h"
+      line_start: 47
+      line_end: 58
+      symbol: "ReminderHelper::PublishReminder"
+      blob_sha256: "3d6c72f8dfa7aee422086bb1decd5a06d6873dc917f95df9d17230c492bc82b7"
+  - api_id: "API-ALARM-REMOVE"
+    fqn: "android.app.IAlarmManager"
+    method_signature: "void remove(PendingIntent operation, IAlarmListener listener)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/apex/jobscheduler/framework/java/android/app/IAlarmManager.aidl"
+      line_start: 41
+      line_end: 43
+      symbol: "IAlarmManager.remove"
+      blob_sha256: "063e84ea3429e5918714ca0b1cb64f879c2d0839d39b99f7a45204120455dc41"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/reminder_helper.h"
+      line_start: 65
+      line_end: 74
+      symbol: "ReminderHelper::CancelReminder"
+      blob_sha256: "3d6c72f8dfa7aee422086bb1decd5a06d6873dc917f95df9d17230c492bc82b7"
+  - api_id: "API-ALARM-CAN-EXACT"
+    fqn: "android.app.IAlarmManager"
+    method_signature: "boolean canScheduleExactAlarms(String packageName)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/apex/jobscheduler/framework/java/android/app/IAlarmManager.aidl"
+      line_start: 46
+      line_end: 48
+      symbol: "IAlarmManager.canScheduleExactAlarms"
+      blob_sha256: "063e84ea3429e5918714ca0b1cb64f879c2d0839d39b99f7a45204120455dc41"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/reminder_request_alarm.h"
+      line_start: 25
+      line_end: 45
+      symbol: "ReminderRequestAlarm::ReminderRequestAlarm"
+      blob_sha256: "d4c1a0a497f28ea7380762b9b910a0cd5dc7de4ce548749215af6fe2c1d440ae"
+scenarios:
+  - scenario_id: "SCN-ALARM-PERSIST-KILL"
+    title: "PendingIntent alarm survives app process death and triggers via OH ReminderRequestAlarm"
+    api_refs:
+      - "API-ALARM-SET"
+      - "API-ALARM-CAN-EXACT"
+    expected_behavior: "App schedules an RTC/ELAPSED PendingIntent alarm; after SIGKILL of app process, OH reminder service retains reminderId, fires at due time within declared precision residual, and invokes target WantAgent/PendingIntent."
+  - scenario_id: "SCN-ALARM-CANCEL-RECLAIM"
+    title: "Cancelling an Android alarm cancels its backing OH reminderId without orphan slots"
+    api_refs:
+      - "API-ALARM-SET"
+      - "API-ALARM-REMOVE"
+    expected_behavior: "Calling AlarmManager.cancel(operation) cancels the mapped OH reminderId via ReminderHelper::CancelReminder and decrements active reminder slot count in host dump."
+  - scenario_id: "SCN-ALARM-UNAUTH-DENY"
+    title: "Cross-package spoofed callingPackage or revoked reminder permission fails closed"
+    api_refs:
+      - "API-ALARM-SET"
+      - "API-ALARM-CAN-EXACT"
+    expected_behavior: "Calling set/canScheduleExactAlarms with a spoofed callingPackage or revoked ohos.permission.PUBLISH_AGENT_REMINDER fails closed with SecurityException or false without mutating host reminder ledger."
+non_goals:
+  - "Sub-second millisecond exact RTC wakeups exceeding OH ReminderRequestAlarm/Timer granularity (explicitly disclosed in residual Delta_C)"
+  - "In-process IAlarmListener persistence across process death (AOSP contract itself binds IAlarmListener to live process)"
+  - "System-only AlarmManager.setTime / setTimeZone modification (sovereignty redline)"
+dependencies:
+  nodes:
+    - node_id: "NODE-ALARM-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/alarm"
+    - node_id: "NODE-OH-REMINDER"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/reminder"
+    - node_id: "NODE-PERM-REMINDER"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-ALARM-ADAPTER"
+      to: "NODE-OH-REMINDER"
+      relation: "CALLS"
+    - from: "NODE-OH-REMINDER"
+      to: "NODE-PERM-REMINDER"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.reminder.app_slot_quota"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-ALARM-SURVIVE-KILL"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-ALARM-SET"
+      - "API-ALARM-CAN-EXACT"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_reminder_hidumper_and_hb12_alarm_delivery_probe"
+    description: "Scheduled PendingIntent alarm remains registered in OH reminder service after app SIGKILL and fires within declared precision tolerance."
+  - assertion_id: "AST-ALARM-CANCEL-ZERO"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-ALARM-SET"
+      - "API-ALARM-REMOVE"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_reminder_hidumper_valid_reminder_count"
+    description: "Alarm cancellation and listener process death leave zero orphan reminder slots or leaked Binder death recipients in host dump."
+  - assertion_id: "AST-ALARM-SPOOF-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-ALARM-SET"
+      - "API-ALARM-CAN-EXACT"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_accesstoken_audit_and_security_exception"
+    description: "Spoofed callingPackage or revoked PUBLISH_AGENT_REMINDER is rejected fail-closed with zero host reminder table mutation."
+nfr:
+  performance:
+    - metric_id: "alarm_set_cancel_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_reminder_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "oh_reminder_slot_quota_and_app_wakeup_budget"
+  trust_boundaries:
+    - "app_process_to_oh_reminder_agent_sa"
+  attackers:
+    - "unprivileged_app_spoofing_package_or_flooding_reminder_slots"
+  data_classes:
+    - "INTERNAL"
+  permissions:
+    - android_permission: "android.permission.SCHEDULE_EXACT_ALARM"
+      oh_permission: "ohos.permission.PUBLISH_AGENT_REMINDER"
+      authoritative_enforcer: "oh_reminder_service_and_accesstoken"
+      revocation_assertion_id: "AST-ALARM-SPOOF-DENY"
+  threats:
+    - threat_id: "THR-ALARM-PKG-SPOOF"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Verify callingPackage matches ActivityThread/Binder.getCallingUid before delegating to OH ReminderHelper; delegate authorization to OH AccessToken."
+      assertion_ids:
+        - "AST-ALARM-SPOOF-DENY"
+      g7_case_ids:
+        - "FLT-ALARM-UNAUTH-UID"
+        - "FLT-ALARM-PERM-REVOKE"
+    - threat_id: "THR-ALARM-SLOT-LEAK"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Enforce per-app reminder slot hard cap strictly below OH system quota; reclaim IAlarmListener on Binder DeathRecipient and clear stale reminder mappings on cancel/re-set."
+      assertion_ids:
+        - "AST-ALARM-CANCEL-ZERO"
+      g7_case_ids:
+        - "FLT-ALARM-PROC-KILL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log PendingIntent extras or user reminder title text; log reminderId, trigger epoch, and error code only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/alarm/"
+    - "deploy/fragments/REQ-ALARM-N05.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n05.alarm.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-ALARM-SURVIVE-KILL"
+    - "AST-ALARM-CANCEL-ZERO"
+    - "AST-ALARM-SPOOF-DENY"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-ALARM-PROC-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Schedule PendingIntent alarm + IAlarmListener, SIGKILL app process, confirm PendingIntent reminder persists in OH hidumper while IAlarmListener handles reclaim to zero."
+      assertion_ids:
+        - "AST-ALARM-SURVIVE-KILL"
+        - "AST-ALARM-CANCEL-ZERO"
+    - case_id: "FLT-ALARM-UNAUTH-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke IAlarmManager.set with mismatched callingPackage/UID and confirm deterministic SecurityException and zero new reminder slots."
+      assertion_ids:
+        - "AST-ALARM-SPOOF-DENY"
+    - case_id: "FLT-ALARM-PERM-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke PUBLISH_AGENT_REMINDER via OH AccessToken, invoke set(), and verify fail-closed refusal without crash or host slot leak."
+      assertion_ids:
+        - "AST-ALARM-SPOOF-DENY"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:55:00Z"
+  approved_at: "2026-12-03T16:00:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 P0 architecture-first requirement card for N-05 AlarmManager to OH ReminderRequestAlarm bridge (Batch Train #1)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

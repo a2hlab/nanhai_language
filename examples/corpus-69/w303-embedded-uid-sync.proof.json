@@ -1,0 +1,234 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-03",
+  "req_revision": 1,
+  "req_sha256": "f19f9882593c1b44879e9b9020a33dfaa4c4db0cd2dfc8fbbba918b3ac867b41",
+  "attempt_id": "dbc84e0e5016ffd9d7ff2fa44ddf3886736b88bc418be1d932a381ad0c681b57",
+  "realization_digest": "43bae259b87f78c347236de582774d27514290486e09ee0cc8404e46fed08f30",
+  "context_digest": "771d47ea42dcd8e8c63c0d14cf1cc559c04d5442332541df99f85710a4dab736",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim strict single-VSync system-wide atomic cross-process SurfaceSyncGroup commit (<=1 frame non-atomic residual explicitly disclosed).",
+    "Does not claim orphan DisplayArea or hostless cross-app floating surfaces without a verified parent window.",
+    "Does not claim PC, Tablet, or Multi-Display embedded window interop (unverified form factors).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y2",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_D"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "TECHNICAL",
+      "BEHAVIORAL",
+      "SEMANTIC",
+      "QOS"
+    ],
+    "nine_operations": [
+      "桥生",
+      "桥代行",
+      "读投影",
+      "适配",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-07.S1",
+      "P-13"
+    ],
+    "eng_idioms": [
+      "HB-03",
+      "HB-04",
+      "HB-07",
+      "HB-11",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w303.embed.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 SurfaceControlViewHost/ISurfaceControlViewHost/SurfaceSyncGroup and OH 7.0.0.39 RSNode/SceneSessionManager anchors verified; <=1 frame residual frozen.",
+      "evidence_refs": [
+        "forward-specs/w303-embedded-uid-sync.req.yaml",
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-03"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS WMS patches; owner-resident cross-process private link (P-07.S1 + P-13) with HB-11 lock-free callback drain and 6-class resource reclamation; TRACK_C serialized.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-13",
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-07"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Closes red-team CASE-3C and SurfaceSyncGroup hang: enforces P-13 three-party UID+generation check on all control entries (Rule 5 UNEXPECTED_UID) + 3000ms TTL + security-page detach.",
+      "evidence_refs": [
+        "forward-specs/w303-embedded-uid-sync.req.yaml#security_privacy",
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-03"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on Linux build node, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment artifact SHA-256 verification and one-click Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 EmbedProbe + RemoteEmbedService positive render/input/focus/back probe and rogue-UID negative probe on DAYU600.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W303-EMBED-RENDER-INPUT",
+        "AST-W303-UID-AUTH-ENFORCED",
+        "AST-W303-SYNC-TTL-ROLLBACK",
+        "AST-W303-DEATH-SECPAGE-CLEAN"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending 3rd-party UNEXPECTED_UID attack, 3000ms SurfaceSyncGroup TIMEOUT_TTL rollback, owner/host PROCESS_KILL 6-class cleanup, and SECURITY_PAGE_SWITCH detach.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W303-ROGUE-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-WMS-EMBED-LINK",
+            "API-WMS-SYNC-GROUP"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W303-SYNC-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-WMS-SYNC-GROUP"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W303-KILL-HOST",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-WMS-EMBED-PKG",
+            "API-WMS-EMBED-LINK"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W303-SECPAGE",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-WMS-EMBED-PKG",
+            "API-WMS-EMBED-LINK"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:05:00Z",
+      "signature_ref": "review:phase1:design:w303-embedded-uid-sync"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:10:00Z",
+      "signature_ref": "review:phase1:security:w303-embedded-uid-sync"
+    }
+  ]
+}

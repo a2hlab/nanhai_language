@@ -1,0 +1,268 @@
+schema: "bridge-req/v3"
+req_id: "REQ-MEDIA-M12"
+diff_id: "M-12"
+revision: 1
+title: "Android ThermalService Status & Headroom Bridge over OH ThermalMgrClient (M-12)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android PowerManager/IThermalService thermal status and headroom subscriptions lack OH ThermalMgrClient backing; bridge must project OH thermal levels and sensor temperatures (HB-06 + HB-09) while explicitly returning unknown/NaN when thermal zones are absent and certifying per-SoC thermal curves."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-09"
+    - "examples/differences-69.json#M-12"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: true
+apis:
+  - api_id: "API-M12-THERMAL-STATUS"
+    fqn: "android.os.IThermalService"
+    method_signature: "int getCurrentThermalStatus()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IThermalService.aidl"
+      line_start: 100
+      line_end: 101
+      symbol: "IThermalService.getCurrentThermalStatus"
+      blob_sha256: "5ab26864908977413e5370574ba6a20f283b6bca8a9abc77e7674efcca4b7041"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/powermgr/thermal_manager/interfaces/inner_api/native/include/thermal_mgr_client.h"
+      line_start: 40
+      line_end: 41
+      symbol: "ThermalMgrClient::GetThermalLevel"
+      blob_sha256: "23c00846029b2bc28b57912c9c9d8428d6b6c44ead7613b31cfd8ce66a79b532"
+  - api_id: "API-M12-THERMAL-LISTENER"
+    fqn: "android.os.IThermalService"
+    method_signature: "boolean registerThermalStatusListener(IThermalStatusListener listener)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IThermalService.aidl"
+      line_start: 76
+      line_end: 94
+      symbol: "IThermalService.registerThermalStatusListener"
+      blob_sha256: "5ab26864908977413e5370574ba6a20f283b6bca8a9abc77e7674efcca4b7041"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/powermgr/thermal_manager/interfaces/inner_api/native/include/thermal_mgr_client.h"
+      line_start: 40
+      line_end: 41
+      symbol: "ThermalMgrClient::GetThermalSensorTemp"
+      blob_sha256: "23c00846029b2bc28b57912c9c9d8428d6b6c44ead7613b31cfd8ce66a79b532"
+  - api_id: "API-M12-THERMAL-HEADROOM"
+    fqn: "android.os.IThermalService"
+    method_signature: "float getThermalHeadroom(int forecastSeconds)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/os/IThermalService.aidl"
+      line_start: 130
+      line_end: 131
+      symbol: "IThermalService.getThermalHeadroom"
+      blob_sha256: "5ab26864908977413e5370574ba6a20f283b6bca8a9abc77e7674efcca4b7041"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/powermgr/thermal_manager/interfaces/inner_api/native/include/thermal_mgr_client.h"
+      line_start: 40
+      line_end: 41
+      symbol: "ThermalMgrClient::GetThermalSensorTemp"
+      blob_sha256: "23c00846029b2bc28b57912c9c9d8428d6b6c44ead7613b31cfd8ce66a79b532"
+scenarios:
+  - scenario_id: "SCN-M12-THERMAL-LEVEL-SUB"
+    title: "Query OH ThermalLevel and receive monotonic level transitions via HB-09 mapping"
+    api_refs:
+      - "API-M12-THERMAL-STATUS"
+      - "API-M12-THERMAL-LISTENER"
+    expected_behavior: "OH ThermalLevel maps monotonically to Android THERMAL_STATUS_NONE..SHUTDOWN; listener callbacks deliver updates and unregister cleanly."
+  - scenario_id: "SCN-M12-MISSING-ZONE-NAN"
+    title: "Absent skin/SoC thermal zone returns Float.NaN headroom rather than fake 0.0"
+    api_refs:
+      - "API-M12-THERMAL-HEADROOM"
+    expected_behavior: "When target hardware lacks skin temperature sensor or forecast model, getThermalHeadroom returns Float.NaN per AOSP contract."
+non_goals:
+  - "Fabricating synthetic 0.0C or 0.0 headroom when hardware thermal zones are absent"
+  - "Cross-SoC inheritance of thermal throttling thresholds across distinct thermal designs"
+  - "Overriding host thermal mitigation policies from Android apps"
+dependencies:
+  nodes:
+    - node_id: "NODE-M12-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/thermal"
+    - node_id: "NODE-OH-THERMAL"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/thermal_manager"
+  edges:
+    - from: "NODE-M12-ADAPTER"
+      to: "NODE-OH-THERMAL"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.thermal.level_subscription_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M12-THERMAL-MAP"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M12-THERMAL-STATUS"
+      - "API-M12-THERMAL-LISTENER"
+      - "API-M12-THERMAL-HEADROOM"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_thermal_hidumper_and_hb12_thermal_probe"
+    description: "Thermal status matches OH ThermalMgrClient hidumper; missing sensor zones return Float.NaN."
+  - assertion_id: "AST-M12-KILL-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M12-THERMAL-LISTENER"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_thermal_hidumper_listener_count_baseline"
+    description: "SIGKILL of subscribing app or OH thermal_manager SA restart reclaims listeners within 2000ms."
+nfr:
+  performance:
+    - metric_id: "thermal_status_query_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "active_thermal_listeners_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 32
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_thermal_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "thermal_protection_signaling_integrity"
+  trust_boundaries:
+    - "app_process_to_oh_thermal_sa"
+  attackers:
+    - "app_leaking_thermal_callbacks_or_ignoring_missing_zone"
+  data_classes:
+    - "PUBLIC"
+  permissions: []
+  threats:
+    - threat_id: "THR-M12-THERMAL-CB-LEAK"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind OH thermal callback unregister to HB-04 DeathRecipient and enforce HB-09 explicit Float.NaN on missing sensor zones."
+      assertion_ids:
+        - "AST-M12-THERMAL-MAP"
+        - "AST-M12-KILL-CLEANUP"
+      g7_case_ids:
+        - "FLT-M12-KILL-PROC"
+        - "FLT-M12-SA-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log thermal level enum and listener count only; zero PII."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/thermal/"
+    - "deploy/fragments/REQ-MEDIA-M12.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m12.thermal.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M12-THERMAL-MAP"
+    - "AST-M12-KILL-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M12-KILL-PROC"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL subscribed app and confirm OH thermal hidumper listener count drops to baseline."
+      assertion_ids:
+        - "AST-M12-THERMAL-MAP"
+        - "AST-M12-KILL-CLEANUP"
+    - case_id: "FLT-M12-SA-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH thermal_manager service and verify bridge degrades safely without crash."
+      assertion_ids:
+        - "AST-M12-THERMAL-MAP"
+        - "AST-M12-KILL-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:05:00Z"
+  approved_at: "2026-12-03T16:10:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-6-HW-Sensitive v3.0 architecture-first REQ card for M-12 (hardware_sensitive=true, per-SoC isolated verification)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

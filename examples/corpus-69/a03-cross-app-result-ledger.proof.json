@@ -1,0 +1,222 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-AMS-A03",
+  "req_revision": 1,
+  "req_sha256": "3f83acadaea01b0286911ec81ce686ebc341beef8c6f8f31b50d4edcf4a3dd6a",
+  "attempt_id": "8d3eabc70ae921ed23e8029bcc9e1fe36ae2969b963927c2d4338603c350810e",
+  "realization_digest": "bc9fb1403eee3e99b665394ce4126824398b25272885f959ca84382da23f0acd",
+  "context_digest": "f278291bf6111650f43bd59a025e6a44c6324c6151dea4da3e08b5538956fb33",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Explicitly discloses PARTIAL_RESIDUAL: opaque live cross-process IBinder extras in result Intent cannot be silently flattened to JSON and fail explicitly.",
+    "Does not claim general ownerless cross-app Intent bus or multi-display result routing.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y2",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_D"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "BEHAVIORAL",
+      "SEMANTIC",
+      "SIGNATURE"
+    ],
+    "nine_operations": [
+      "桥生",
+      "桥代行",
+      "读投影",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-01",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-03",
+      "HB-04",
+      "HB-11",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-BRIDGE-DAEMON",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.a03.result_ledger.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP IActivityTaskManager.startActivity / IActivityManager.finishActivity and OH AbilityManagerService::StartAbility anchors verified; one-shot result semantics and raw-Binder extra residual frozen.",
+      "evidence_refs": [
+        "forward-specs/a03-cross-app-result-ledger.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-01"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; bounded generation-fenced result ledger (cap 256) with HB-03 explicit state enum, HB-11 lock-free drain, and persist.bridge.a03.result_ledger.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-04",
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-11"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Kernel callingUid + owner/generation verified on delivery and consumption; bidirectional HB-04 DeathRecipient transitions dead-peer entries to auditable DROPPED.",
+      "evidence_refs": [
+        "forward-specs/a03-cross-app-result-ledger.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 cross-app startActivityForResult one-shot probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-A03-ONESHOT-RESULT",
+        "AST-A03-UID-SPOOF-DENY",
+        "AST-A03-PEER-DEATH-DROP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending cross-UID result spoofing denial, peer SIGKILL HB-04 cleanup, and unconsumed result TTL expiration drills.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-A03-ROGUE-RESULT",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-A03-FINISH-ACTIVITY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A03-PEER-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-A03-START-FOR-RESULT",
+            "API-A03-FINISH-ACTIVITY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A03-RESULT-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-A03-START-FOR-RESULT"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:25:00Z",
+      "signature_ref": "review:phase1:design:a-03"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:30:00Z",
+      "signature_ref": "review:phase1:security:a-03"
+    }
+  ]
+}

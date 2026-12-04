@@ -1,0 +1,191 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-04",
+  "req_revision": 1,
+  "req_sha256": "3c4353379e5f7f562f5fb54e1dddf836037c99a061baea7bcac1bb6613e68761",
+  "attempt_id": "e5237d67bd93b70650659a38334d9ec8c67fe13428de5ab884ae37da2c070521",
+  "realization_digest": "be2330992ce1a42664c5b707c3fc74f2807a0726c2bb029b91c2fb6c9331acd6",
+  "context_digest": "0a3ec324a63b1557602ef3a4609e7c66d2a15b2899473328993384a9e0f6ab3f",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim compositor-attested visibility proof on OpenHarmony 7.0.0.39.",
+    "Optional non-security approximate visibility estimation belongs strictly to companion REQ-WMS-W3-04-APPROX.",
+    "Does not promote to FALSIFIED_UNSUPPORTED until HB-12 negative probe executes on target hardware (G5 PASS)."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X3",
+      "Y": "Y1",
+      "Z": "Z3",
+      "T": "T0",
+      "template": "TEMPLATE_F"
+    },
+    "disposition": "REJECTED",
+    "refusal_kind": "SECURITY_SOVEREIGNTY",
+    "mismatch_set": [
+      "SEMANTIC",
+      "TECHNICAL"
+    ],
+    "nine_operations": [
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-08",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w304.trusted_pres.refusal_locked"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "W3-04 pre-falsified: OpenHarmony 7.0 lacks compositor-attested trusted presentation primitive; refusal slice separated from optional non-security estimate.",
+      "evidence_refs": [
+        "forward-specs/w304-pip-transition.req.yaml",
+        "examples/wms/WMS-SRS.md#REQ-WMS-W3-04"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; WindowManagerAdapter isolates [NO-EQUIV] refusal with zero listener leak.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-04"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Anti-forgery invariant strictly forbids upgrading discrete occlusion notices into trusted=true callbacks.",
+      "evidence_refs": [
+        "forward-specs/w304-pip-transition.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit tests.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device atomic manifest deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B PASS under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 negative refusal probe on target hardware before any promotion to FALSIFIED_UNSUPPORTED.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W304-ZERO-FORGED-CALLBACK",
+        "AST-W304-SAFE-UNREG"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance zero-regression matrix and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending occlusion-toggle spoof fault injection confirming zero trusted=true callbacks.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W304-OCCLUDE-SPOOF",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W304-TPL-REG"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "DESIGN_FALSIFIED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:55:00Z",
+      "signature_ref": "review:phase1:design:w304-pip-transition"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:security:w304-pip-transition"
+    }
+  ]
+}

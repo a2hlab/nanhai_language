@@ -1,0 +1,217 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-PMS-02",
+  "req_revision": 1,
+  "req_sha256": "c8b9245a0f9b3e90482d03d848bdaa493d33624d340ea79796b1ba7bf46b3b7d",
+  "attempt_id": "0fccdc83b1fe1adfbfb5a5529ceb8fab8f6441a2d1832bb02220765cae598d48",
+  "realization_digest": "42b1a7dbc3981b6525a3170f7a9c069df68647091c83ffc7d22141db29ffafa7",
+  "context_digest": "f959a28fb2e1809936e8117bbad598b5ccca80b57116af13490d57a1b4eb8d73",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim URI persistence without a real host UPMS or picker grant receipt.",
+    "Does not claim cross-user URI grant sharing or survival across uninstall/re-sign.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y2",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_D"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "桥生",
+      "桥代行",
+      "读投影",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-01",
+      "P-02"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-03",
+      "HB-04",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-BRIDGE-DAEMON"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.pms02.uri_grants.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP IUriGrantsManager and OH UriPermissionManagerStubImpl anchors verified; host-receipt-first persistence and generation fencing frozen.",
+      "evidence_refs": [
+        "forward-specs/pms02-uri-persistent-grant.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-01"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; bounded D_B ledger isolated in TRACK_C with persist.bridge.pms02.uri_grants.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-01"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Eliminates always-granted URI stub; enforces kernel callingUid, real UPMS receipt, and monotonic installGeneration revocation.",
+      "evidence_refs": [
+        "forward-specs/pms02-uri-persistent-grant.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android URI persistence probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-PMS02-VERIFIED-PERSIST",
+        "AST-PMS02-UNVERIFIED-DENY",
+        "AST-PMS02-GEN-REVOKE-CLEANUP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending spoofed UID denial, revocation/uninstall generation invalidation, and daemon restart recovery drills.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-PMS02-SPOOF-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-PMS02-TAKE-URI"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS02-REVOKE-GEN",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-PMS02-RELEASE-URI",
+            "API-PMS02-GET-URIS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS02-DB-RESTART",
+          "fault_type": "SERVICE_RESTART",
+          "bound_apis": [
+            "API-PMS02-GET-URIS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:design:pms-02"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:30:00Z",
+      "signature_ref": "review:phase1:security:pms-02"
+    }
+  ]
+}

@@ -30,6 +30,35 @@ flowchart LR
   G -->|"scoped pass"| R["Independent outer review and exact promotion"]
 ```
 
+## 18.2A 有界拉取式软件工厂与四轨正交调度飞轮
+
+v5.0.0 将并行生产进一步约束为有界拉取工厂：执行者只能从已登记、带预算和证据义务的任务队列拉取工作，不能通过自由扩散子代理制造不可归属的写操作。每个 `GO-<epoch>` 必须钉死工具、规范、探针与策略的 SHA-256，并设置不超过 48h 的有效期；过期、摘要不符或基线漂移即停止新派发，旧授权不得隐式续期。**[LOCAL_TREE_VERIFIED]**
+
+Spawn-Gate 的顺序是“先登记 writer，后放行进程”。登记项至少包含身份、允许路径、父任务、预算与预期产物；未登记、共享 writer、越界写入或不可回收进程均不得启动。任务数、并发数、迭代数、上下文、运行时长和输出字节必须有硬顶。该约束不是降低并行度，而是把并行度变成可审计、可恢复的资源。**[AXIOMATIC_PROOF]**
+
+四轨调度飞轮将探索、实现、验证与治理正交分工：探索轨产生受控候选，实现轨只消费批准设计，验证轨独立生成构建/行为证据，治理轨负责登记、熔断、复审和晋级。四轨可并行拉取，却不能相互代签，不能把生成记录复用为验证记录，也不能把实现者自述复用为独立复审。**[LOCAL_TREE_VERIFIED]**
+
+调度观测采用五词判词 `PASS | FAIL | UNKNOWN | NOT_OBSERVED | PROGRESSED`。`NOT_OBSERVED` 表示尚未执行或无回执，`UNKNOWN` 表示已尝试但不能判定，`PROGRESSED` 只表示存在可核验进展；三者均不能转为认证通过。顶层门禁仍保持 `{PASS,FAIL,UNKNOWN,BLOCKED}` 闭集，五词仅用于拉取与观测，不得抹除 `BLOCKED` 的控制面语义。**[AXIOMATIC_PROOF]**
+
+熔断条件包括工具过期或摘要漂移、writer 未登记、相同失败指纹重复达到阈值、资源硬顶、跨切片写入、回执缺失以及独立复审失败。触发后停止新拉取、保留证据并进入最小复现；恢复要求新 epoch、新钉版与独立复核。C522 要求不同模型家族的两个独立执行身份复审，独立上下文和工具轨迹，至少一方非作者；同一模型换名、共享上下文或复述作者结论均不满足。**[LOCAL_TREE_VERIFIED]**
+
+反例一：系统先启动 writer，再补登记产物路径，短期看似提高吞吐，实际上使越界写无法归因，必须整体拒绝。反例二：某任务产生大量文件但无指定断言回执，只能记为 `PROGRESSED` 或 `NOT_OBSERVED`，不能记为 `PASS`。对应彩版为 **`Plate 18`**（`docs/assets/plate-18-bounded-pull-factory.jpg`），已成图并经外环肉眼 10/10 验收。**[AXIOMATIC_PROOF]**
+
+```mermaid
+flowchart LR
+  E["Pinned GO epoch and writer registry"] --> P["Bounded pull queue"]
+  P --> X["Explore track"]
+  P --> I["Implement track"]
+  P --> V["Verify track"]
+  P --> G["Governance track"]
+  X --> F{"Five-word evidence calculus"}
+  I --> F
+  V --> F
+  G --> F
+  F -->|"fresh scoped PASS"| R["Independent C522 review"]
+  F -->|"fault or drift"| C["Circuit breaker and new epoch"]
+```
+
 ## 18.2 五源真源与 SRS/SDS 的严格分离
 
 ### 18.2.1 五源不是五种引用格式，而是五类独立纠错能力

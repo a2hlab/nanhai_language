@@ -1,0 +1,227 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-07",
+  "req_revision": 1,
+  "req_sha256": "c0302804b951aac9ff45cd48fcf4fc22c0a78334f0a5efcca78393601552a1cf",
+  "attempt_id": "61bee0066c13a433cbc9586f329f1225687555fcd2fd11d0e45eb58611e3b781",
+  "realization_digest": "9985e1edf3ee4de2f29b95589d107ff13ffb77967f1c0a0d58b23f32abe25d68",
+  "context_digest": "d6f992dba64db3c5869b9a65988b785a8eb5595960a54c09207a56f7150a7658",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim fine-grained partial edge rectangle exclusion on non-fullscreen standard pages (window-level timed lease approximation residual explicitly disclosed).",
+    "Does not claim permanent disabling of system back navigation or PC/Tablet form factor parity.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "垫片",
+      "适配",
+      "读投影",
+      "桥代行",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-04"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-11",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w307.gesture_lease.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP View.setSystemGestureExclusionRects and OHOS SceneSessionManager::SetGestureBackEnabled anchors verified; finite lease approximation residual and <=500ms recovery budget frozen.",
+      "evidence_refs": [
+        "examples/wms/WMS-SRS.md#REQ-WMS-W3-07",
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-07"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; GestureExclusionLeaseManager enforces monotonic generation ordering off-lock (HB-11) with persist.bridge.w307.gesture_lease.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-04",
+        "spec/03-DESIGN-PATTERNS.md#P-12"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Prevents permanent back-gesture lockout via watchdog TTL, immediate focus/security-page restore, owner UID validation, and SIGKILL Disconnect cleanup.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-07"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 fullscreen swipe suppression and recovery probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W307-LEASE-SUPPRESS",
+        "AST-W307-UNFOCUSED-REJECT",
+        "AST-W307-TTL-FOCUS-KILL-RECOVER"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending TTL expiry, security-page focus loss, SIGKILL, and cross-UID hijack fault injection.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W307-TTL-RECOVER",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-W307-EXCLUSION-RECTS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W307-FOCUS-LOST",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W307-EXCLUSION-RECTS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W307-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-W307-EXCLUSION-RECTS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W307-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-W307-EXCLUSION-RECTS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:design:w307"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:58:00Z",
+      "signature_ref": "review:phase1:security:w307"
+    }
+  ]
+}

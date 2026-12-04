@@ -1,0 +1,304 @@
+schema: "bridge-req/v3"
+req_id: "REQ-MEDIA-M05"
+diff_id: "M-05"
+revision: 1
+title: "Android TelephonyManager Permission-Gated Cellular Subset & Hardware-ID Refusal (M-05)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "Android apps query SIM state, network type, and operator metadata while privileged hardware identifiers (IMEI/IMSI/ICCID) are strictly restricted; bridge must expose only the permission-gated OH CoreServiceClient subset under P-12/P-02 narrow gating while failing closed on privileged hardware IDs and verifying per-modem RIL behavior."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+    - "spec/03-DESIGN-PATTERNS.md#P-02"
+    - "examples/differences-69.json#M-05"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: true
+apis:
+  - api_id: "API-M05-NET-TYPE"
+    fqn: "com.android.internal.telephony.ITelephony"
+    method_signature: "int getDataNetworkTypeForSubscriber(int subId, String callingPackage, String callingFeatureId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/telephony/java/com/android/internal/telephony/ITelephony.aidl"
+      line_start: 473
+      line_end: 482
+      symbol: "ITelephony.getDataNetworkTypeForSubscriber"
+      blob_sha256: "f378ffe1a3ff2ba19f700378b3cdf0c7b61283bcb009ad0db783d39f80bc96ec"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/telephony/core_service/interfaces/innerkits/include/core_service_client.h"
+      line_start: 132
+      line_end: 143
+      symbol: "CoreServiceClient::GetNetworkState"
+      blob_sha256: "ee23f48de93c6a0f68c015bdd182840cb1dc6b2eb9a245f497562e66a7289a57"
+  - api_id: "API-M05-SIM-STATE"
+    fqn: "com.android.internal.telephony.ITelephony"
+    method_signature: "int getSimStateForSlotIndex(int slotIndex)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/telephony/java/com/android/internal/telephony/ITelephony.aidl"
+      line_start: 2468
+      line_end: 2469
+      symbol: "ITelephony.getSimStateForSlotIndex"
+      blob_sha256: "f378ffe1a3ff2ba19f700378b3cdf0c7b61283bcb009ad0db783d39f80bc96ec"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/telephony/core_service/interfaces/innerkits/include/core_service_client.h"
+      line_start: 196
+      line_end: 197
+      symbol: "CoreServiceClient::GetSimState"
+      blob_sha256: "ee23f48de93c6a0f68c015bdd182840cb1dc6b2eb9a245f497562e66a7289a57"
+  - api_id: "API-M05-IMEI-DENY"
+    fqn: "com.android.internal.telephony.ITelephony"
+    method_signature: "String getImeiForSlot(int slotIndex, String callingPackage, String callingFeatureId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "PRIVILEGED_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/telephony/java/com/android/internal/telephony/ITelephony.aidl"
+      line_start: 1183
+      line_end: 1184
+      symbol: "ITelephony.getImeiForSlot"
+      blob_sha256: "f378ffe1a3ff2ba19f700378b3cdf0c7b61283bcb009ad0db783d39f80bc96ec"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/telephony/core_service/interfaces/innerkits/include/core_service_client.h"
+      line_start: 132
+      line_end: 197
+      symbol: "PRIVILEGED_HARDWARE_ID_REFUSED"
+      blob_sha256: "ee23f48de93c6a0f68c015bdd182840cb1dc6b2eb9a245f497562e66a7289a57"
+scenarios:
+  - scenario_id: "SCN-M05-CELLULAR-SUBSET"
+    title: "Authorized app reads real SIM state, operator name, and cellular radio type from OH CoreService"
+    api_refs:
+      - "API-M05-NET-TYPE"
+      - "API-M05-SIM-STATE"
+    expected_behavior: "With READ_PHONE_STATE granted, SIM state and radio generation map accurately via HB-09 table; Wi-Fi-only boards honestly return SIM_STATE_ABSENT / NETWORK_TYPE_UNKNOWN."
+  - scenario_id: "SCN-M05-HWID-SPOOF-DENY"
+    title: "Normal app requesting IMEI/IMSI or spoofing callingPackage fails closed with SecurityException"
+    api_refs:
+      - "API-M05-IMEI-DENY"
+      - "API-M05-NET-TYPE"
+    expected_behavior: "Unprivileged getImeiForSlot throws SecurityException matching Android 10+ READ_PRIVILEGED_PHONE_STATE policy and never leaks or fabricates fake IMEI."
+non_goals:
+  - "Exposing IMEI, IMSI, MEID, or ICCID hardware identifiers to unprivileged third-party apps"
+  - "Cross-modem inheritance of RIL/baseband proofs between Wi-Fi-only boards and cellular modems"
+  - "Carrier-privileged eSIM or baseband AT-command injection"
+dependencies:
+  nodes:
+    - node_id: "NODE-M05-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/telephony"
+    - node_id: "NODE-OH-CORE-TEL"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/telephony"
+    - node_id: "NODE-OH-ATM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-M05-ADAPTER"
+      to: "NODE-OH-CORE-TEL"
+      relation: "CALLS"
+    - from: "NODE-OH-CORE-TEL"
+      to: "NODE-OH-ATM"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.telephony.sim_and_radio_state_ro"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M05-RADIO-SIM-MAP"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M05-NET-TYPE"
+      - "API-M05-SIM-STATE"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_telephony_hidumper_and_hb12_tel_probe"
+    description: "SIM state and data network type accurately reflect real OH CoreServiceClient state without silent zero fabrication."
+  - assertion_id: "AST-M05-IMEI-UID-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M05-IMEI-DENY"
+      - "API-M05-NET-TYPE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_zero_imei_leak"
+    description: "Unprivileged IMEI/IMSI read or spoofed callingUid/callingPackage deterministically throws SecurityException."
+  - assertion_id: "AST-M05-SECPAGE-REVOKE"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M05-NET-TYPE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_accesstoken_revoked_and_secpage_retreat"
+    description: "Permission revocation or security-page transition halts telephony state callbacks immediately with zero stale lease."
+nfr:
+  performance:
+    - metric_id: "telephony_state_query_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_telephony_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "device_hardware_identifiers_and_subscriber_identity"
+  trust_boundaries:
+    - "unprivileged_app_to_oh_telephony_core_service"
+  attackers:
+    - "tracking_app_harvesting_imei_imsi_or_spoofing_pkg"
+  data_classes:
+    - "CREDENTIALS_OR_KEYS"
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.READ_PHONE_STATE"
+      oh_permission: "ohos.permission.GET_NETWORK_INFO"
+      authoritative_enforcer: "oh_telephony_and_accesstoken"
+      revocation_assertion_id: "AST-M05-SECPAGE-REVOKE"
+  threats:
+    - threat_id: "THR-M05-HWID-HARVEST"
+      severity: "CRITICAL"
+      category: "DATA_LEAK"
+      mitigation: "Hard fail-closed SecurityException on IMEI/IMSI/ICCID and Rule 5 callingUid/callingPackage enforcement."
+      assertion_ids:
+        - "AST-M05-IMEI-UID-DENY"
+      g7_case_ids:
+        - "FLT-M05-ROGUE-UID"
+    - threat_id: "THR-M05-SECPAGE-OR-REVOKED-CB"
+      severity: "HIGH"
+      category: "TOCTOU"
+      mitigation: "Enforce T2 security-page retreat, revocation callback teardown, and HB-04 DeathRecipient cleanup."
+      assertion_ids:
+        - "AST-M05-SECPAGE-REVOKE"
+      g7_case_ids:
+        - "FLT-M05-SECPAGE"
+        - "FLT-M05-PERM-REVOKE"
+        - "FLT-M05-KILL-PROC"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log IMEI, IMSI, phone numbers, or cell IDs; log enum network/SIM state only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/telephony/"
+    - "deploy/fragments/REQ-MEDIA-M05.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m05.telephony.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M05-RADIO-SIM-MAP"
+    - "AST-M05-IMEI-UID-DENY"
+    - "AST-M05-SECPAGE-REVOKE"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M05-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke getImeiForSlot or spoof callingPackage from unprivileged UID and confirm SecurityException with zero identifier leak."
+      assertion_ids:
+        - "AST-M05-IMEI-UID-DENY"
+    - case_id: "FLT-M05-SECPAGE"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch host to security page (lockscreen/SIM PIN) and verify telephony narrow-gate callback retreats cleanly."
+      assertion_ids:
+        - "AST-M05-SECPAGE-REVOKE"
+    - case_id: "FLT-M05-PERM-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke phone-state permission and confirm subsequent queries fail closed immediately."
+      assertion_ids:
+        - "AST-M05-SECPAGE-REVOKE"
+    - case_id: "FLT-M05-KILL-PROC"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL listening app and verify zero leaked OH CoreService callbacks."
+      assertion_ids:
+        - "AST-M05-SECPAGE-REVOKE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:05:00Z"
+  approved_at: "2026-12-03T16:10:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-6-HW-Sensitive v3.0 architecture-first REQ card for M-05 (hardware_sensitive=true, per-SoC isolated verification)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

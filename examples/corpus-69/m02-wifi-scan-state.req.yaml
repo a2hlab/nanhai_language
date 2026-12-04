@@ -1,0 +1,300 @@
+schema: "bridge-req/v3"
+req_id: "REQ-MEDIA-M02"
+diff_id: "M-02"
+revision: 1
+title: "Android WifiManager Scan & Connection State Projection over OH WifiDevice/WifiScan (M-02)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android WifiManager currently reports Wi-Fi permanently disabled; bridge must project read-only Wi-Fi active state, linked info, and scan results via OH WifiDevice/WifiScan (HB-06) under host Wi-Fi/location permissions and per-chip WLAN driver certification."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-06"
+    - "examples/differences-69.json#M-02"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: true
+apis:
+  - api_id: "API-M02-WIFI-STATE"
+    fqn: "android.net.wifi.IWifiManager"
+    method_signature: "int getWifiEnabledState()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "packages-modules-Wifi/framework/java/android/net/wifi/IWifiManager.aidl"
+      line_start: 180
+      line_end: 180
+      symbol: "IWifiManager.getWifiEnabledState"
+      blob_sha256: "b743e9f273fe27d7b51378eea2652e7938b794cfd774cb0dc8b21fae3235164f"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/communication/wifi/wifi/interfaces/inner_api/wifi_device.h"
+      line_start: 206
+      line_end: 230
+      symbol: "WifiDevice::IsWifiActive"
+      blob_sha256: "c627acdf57ae27ec2949269868ac8d57feea9b3834db39b10554fc38769a4168"
+  - api_id: "API-M02-CONN-INFO"
+    fqn: "android.net.wifi.IWifiManager"
+    method_signature: "WifiInfo getConnectionInfo(String callingPackage, String callingFeatureId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "packages-modules-Wifi/framework/java/android/net/wifi/IWifiManager.aidl"
+      line_start: 176
+      line_end: 176
+      symbol: "IWifiManager.getConnectionInfo"
+      blob_sha256: "b743e9f273fe27d7b51378eea2652e7938b794cfd774cb0dc8b21fae3235164f"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/communication/wifi/wifi/interfaces/inner_api/wifi_device.h"
+      line_start: 230
+      line_end: 230
+      symbol: "WifiDevice::GetLinkedInfo"
+      blob_sha256: "c627acdf57ae27ec2949269868ac8d57feea9b3834db39b10554fc38769a4168"
+  - api_id: "API-M02-SCAN-RESULTS"
+    fqn: "android.net.wifi.IWifiManager"
+    method_signature: "ParceledListSlice getScanResults(String callingPackage, String callingFeatureId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "packages-modules-Wifi/framework/java/android/net/wifi/IWifiManager.aidl"
+      line_start: 162
+      line_end: 164
+      symbol: "IWifiManager.getScanResults"
+      blob_sha256: "b743e9f273fe27d7b51378eea2652e7938b794cfd774cb0dc8b21fae3235164f"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/communication/wifi/wifi/interfaces/inner_api/wifi_scan.h"
+      line_start: 45
+      line_end: 54
+      symbol: "WifiScan::GetScanInfoList"
+      blob_sha256: "1dcb72b44330882b67dae4bb0005a251673cfbe13e8fefc6b7108c7e199391b9"
+scenarios:
+  - scenario_id: "SCN-M02-WIFI-STATE-SCAN"
+    title: "Authorized app reads real Wi-Fi state, RSSI/link speed, and scan results from OH Wifi SA"
+    api_refs:
+      - "API-M02-WIFI-STATE"
+      - "API-M02-CONN-INFO"
+      - "API-M02-SCAN-RESULTS"
+    expected_behavior: "Active Wi-Fi returns WIFI_STATE_ENABLED, authentic linked info, and host-filtered scan list; factory MAC remains redacted (02:00:00:00:00:00)."
+  - scenario_id: "SCN-M02-PERM-DENY"
+    title: "Missing location/Wi-Fi permission redacts SSID/BSSID and returns empty scan list"
+    api_refs:
+      - "API-M02-CONN-INFO"
+      - "API-M02-SCAN-RESULTS"
+    expected_behavior: "Unauthorized caller receives redacted <unknown ssid> and empty scan list with zero factory MAC or BSSID leak."
+non_goals:
+  - "Exposing real hardware factory MAC addresses or silent Wi-Fi enable/disable toggles by normal apps"
+  - "Cross-chip inheritance of WLAN driver scan/RSSI verification proofs across distinct Wi-Fi chipsets"
+  - "Wi-Fi Aware / Passpoint / SoftAP privileged configuration"
+dependencies:
+  nodes:
+    - node_id: "NODE-M02-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/wifi"
+    - node_id: "NODE-OH-WIFI"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/wifi"
+    - node_id: "NODE-OH-ATM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-M02-ADAPTER"
+      to: "NODE-OH-WIFI"
+      relation: "CALLS"
+    - from: "NODE-OH-WIFI"
+      to: "NODE-OH-ATM"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.wifi.scan_rate_bucket"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M02-STATE-MATCH"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M02-WIFI-STATE"
+      - "API-M02-CONN-INFO"
+      - "API-M02-SCAN-RESULTS"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_wifi_hidumper_and_hb12_wifi_probe"
+    description: "getWifiEnabledState, getConnectionInfo, and getScanResults match real OH Wi-Fi state with redacted MAC."
+  - assertion_id: "AST-M02-PERM-REDACT"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M02-CONN-INFO"
+      - "API-M02-SCAN-RESULTS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_redacted_ssid_and_empty_scan"
+    description: "Revoking location/Wi-Fi permission immediately strips SSID/BSSID and blocks scan enumeration."
+  - assertion_id: "AST-M02-DEATH-RESTART"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M02-WIFI-STATE"
+      - "API-M02-SCAN-RESULTS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_wifi_hidumper_callback_count_baseline"
+    description: "Process kill or OH wifi_manager_service restart cleanly reclaims callbacks within 2000ms."
+nfr:
+  performance:
+    - metric_id: "wifi_state_query_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_wifi_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "wifi_bssid_location_inference_and_mac_privacy"
+  trust_boundaries:
+    - "app_process_to_oh_wifi_sa"
+  attackers:
+    - "app_fingerprinting_device_via_bssid_or_mac"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.ACCESS_WIFI_STATE"
+      oh_permission: "ohos.permission.GET_WIFI_INFO"
+      authoritative_enforcer: "oh_wifi_sa_and_accesstoken"
+      revocation_assertion_id: "AST-M02-PERM-REDACT"
+  threats:
+    - threat_id: "THR-M02-BSSID-MAC-LEAK"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Delegate scan/SSID visibility strictly to OH AccessToken and always redact hardware MAC to 02:00:00:00:00:00."
+      assertion_ids:
+        - "AST-M02-PERM-REDACT"
+      g7_case_ids:
+        - "FLT-M02-PERM-REVOKE"
+    - threat_id: "THR-M02-STALE-WIFI-CB"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind Wi-Fi event listener teardown to HB-04 DeathRecipient and SA restart handler."
+      assertion_ids:
+        - "AST-M02-DEATH-RESTART"
+      g7_case_ids:
+        - "FLT-M02-KILL-PROC"
+        - "FLT-M02-SA-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log SSID, BSSID, or IP addresses; log integer wifi state and result count only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/wifi/"
+    - "deploy/fragments/REQ-MEDIA-M02.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m02.wifi.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M02-STATE-MATCH"
+    - "AST-M02-PERM-REDACT"
+    - "AST-M02-DEATH-RESTART"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M02-PERM-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke GET_WIFI_INFO/LOCATION and verify SSID/BSSID redacted and scan results empty."
+      assertion_ids:
+        - "AST-M02-PERM-REDACT"
+    - case_id: "FLT-M02-KILL-PROC"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL scanning app and confirm OH wifi callback count returns to baseline."
+      assertion_ids:
+        - "AST-M02-DEATH-RESTART"
+    - case_id: "FLT-M02-SA-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH wifi_manager_service and confirm clean reconnect without crash."
+      assertion_ids:
+        - "AST-M02-DEATH-RESTART"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:05:00Z"
+  approved_at: "2026-12-03T16:10:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-6-HW-Sensitive v3.0 architecture-first REQ card for M-02 (hardware_sensitive=true, per-SoC isolated verification)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

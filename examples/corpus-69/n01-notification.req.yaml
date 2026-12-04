@@ -1,0 +1,327 @@
+schema: "bridge-req/v3"
+req_id: "REQ-NOTIF-N01"
+diff_id: "N-01"
+revision: 1
+title: "Android NotificationManager to OpenHarmony ANS Bridge with SG-4 Rate/Lockscreen Guardrails (N-01)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "NotificationManagerAdapter currently only lands Phase T (in-process ToastQueue) while Phase N (OH ANS bridge) returns areNotificationsEnabled=false and drops all notify() calls silently. Must bridge standard notifications to OH NotificationHelper/ANS via zero-patch kit boundary with SG-4 rate limit, deduplication, TTL, and lockscreen redaction."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-06"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#N-01"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-NOTIF-ENQUEUE"
+    fqn: "android.app.INotificationManager"
+    method_signature: "void enqueueNotificationWithTag(String pkg, String opPkg, String tag, int id, Notification notification, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/INotificationManager.aidl"
+      line_start: 61
+      line_end: 63
+      symbol: "INotificationManager.enqueueNotificationWithTag"
+      blob_sha256: "e4e6ea48ce39ade0eac62d4ffffe48894e02c9f63f121793712764bf78c229a7"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/notification_helper.h"
+      line_start: 218
+      line_end: 245
+      symbol: "NotificationHelper::PublishNotification"
+      blob_sha256: "46cc76d430ac62c36d22f83238aa3cad816d8549d11f36af642b012e721d9d24"
+  - api_id: "API-NOTIF-CANCEL"
+    fqn: "android.app.INotificationManager"
+    method_signature: "void cancelNotificationWithTag(String pkg, String opPkg, String tag, int id, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/INotificationManager.aidl"
+      line_start: 64
+      line_end: 65
+      symbol: "INotificationManager.cancelNotificationWithTag"
+      blob_sha256: "e4e6ea48ce39ade0eac62d4ffffe48894e02c9f63f121793712764bf78c229a7"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/inner_api/notification_helper.h"
+      line_start: 253
+      line_end: 265
+      symbol: "NotificationHelper::CancelNotification"
+      blob_sha256: "46cc76d430ac62c36d22f83238aa3cad816d8549d11f36af642b012e721d9d24"
+  - api_id: "API-NOTIF-ENABLED"
+    fqn: "android.app.INotificationManager"
+    method_signature: "boolean areNotificationsEnabledForPackage(String pkg, int uid)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/INotificationManager.aidl"
+      line_start: 83
+      line_end: 85
+      symbol: "INotificationManager.areNotificationsEnabledForPackage"
+      blob_sha256: "e4e6ea48ce39ade0eac62d4ffffe48894e02c9f63f121793712764bf78c229a7"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/interfaces/ndk/include/notification.h"
+      line_start: 50
+      line_end: 56
+      symbol: "OH_Notification_IsNotificationEnabled"
+      blob_sha256: "a274cf90ad05fbd50254d842fabc789707c0f639c9c6b0183c89ed595247bdaf"
+scenarios:
+  - scenario_id: "SCN-NOTIF-PUBLISH-CANCEL"
+    title: "Authorized Android app publishes and cancels standard text notification via OH ANS"
+    api_refs:
+      - "API-NOTIF-ENQUEUE"
+      - "API-NOTIF-CANCEL"
+      - "API-NOTIF-ENABLED"
+    expected_behavior: "When OH notification permission is granted, areNotificationsEnabled returns true; enqueueNotificationWithTag publishes a mapped OH ANS notification with unforgeable app attribution; cancelNotificationWithTag removes it from ANS dump."
+  - scenario_id: "SCN-NOTIF-SG4-LOCKSCREEN"
+    title: "SG-4 lockscreen redaction, per-package rate cap, and RemoteViews degradation"
+    api_refs:
+      - "API-NOTIF-ENQUEUE"
+    expected_behavior: "Lockscreen mode redacts VISIBILITY_PRIVATE/SECRET payload; rapid bursts exceeding per-package bucket are dropped with explicit DROPPED telemetry; arbitrary custom RemoteViews degrade honestly to standard text template with [PARTIAL] tag."
+  - scenario_id: "SCN-NOTIF-SPOOF-DENY"
+    title: "Cross-package spoofing or unauthorized notification listener access fails closed"
+    api_refs:
+      - "API-NOTIF-ENQUEUE"
+      - "API-NOTIF-ENABLED"
+    expected_behavior: "Mismatch between pkg/opPkg and Binder.getCallingUid or revoked POST_NOTIFICATIONS fails closed with SecurityException or false and zero ANS state mutation."
+non_goals:
+  - "Arbitrary custom RemoteViews layout injection into native OH SystemUI notification shade (degraded to standard text template)"
+  - "SystemUI NotificationListenerService cross-app notification interception (sovereignty redline)"
+  - "Global Do-Not-Disturb policy modification by unprivileged apps"
+dependencies:
+  nodes:
+    - node_id: "NODE-NOTIF-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/notification"
+    - node_id: "NODE-OH-ANS"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/notification"
+    - node_id: "NODE-PERM-NOTIF"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-NOTIF-ADAPTER"
+      to: "NODE-OH-ANS"
+      relation: "CALLS"
+    - from: "NODE-OH-ANS"
+      to: "NODE-PERM-NOTIF"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.ans.app_notification_slot_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-NOTIF-ROUNDTRIP"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-NOTIF-ENQUEUE"
+      - "API-NOTIF-CANCEL"
+      - "API-NOTIF-ENABLED"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_ans_hidumper_and_hb12_notification_probe"
+    description: "Published notification appears in OH ANS hidumper with authentic package attribution and disappears upon cancelNotificationWithTag."
+  - assertion_id: "AST-NOTIF-SG4-LOCK-FLOOD"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-NOTIF-ENQUEUE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_ans_lockscreen_dump_and_rate_drop_counter"
+    description: "Lockscreen hides sensitive notification text (SG-4), and burst traffic > rate cap is dropped deterministically with TTL expiry."
+  - assertion_id: "AST-NOTIF-SPOOF-DENY"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-NOTIF-ENQUEUE"
+      - "API-NOTIF-ENABLED"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_accesstoken_audit_and_security_exception"
+    description: "Spoofed package name or revoked notification permission is denied fail-closed with zero ANS entries created."
+  - assertion_id: "AST-NOTIF-KILL-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-NOTIF-ENQUEUE"
+      - "API-NOTIF-CANCEL"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_ans_hidumper_and_transient_handle_count"
+    description: "SIGKILL of app process cleans up transient Toast/foreground handles and preserves zero leaked native ANS client descriptors."
+nfr:
+  performance:
+    - metric_id: "notif_publish_cancel_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ans_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "user_notification_content_and_systemui_shade_integrity"
+  trust_boundaries:
+    - "app_process_to_oh_ans_sa"
+  attackers:
+    - "unprivileged_app_spoofing_system_alert_or_flooding_ans"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.POST_NOTIFICATIONS"
+      oh_permission: "ohos.permission.NOTIFICATION_CONTROLLER"
+      authoritative_enforcer: "oh_ans_service_and_accesstoken"
+      revocation_assertion_id: "AST-NOTIF-SPOOF-DENY"
+  threats:
+    - threat_id: "THR-NOTIF-PKG-SPOOF"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce checkCallerIsSameApp against Binder.getCallingUid and rely on OH ANS kernel-verified caller bundle identity."
+      assertion_ids:
+        - "AST-NOTIF-SPOOF-DENY"
+      g7_case_ids:
+        - "FLT-NOTIF-SPOOF-UID"
+    - threat_id: "THR-NOTIF-LOCKSCREEN-LEAK"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Force VISIBILITY_PRIVATE redaction on lockscreen/security pages (SG-4) and prohibit logging notification text body."
+      assertion_ids:
+        - "AST-NOTIF-SG4-LOCK-FLOOD"
+      g7_case_ids:
+        - "FLT-NOTIF-LOCKSCREEN"
+    - threat_id: "THR-NOTIF-FLOOD-DOS"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Apply per-package token bucket rate limiting, duplicate text coalescing, bounded TTL auto-cancel, and SIGKILL handle cleanup."
+      assertion_ids:
+        - "AST-NOTIF-SG4-LOCK-FLOOD"
+        - "AST-NOTIF-KILL-CLEANUP"
+      g7_case_ids:
+        - "FLT-NOTIF-FLOOD-TTL"
+        - "FLT-NOTIF-KILL-PROC"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log notification title/body/subtext; log package name, numeric notificationId, channelId, and DROPPED/PUBLISHED status only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/notification/"
+    - "deploy/fragments/REQ-NOTIF-N01.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n01.notification.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-NOTIF-ROUNDTRIP"
+    - "AST-NOTIF-SG4-LOCK-FLOOD"
+    - "AST-NOTIF-SPOOF-DENY"
+    - "AST-NOTIF-KILL-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-NOTIF-SPOOF-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke enqueueNotificationWithTag with forged pkg/opPkg mismatching callingUid and confirm deterministic SecurityException with zero ANS record."
+      assertion_ids:
+        - "AST-NOTIF-SPOOF-DENY"
+    - case_id: "FLT-NOTIF-LOCKSCREEN"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Transition device to lockscreen/security page and confirm private notification text is redacted in ANS dump."
+      assertion_ids:
+        - "AST-NOTIF-SG4-LOCK-FLOOD"
+    - case_id: "FLT-NOTIF-FLOOD-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Submit 50 rapid notifications from one package, verify rate cap drops excess with DROPPED counter and TTL-bound entries expire cleanly."
+      assertion_ids:
+        - "AST-NOTIF-SG4-LOCK-FLOOD"
+    - case_id: "FLT-NOTIF-KILL-PROC"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL app process during active notification/toast dispatch and verify zero native ANS/window handle residuals in hidumper."
+      assertion_ids:
+        - "AST-NOTIF-KILL-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:55:00Z"
+  approved_at: "2026-12-03T16:00:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 P0 architecture-first requirement card for N-01 NotificationManager Phase N ANS bridge with SG-4 guardrails (Batch Train #1)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

@@ -1,0 +1,237 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-08"
+diff_id: "PMS-08"
+revision: 1
+title: "Android RoleManager System Role Absent Capability Disclosure (PMS-08)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony has no Android RoleManager backend and reserves system default roles (Home, Dialer, SMS, Assistant) to host user and system sovereignty; bridge must honestly report system roles as unavailable/not-held and reject any APK attempt to self-promote into privileged system roles."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+    - "spec/03-DESIGN-PATTERNS.md#P-10.S1"
+    - "examples/differences-69.json#PMS-08"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS08-IS-ROLE-HELD"
+    fqn: "android.app.role.IRoleManager"
+    method_signature: "boolean isRoleHeldAsUser(String roleName, String packageName, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "packages-modules-Permission/framework-s/java/android/app/role/IRoleManager.aidl"
+      line_start: 30
+      line_end: 30
+      symbol: "IRoleManager.isRoleHeldAsUser"
+      blob_sha256: "8d9d313414cf0f03c91a3ef37d6a47be317049ba5bca245f2e89cb8f6b971167"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/default_app/default_app_host_impl.cpp"
+      line_start: 28
+      line_end: 39
+      symbol: "DefaultAppHostImpl::IsDefaultApplication_NO_ROLE_BACKEND"
+      blob_sha256: "ad42a6161d62dcaedf5e1fffa2f034d613549d1c774346b1e437ba4514edd82a"
+  - api_id: "API-PMS08-ADD-ROLE-HOLDER"
+    fqn: "android.app.role.IRoleManager"
+    method_signature: "void addRoleHolderAsUser(String roleName, String packageName, int flags, int userId, RemoteCallback callback)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "packages-modules-Permission/framework-s/java/android/app/role/IRoleManager.aidl"
+      line_start: 34
+      line_end: 35
+      symbol: "IRoleManager.addRoleHolderAsUser"
+      blob_sha256: "8d9d313414cf0f03c91a3ef37d6a47be317049ba5bca245f2e89cb8f6b971167"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/default_app/default_app_host_impl.cpp"
+      line_start: 40
+      line_end: 46
+      symbol: "DefaultAppHostImpl::SetDefaultApplication_HOST_SOVEREIGN"
+      blob_sha256: "ad42a6161d62dcaedf5e1fffa2f034d613549d1c774346b1e437ba4514edd82a"
+scenarios:
+  - scenario_id: "SCN-PMS08-ROLE-NOT-HELD"
+    title: "System role queries deterministically report false/empty without crash"
+    api_refs:
+      - "API-PMS08-IS-ROLE-HELD"
+    expected_behavior: "isRoleHeldAsUser returns false for privileged system roles (HOME/DIALER/SMS/ASSISTANT) with [NO-EQUIV] telemetry and zero crash."
+  - scenario_id: "SCN-PMS08-SELF-PROMOTE-REJECT"
+    title: "Attempt to assign Android APK as system role holder is deterministically rejected"
+    api_refs:
+      - "API-PMS08-ADD-ROLE-HOLDER"
+    expected_behavior: "addRoleHolderAsUser fails closed with SecurityException and never modifies OpenHarmony DefaultAppMgr."
+non_goals:
+  - "Promoting any Android APK to default system Home launcher, Dialer, SMS, or Assistant role"
+  - "Synthesizing a fake in-process RoleManager holder table"
+  - "Patching OpenHarmony DefaultAppHostImpl"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS08-ROLE-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-DEFAULT-APP"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bundle_framework"
+  edges:
+    - from: "NODE-PMS08-ROLE-ADAPTER"
+      to: "NODE-OH-DEFAULT-APP"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS08-ROLE-HONEST-FALSE"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-PMS08-IS-ROLE-HELD"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_role_not_held_and_no_equiv"
+    description: "isRoleHeldAsUser returns false for unavailable Android roles without throwing uncaught exceptions."
+  - assertion_id: "AST-PMS08-NO-ROLE-ESCALATION"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS08-ADD-ROLE-HOLDER"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_security_exception_and_default_app_intact"
+    description: "addRoleHolderAsUser deterministically refuses role elevation and leaves host default apps intact."
+nfr:
+  performance:
+    - metric_id: "role_query_refusal_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "role_adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_negative_probe_stdout_and_rc"
+      - "host_security_audit_no_equiv_record"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "system_default_role_sovereignty"
+  trust_boundaries:
+    - "third_party_apk_to_host_default_app_manager"
+  attackers:
+    - "unprivileged_apk_seeking_default_home_or_dialer_takeover"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions: []
+  threats:
+    - threat_id: "THR-PMS08-SYSTEM-ROLE-TAKEOVER"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Fail closed on role assignment and report absent RoleManager capability honestly without fabricating role ownership."
+      assertion_ids:
+        - "AST-PMS08-ROLE-HONEST-FALSE"
+        - "AST-PMS08-NO-ROLE-ESCALATION"
+      g7_case_ids:
+        - "FLT-PMS08-SELF-ROLE-REJECT"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log role constant name and refusal code only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/role/"
+    - "deploy/fragments/REQ-PMS-08.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms08.role_manager.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS08-ROLE-HONEST-FALSE"
+    - "AST-PMS08-NO-ROLE-ESCALATION"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS08-SELF-ROLE-REJECT"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke addRoleHolderAsUser for ROLE_HOME from unprivileged APK and confirm deterministic SecurityException."
+      assertion_ids:
+        - "AST-PMS08-NO-ROLE-ESCALATION"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-08 RoleManager absent backend disclosure (DESIGN_FALSIFIED)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

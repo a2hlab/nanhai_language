@@ -1,0 +1,219 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-PMS-01",
+  "req_revision": 1,
+  "req_sha256": "665e55fb2b83554d6fc9952fcd7876536f09c7bfb3fc6d2523896387c06b0d73",
+  "attempt_id": "13f52a8a0719c71d9a8dd63b4bf94d66e823f1aff87670b4d23f4a25f0016d83",
+  "realization_digest": "501db770dbbae1cbd200a4c39196ddd8664deb84ca915d4610e073b7e3d5cd94",
+  "context_digest": "d74bb908c580febe6d00f6dbab3ae0091caf8793253995e5b4f6caaf27becd5a",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim automatic QUERY_ALL_PACKAGES visibility or cross-user package enumeration.",
+    "Does not claim PC, Tablet, or Multi-Display package visibility parity (unverified form factors).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "SUPPORTED",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "冲突仲裁",
+      "读投影",
+      "适配",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-02",
+      "P-11"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.pms01.visibility.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP IPackageManager (queryIntentActivities/getInstalledPackages) and OH BundleMgrHostImpl (QueryAbilityInfos/GetBundleInfos) anchors verified from local trees.",
+      "evidence_refs": [
+        "forward-specs/pms01-package-visibility-queries.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-02"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS BMS patches; install-time read-only <queries> whitelist ACL filter over official BMS projection eligible for TRACK_B with persist.bridge.pms01.visibility.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-02",
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-06"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Prevents global installed-app inventory leakage via kernel callingUid + manifest ACL filtering; bound to G7 UNEXPECTED_UID, SERVICE_RESTART, and PERMISSION_REVOKE cases.",
+      "evidence_refs": [
+        "forward-specs/pms01-package-visibility-queries.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android <queries> visibility probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-PMS01-QUERIES-MATCH",
+        "AST-PMS01-ENUM-BLOCKED",
+        "AST-PMS01-CACHE-INVALIDATE"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending undeclared UID enumeration block, BMS restart cache flush, and package uninstall/revocation drills.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-PMS01-ENUM-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-PMS01-GET-INSTALLED",
+            "API-PMS01-QUERY-ACTIVITIES"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS01-BMS-RESTART",
+          "fault_type": "SERVICE_RESTART",
+          "bound_apis": [
+            "API-PMS01-GET-INSTALLED"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS01-REVOKE-VIS",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-PMS01-GET-INSTALLED"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:25:00Z",
+      "signature_ref": "review:phase1:design:pms-01"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:30:00Z",
+      "signature_ref": "review:phase1:security:pms-01"
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-SYS-S10",
+  "req_revision": 1,
+  "req_sha256": "5a967a16842277a370d7226ae8954b6bcb3c708fcc526c238d1086ab20aa55a3",
+  "attempt_id": "66d42639fcd69378f4e43634fcb6d343910a1555084407f463b5ef1c407e8551",
+  "realization_digest": "186453db7d43d11d80bc2ec28d3fb693e1a7599e42316cee9083e3b12a8fd6cf",
+  "context_digest": "42294752c4593113790a4cbe22ade05dae52cf82a2968112a678bf0a3cab7bb6",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Global system-wide Android Car/Desk/TV mode toggling on PHONE host (explicitly bounded residual / non-claim).",
+    "Does not claim PC, Tablet, or Multi-Display interoperability (unverified form factors).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "读投影",
+      "适配",
+      "桥代行",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-04",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.s10.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 IUiModeManager.getNightMode and OH 7.0.0.39 GlobalConfigurationKey::SYSTEM_COLORMODE local-tree anchors verified with exact SHA-256.",
+      "evidence_refs": [
+        "forward-specs/s10-ui-mode-capability-trim.req.yaml"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; TEMPLATE_E (P-04) with kill-switch persist.bridge.s10.enabled.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Boundary invariants and lifecycle reclamation mapped to G7 cases (UNEXPECTED_UID, PROCESS_KILL, TIMEOUT_TTL).",
+      "evidence_refs": [
+        "forward-specs/s10-ui-mode-capability-trim.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending Linux cross-compilation, SBOM generation, and host test execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment hash verification and Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 independent probe for S-10 on reference device and DAYU600 OH 7.0.0.39.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-S10-CONTRACT",
+        "AST-S10-BOUNDARY",
+        "AST-S10-CLEANUP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending S-10 G7 fault injection cases with fault_observed=true.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-S10-01-UNEXPECTED",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-S10-PRIMARY",
+            "API-S10-SECONDARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-S10-02-PROCESS",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-S10-PRIMARY",
+            "API-S10-SECONDARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-S10-03-TIMEOUT",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-S10-PRIMARY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:design:s10"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:30:00Z",
+      "signature_ref": "review:phase1:security:s10"
+    }
+  ]
+}

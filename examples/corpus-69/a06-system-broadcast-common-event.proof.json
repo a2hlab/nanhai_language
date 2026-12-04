@@ -1,0 +1,218 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-AMS-A06",
+  "req_revision": 1,
+  "req_sha256": "76784befd5dc24e5a33dba2f99edbf977de18b7e3bdb60496d0474b988c766c2",
+  "attempt_id": "7bfd1cedfa724029f441ae9673445ed61243d9d3b54a82306ad64e7cdfd7bb87",
+  "realization_digest": "ffd1b06ef851b802cf383e728e6b536123ba33439e931df8a82c690b45eabc53",
+  "context_digest": "2a01dc460ce9a3d17bffc0985b9ba06b45db32c1600da2cee0d92fc5518f3a30",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim cold wakeup of arbitrary static manifest BroadcastReceivers outside OH StaticSubscriber whitelist.",
+    "Does not claim PC, Tablet, or Multi-Display broadcast interop.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T1",
+      "template": "TEMPLATE_B"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "BEHAVIORAL",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "垫片",
+      "适配",
+      "读投影",
+      "桥代行",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-11",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.a06.broadcast.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 IActivityManager.registerReceiverWithFeature/broadcastIntentWithFeature and OH 7.0.0.39 CommonEventManager Subscribe/Publish verified with real SHA-256.",
+      "evidence_refs": [
+        "forward-specs/a06-system-broadcast-common-event.req.yaml"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; HB-09 ordered constexpr action table + HB-06 CommonEventManager adapter; TRACK_B eligible.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Protected/sticky broadcast spoofing blocked fail-closed; threats mapped to UNEXPECTED_UID, PROCESS_KILL, and SERVICE_RESTART.",
+      "evidence_refs": [
+        "forward-specs/a06-system-broadcast-common-event.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on Linux build node, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment hash verification and one-click Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android A-06 probe execution on reference device and DAYU600 OH 7.0.0.39.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-A06-WHITELIST-RECV",
+        "AST-A06-PROTECTED-DENY",
+        "AST-A06-SUB-RECLAIM"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending A-06 G7 fault injection drills with fault_observed=true.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-A06-ROGUE-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-A06-BROADCAST-INTENT"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A06-KILL-RCV",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-A06-REGISTER-RCV"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A06-CES-RESTART",
+          "fault_type": "SERVICE_RESTART",
+          "bound_apis": [
+            "API-A06-REGISTER-RCV"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:20:00Z",
+      "signature_ref": "review:phase1:design:a-06"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:security:a-06"
+    }
+  ]
+}

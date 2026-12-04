@@ -1,0 +1,200 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-09",
+  "req_revision": 1,
+  "req_sha256": "df89881c323c51c669808f773b31fd00adbf6b7fb83f540d915d2f618e6989ed",
+  "attempt_id": "26f17a18bda02d52619047f2c47b63aafaefcfdad63f5f8b8efcb668ddca027c",
+  "realization_digest": "935d3c81c010236e010ffaac2ec62154969cd998410c5e1209d43d25c5c30003",
+  "context_digest": "ba22d923fedb8a9aa15bf142a7fbf5a43adf4d3bed324f1bf44eeb761ae9daaf",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Explicitly accepts native SceneBoard cross-task transition animations; cross-task custom shared-element overrides are not promised.",
+    "Same-task animation fidelity is tracked independently in companion REQ-WMS-W3-09-INTRATASK.",
+    "Phase II build, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X3",
+      "Y": "Y1",
+      "Z": "Z1",
+      "T": "T0",
+      "template": "TEMPLATE_G"
+    },
+    "disposition": "REJECTED",
+    "refusal_kind": "PLATFORM_DIFF_ACCEPTED",
+    "mismatch_set": [
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "冲突仲裁",
+      "空对象",
+      "读投影"
+    ],
+    "arch_patterns": [
+      "P-10.S1",
+      "P-11"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w309.crosstask_diff.accepted"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "W3-09 explicitly accepts native SceneBoard cross-task transitions under TEMPLATE_G while enforcing zero plaintext snapshot for FLAG_SECURE pages.",
+      "evidence_refs": [
+        "forward-specs/w309-secure-flag-capture.req.yaml",
+        "examples/wms/WMS-SRS.md#REQ-WMS-W3-09"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS WMS patches; SceneBoard cross-task choreography untouched; intra-task custom animations isolated in companion REQ-WMS-W3-09-INTRATASK.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-09"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "FLAG_SECURE zero-snapshot and mid-transition crash cleanup invariants mapped to G7 cases.",
+      "evidence_refs": [
+        "forward-specs/w309-secure-flag-capture.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit tests.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device atomic manifest deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B PASS under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 cross-task transition and FLAG_SECURE snapshot audit on target hardware.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W309-NATIVE-SMOOTH",
+        "AST-W309-ZERO-SECURE-SNAP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance zero-regression matrix and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending FLAG_SECURE switch and mid-transition SIGKILL fault injections.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W309-SECURE-NOSNAP",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W309-OVERRIDE-TRANS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W309-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-W309-ACT-OPTS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:55:00Z",
+      "signature_ref": "review:phase1:design:w309-secure-flag-capture"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:security:w309-secure-flag-capture"
+    }
+  ]
+}

@@ -1,0 +1,252 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-07"
+diff_id: "W3-07"
+revision: 1
+title: "Edge System Gesture Exclusion Timed Lease, Focus/IME Arbitration & Automatic Recovery (W3-07)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android View.setSystemGestureExclusionRects requests fine-grained edge rectangles, whereas OpenHarmony exposes only asynchronous window-level SetGestureBackEnabled with no app callback; bridge must enforce focus-bound timed lease with monotonic generation ordering and guaranteed recovery on focus loss, IME/security overlay switch, or process death."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-07"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-07"
+    - "spec/03-DESIGN-PATTERNS.md#P-04"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-W307-EXCLUSION-RECTS"
+    fqn: "android.view.View"
+    method_signature: "void setSystemGestureExclusionRects(List<Rect> rects)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/View.java"
+      line_start: 1
+      line_end: 80
+      symbol: "View.setSystemGestureExclusionRects"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/wmserver/src/scene_session_manager.cpp"
+      line_start: 7030
+      line_end: 7060
+      symbol: "SceneSessionManager::SetGestureBackEnabled"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+scenarios:
+  - scenario_id: "SCN-W307-FULLSCREEN-LEASE"
+    title: "Fullscreen eligible window acquires focus-bound timed gesture suppression lease"
+    api_refs:
+      - "API-W307-EXCLUSION-RECTS"
+    expected_behavior: "Focused fullscreen game or canvas app calling setSystemGestureExclusionRects acquires a bounded GestureLease with monotonic generation, suppressing accidental edge back gesture while preserving in-app back navigation."
+  - scenario_id: "SCN-W307-AUTO-RECOVER"
+    title: "Focus loss, security/IME interruption, TTL expiry, or process kill restores system back gesture"
+    api_refs:
+      - "API-W307-EXCLUSION-RECTS"
+    expected_behavior: "Upon focus loss, security page/IME overlay switch, lease timeout, or process death, bridge restores SetGestureBackEnabled(true) within 500ms without out-of-order async PostTask clobbering."
+non_goals:
+  - "Arbitrary sub-window partial rectangle exclusion on non-fullscreen standard pages (explicitly disclosed window-level approximation residual)"
+  - "Permanent disabling of OpenHarmony system back gesture"
+  - "Source patches to OHOS SceneSessionManager"
+dependencies:
+  nodes:
+    - node_id: "NODE-W307-LEASE-MGR"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-OH-GESTURE-CTRL"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/window"
+  edges:
+    - from: "NODE-W307-LEASE-MGR"
+      to: "NODE-OH-GESTURE-CTRL"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.scene_session.gesture_back_enabled_state"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W307-LEASE-SUPPRESS"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-W307-EXCLUSION-RECTS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "input_edge_swipe_suppressed_while_fullscreen_focused"
+    description: "Focused fullscreen window with active GestureLease suppresses edge back gesture without trapping user."
+  - assertion_id: "AST-W307-UNFOCUSED-REJECT"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W307-EXCLUSION-RECTS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "unfocused_or_mismatched_uid_lease_request_denied"
+    description: "Background or mismatched UID window cannot suppress host system edge back gesture."
+  - assertion_id: "AST-W307-TTL-FOCUS-KILL-RECOVER"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W307-EXCLUSION-RECTS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "input_edge_swipe_restored_within_500ms"
+    description: "Lease TTL expiry, focus/security-page switch, or SIGKILL restores system edge back gesture within 500ms."
+nfr:
+  performance:
+    - metric_id: "gesture_restore_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 500
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_window_hidumper_gesture_state"
+      - "hb12_input_swipe_probe_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_system_navigation_escape_reachability"
+  trust_boundaries:
+    - "fullscreen_android_app_to_oh_gesture_back_controller"
+  attackers:
+    - "ransomware_or_trap_app_attempting_permanent_back_gesture_lockout"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-W307-BACK-TRAP"
+      severity: "HIGH"
+      category: "DENIAL_SIDE_EFFECT"
+      mitigation: "Enforce finite GestureLease TTL watchdog, focus/security-page immediate restore, and monotonic generation counter guarding OH PostTask ordering."
+      assertion_ids:
+        - "AST-W307-TTL-FOCUS-KILL-RECOVER"
+      g7_case_ids:
+        - "FLT-W307-TTL-RECOVER"
+        - "FLT-W307-FOCUS-LOST"
+        - "FLT-W307-KILL"
+    - threat_id: "THR-W307-CROSS-UID-HIJACK"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bind GestureLease strictly to focused window owner UID and session token; reject cross-UID toggle calls."
+      assertion_ids:
+        - "AST-W307-UNFOCUSED-REJECT"
+      g7_case_ids:
+        - "FLT-W307-UID"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log window token generation and lease transitions only; never log IME text or touch keystroke sequences."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/GestureExclusionLeaseManager.java"
+    - "src/framework/app-bridge/window/java/WindowSessionAdapter.java"
+    - "deploy/fragments/REQ-WMS-W3-07.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w307.gesture_lease.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W307-LEASE-SUPPRESS"
+    - "AST-W307-UNFOCUSED-REJECT"
+    - "AST-W307-TTL-FOCUS-KILL-RECOVER"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W307-TTL-RECOVER"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Hold fullscreen lease until watchdog TTL expires and confirm edge swipe triggers system back navigation."
+      assertion_ids:
+        - "AST-W307-TTL-FOCUS-KILL-RECOVER"
+    - case_id: "FLT-W307-FOCUS-LOST"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Interrupt focused fullscreen app with security page or system dialog and confirm immediate gesture back restoration."
+      assertion_ids:
+        - "AST-W307-TTL-FOCUS-KILL-RECOVER"
+    - case_id: "FLT-W307-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Send SIGKILL to fullscreen lease owner and verify edge swipe works normally within 500ms."
+      assertion_ids:
+        - "AST-W307-TTL-FOCUS-KILL-RECOVER"
+    - case_id: "FLT-W307-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Attempt gesture suppression from non-owner/background UID and confirm deterministic rejection."
+      assertion_ids:
+        - "AST-W307-UNFOCUSED-REJECT"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Track B Architecture-First v3.0 contract card for W3-07 edge gesture exclusion timed lease and focus/IME-safe recovery (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

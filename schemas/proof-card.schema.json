@@ -161,7 +161,7 @@
           "type": "array",
           "minItems": 1,
           "uniqueItems": true,
-          "items": { "type": "string", "pattern": "^HB-(0[1-9]|1[0-2])$" }
+          "items": { "type": "string", "pattern": "^HB-(0[1-9]|1[0-2])(\\.S[1-9])?$" }
         },
         "deployment_vehicles": {
           "type": "array",

@@ -1,0 +1,274 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A04"
+diff_id: "A-04"
+revision: 1
+title: "Cross-Process Service Launch & Bind Lease Ledger over OH Ability Connection (A-04)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Without Android system_server AMS, cross-process startService/bindServiceInstance cannot resolve declared routes, bind caller/owner/installGeneration leases, or deliver real target-process Binder tokens. Bridge must maintain a bounded serviceLease ledger in D_B reusing OH ConnectAbility/StartExtensionAbility without building a second global Service system."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-01"
+    - "examples/differences-69.json#A-04"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A04-START-SERVICE"
+    fqn: "android.app.IActivityManager"
+    method_signature: "ComponentName startService(IApplicationThread caller, Intent service, String resolvedType, boolean requireForeground, String callingPackage, String callingFeatureId, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 226
+      line_end: 230
+      symbol: "IActivityManager.startService"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 4072
+      line_end: 4092
+      symbol: "AbilityManagerService::StartExtensionAbility"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+  - api_id: "API-A04-BIND-SERVICE"
+    fqn: "android.app.IActivityManager"
+    method_signature: "int bindServiceInstance(IApplicationThread caller, IBinder token, Intent service, String resolvedType, IServiceConnection connection, long flags, String instanceName, String callingPackage, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 237
+      line_end: 241
+      symbol: "IActivityManager.bindServiceInstance"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 5783
+      line_end: 5805
+      symbol: "AbilityManagerService::ConnectAbility"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+scenarios:
+  - scenario_id: "SCN-A04-BIND-ROUNDTRIP"
+    title: "Declared cross-process Android service launch and direct Binder handoff"
+    api_refs:
+      - "API-A04-START-SERVICE"
+      - "API-A04-BIND-SERVICE"
+    expected_behavior: "Authorized caller binds declared Android service route via serviceLease ledger and OH ConnectAbility; client receives authentic target-process Binder and invokes IPC directly."
+  - scenario_id: "SCN-A04-UNDECLARED-DENY"
+    title: "Undeclared route or foreign UID Binder hijack refusal"
+    api_refs:
+      - "API-A04-START-SERVICE"
+      - "API-A04-BIND-SERVICE"
+    expected_behavior: "Unexported/undeclared service route, mismatched installGeneration, or rogue UID attempting to claim a serviceLease is rejected fail-closed with SecurityException and zero host mutation."
+non_goals:
+  - "General unrestricted background service spawning bypassing OH energy policies"
+  - "Direct OHOS AbilityManagerService core modifications (narrow route gating stays scoped to A-02)"
+  - "Cross-user service binding across secondary OS user profiles"
+dependencies:
+  nodes:
+    - node_id: "NODE-A04-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-A04-LEASE-LEDGER"
+      kind: "SHARED_RESOURCE"
+      owner_domain: "bridge-daemon/service-lease"
+    - node_id: "NODE-OH-AMS"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/ability_runtime"
+  edges:
+    - from: "NODE-A04-ADAPTER"
+      to: "NODE-A04-LEASE-LEDGER"
+      relation: "CALLS"
+    - from: "NODE-A04-LEASE-LEDGER"
+      to: "NODE-OH-AMS"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.db.service_lease_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-A04-BIND-DIRECT-IPC"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A04-START-SERVICE"
+      - "API-A04-BIND-SERVICE"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_ability_hidumper_and_hb12_bind_probe"
+    description: "Cross-process bindServiceInstance establishes connection bound to real target process Binder and executes roundtrip IPC."
+  - assertion_id: "AST-A04-ROUTE-UID-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A04-START-SERVICE"
+      - "API-A04-BIND-SERVICE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_lease_audit"
+    description: "Undeclared route, stale installGeneration, or foreign callingUid receives SecurityException with zero active serviceLease mutation."
+  - assertion_id: "AST-A04-DEATH-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A04-BIND-SERVICE"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_ability_hidumper_and_lease_count_zero"
+    description: "SIGKILL of target service or client triggers onServiceDisconnected and reclaims serviceLease within 2000ms."
+nfr:
+  performance:
+    - metric_id: "service_bind_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "service_lease_hard_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ability_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "cross_process_service_binder_tokens_and_leases"
+  trust_boundaries:
+    - "client_uid_to_service_lease_daemon_to_target_uid"
+  attackers:
+    - "unprivileged_app_hijacking_unexported_service_binder"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-A04-BINDER-HIJACK"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Validate caller UID, declared exported/permission route metadata, signature index, and monotonic installGeneration before issuing serviceLease."
+      assertion_ids:
+        - "AST-A04-ROUTE-UID-DENY"
+      g7_case_ids:
+        - "FLT-A04-ROGUE-UID"
+    - threat_id: "THR-A04-ORPHAN-LEASE"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind serviceLease to bidirectional HB-04 DeathRecipient and bounded connection handshake TTL; reclaim idempotently on death."
+      assertion_ids:
+        - "AST-A04-DEATH-RECLAIM"
+      g7_case_ids:
+        - "FLT-A04-KILL-SVC"
+        - "FLT-A04-BIND-TTL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log Intent extras payload; log component hash, callingUid, generation, and lease state only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/service_bind/"
+    - "src/daemon/bridge-ledger/service_lease_ledger.cpp"
+    - "deploy/fragments/REQ-AMS-A04.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a04.service_bind.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A04-BIND-DIRECT-IPC"
+    - "AST-A04-ROUTE-UID-DENY"
+    - "AST-A04-DEATH-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A04-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke bindServiceInstance from foreign UID or on unexported route and confirm SecurityException with zero lease creation."
+      assertion_ids:
+        - "AST-A04-ROUTE-UID-DENY"
+    - case_id: "FLT-A04-KILL-SVC"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL bound target service process and verify onServiceDisconnected delivery plus lease count return to zero within 2000ms."
+      assertion_ids:
+        - "AST-A04-DEATH-RECLAIM"
+    - case_id: "FLT-A04-BIND-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Stall target service onBind handshake past TTL and verify pending serviceLease expires cleanly without hung connection."
+      assertion_ids:
+        - "AST-A04-DEATH-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:05:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:15:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 AMS A-04 v3.0 architecture-first requirement specification (AOSP 17 <-> OH 7.0.0.39 local-tree verified anchors)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

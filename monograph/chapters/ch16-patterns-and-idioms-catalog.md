@@ -248,6 +248,26 @@ flowchart LR
 
 **七、反例与追溯。** **反例 P-13-A**：旧代事务在新同步组上执行，破坏代际不变量，必须在入口拒绝并记录。**反例 P-13-B**：拥有者死亡后监听者仍保留已停放事务，说明联合回收失败，应取消事务并恢复外部状态。六维映射：$\mathcal{Q}_1$ 事务语义/残差、$\mathcal{Q}_2$ 三方身份与零副作用拒绝、$\mathcal{Q}_3$ 协调与驻留成本、$\mathcal{Q}_4$ 超时/联合死亡恢复、$\mathcal{Q}_5$ 私有链替代全局服务、$\mathcal{Q}_6$ 不同进程拓扑的契约复用。历史谱系与 Wine 同步原语演进、Waydroid 共享缓冲协调交叉阅读；当代锚点为 `W3-03` 跨窗同步与停放事务。**[LOCAL_TREE_VERIFIED]**
 
+## 16.3A HB-06.S1：动态装载守卫的可证伪边界
+
+`HB-06.S1` 是 v5.0.0 对 `HB-06` 的安全特化，不增加第十三项工程惯用法，也不派生新的架构模式。它解决的是跨编译世界动态装载在 ABI 校验之前的输入信任问题：即使函数表具有版本和尺寸校验，攻击者仍可能借助相对路径、目录穿越或前缀相似路径诱导装载非授权对象。因此，正确顺序必须是“路径语法与前缀守卫 → 动态装载 → 符号与 ABI 校验 → 宿主行为证据”，不能倒序补检。**[AXIOMATIC_PROOF]**
+
+通用规范只要求部署声明的允许前缀、分隔符边界与装载前校验，不在 OS 无关层预置平台目录。当前 AOSP/OH Profile 的生产前缀为 `/system/lib64/`、`/vendor/lib64/`、`/odm/lib64/`。守卫必须在文件系统解析和 `dlopen` 之前拒绝空串、相对路径、控制字符、反斜杠、任意 `..` 分量、重复分隔符与前缀外路径。`/system/lib64-evil/` 不因字符串前缀相同而合法；`/system/lib64/../../tmp/evil.so` 不得先规范化再假定安全。测试前缀由 `BRIDGE_HOST_TEST_TMP_PREFIX` 显式注入，必须以 `/` 结尾、限定于专属子目录且严禁等于公共可写 `/tmp/`；生产不得继承该测试前缀。**[LOCAL_TREE_VERIFIED]**
+
+失败语义必须分离：非法路径在接触装载器前返回 `INVALID_ARG`；通过路径守卫后发生的不存在、依赖或符号装载失败返回 `BACKEND_UNAVAILABLE`，ABI 不匹配可保留专用子码。若将两者统一报告为“库不可用”，路径攻击与正常运维故障便失去可区分性。路径合法也不等于库可信，所有权、签名、函数行为和真实设备效果仍须独立证据。**[AXIOMATIC_PROOF]**
+
+反例一：实现只检查字符串以 `/system/lib64/` 开头，却不排除 `..` 分量，仍可能逃逸白名单，属于伪守卫。反例二：实现将非法路径与合法但缺失的库都映射为 `BACKEND_UNAVAILABLE`，虽可能阻止装载，却破坏错误分类和可机检安全契约，不能判定为等价实现。**[LOCAL_TREE_VERIFIED]**
+
+```mermaid
+flowchart LR
+  P["Untrusted library path"] --> G{"HB-06.S1 syntax and prefix guard"}
+  G -->|"invalid or traversal"| I["INVALID_ARG before dlopen"]
+  G -->|"allowed absolute path"| D["Bounded dlopen"]
+  D -->|"load or symbol failure"| B["BACKEND_UNAVAILABLE"]
+  D --> A["Version and struct size validation"]
+  A --> E["Independent host and device evidence"]
+```
+
 ## 16.3 十二项工程惯用法：语言边界的可复用实现纪律
 
 工程惯用法位于 $C4$ 实例实现层，不与 $C3$ 模式不变量竞争命名权。以下七段压缩为“目的、触发、前置、结构、协作、代价、反例与追溯”七项，所有代码符号仅转述本地规范 Cookbook，不表示本章重新审计其实现仓库。**[LOCAL_TREE_VERIFIED]**

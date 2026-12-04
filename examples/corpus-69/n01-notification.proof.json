@@ -1,0 +1,236 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-NOTIF-N01",
+  "req_revision": 1,
+  "req_sha256": "83c652ab2705b26b05aa82a45e5f79d6b39df3dd7e97751773c9196fba6c4695",
+  "attempt_id": "7111e67add5398c61e8ea402d2e3f2ba988adf8bcf5b6d26c89058ea5e9d1990",
+  "realization_digest": "4cbb108ba80ba2a8143d28a18998202837299021d2ac22737f2842b62f6b23a6",
+  "context_digest": "f7328b5fcf8ae53c9cee810660710426cb1cf9449ddfcb690289bf6e8975209e",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim arbitrary custom RemoteViews injection into native OH SystemUI notification shade (degraded to standard ANS text template).",
+    "Does not claim SystemUI NotificationListenerService cross-app interception or global DND modification (sovereignty redlines).",
+    "Does not claim PC, Tablet, or Multi-Display notification interop (unverified form factors).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "BEHAVIORAL",
+      "SEMANTIC",
+      "QOS"
+    ],
+    "nine_operations": [
+      "垫片",
+      "适配",
+      "读投影",
+      "桥代行",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-06",
+      "P-11",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.n01.notification.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 INotificationManager.aidl and OH 7.0.0.39 NotificationHelper/notification.h anchors verified with real SHA-256; SG-4 rate/TTL/lockscreen contract frozen.",
+      "evidence_refs": [
+        "forward-specs/n01-notification.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-06"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero-patch OH ANS adapter shared with W3-01 background Toast fallback via HB-06; preserves ChannelStore/ToastQueue host-testable logic; Kill-Switch armed.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-06",
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-01"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Unforgeable package attribution via checkCallerIsSameApp + OH ANS kernel UID; SG-4 lockscreen redaction, rate bucket, and TTL mapped to G7 cases.",
+      "evidence_refs": [
+        "forward-specs/n01-notification.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on Linux build node, SBOM generation, and host unit/mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending DAYU600 deployment artifact SHA-256 verification and one-click Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android notification publish/cancel/SG-4 probe on reference device and DAYU600 OH 7.0.0.39.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-NOTIF-ROUNDTRIP",
+        "AST-NOTIF-SG4-LOCK-FLOOD",
+        "AST-NOTIF-SPOOF-DENY",
+        "AST-NOTIF-KILL-CLEANUP"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending spoofed UID denial, lockscreen redaction, 50-burst rate/TTL drop, and SIGKILL handle cleanup fault injection.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-NOTIF-SPOOF-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-NOTIF-ENQUEUE",
+            "API-NOTIF-ENABLED"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-NOTIF-LOCKSCREEN",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-NOTIF-ENQUEUE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-NOTIF-FLOOD-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-NOTIF-ENQUEUE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-NOTIF-KILL-PROC",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-NOTIF-ENQUEUE",
+            "API-NOTIF-CANCEL"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:05:00Z",
+      "signature_ref": "review:phase1:design:n01-notification"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:10:00Z",
+      "signature_ref": "review:phase1:security:n01-notification"
+    }
+  ]
+}

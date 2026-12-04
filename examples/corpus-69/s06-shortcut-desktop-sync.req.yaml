@@ -1,0 +1,238 @@
+schema: "bridge-req/v3"
+req_id: "REQ-SHORTCUT-S06"
+diff_id: "S-06"
+revision: 1
+title: "Dynamic & Static Shortcut Desktop Placement & Uninstall Sync via OH BMS (S-06)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Dynamic Android shortcuts published via setDynamicShortcuts do not materialize on OpenHarmony desktop launcher and risk leaving stale icons on uninstall; bridge must delegate to IBundleMgr::AddDesktopShortcutInfo / DeleteDesktopShortcutInfo coupled to package lifecycle."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#S-06"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-S06-SET-DYNAMIC"
+    fqn: "android.content.pm.IShortcutService"
+    method_signature: "boolean setDynamicShortcuts(String packageName, ParceledListSlice shortcutInfoList, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IShortcutService.aidl"
+      line_start: 26
+      line_end: 30
+      symbol: "IShortcutService.setDynamicShortcuts"
+      blob_sha256: "cc6c6a09ca2712565fe95084452f575cf6cb638edb2a63b4193032e10642fc00"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/interfaces/inner_api/appexecfwk_core/include/bundlemgr/bundle_mgr_interface.h"
+      line_start: 1953
+      line_end: 1958
+      symbol: "IBundleMgr::AddDesktopShortcutInfo"
+      blob_sha256: "9109d064284344c517ac9adda024bcf619f85b8918f755c267b400c239027d96"
+  - api_id: "API-S06-REM-DYNAMIC"
+    fqn: "android.content.pm.IShortcutService"
+    method_signature: "void removeDynamicShortcuts(String packageName, List<String> shortcutIds, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IShortcutService.aidl"
+      line_start: 32
+      line_end: 36
+      symbol: "IShortcutService.removeDynamicShortcuts"
+      blob_sha256: "cc6c6a09ca2712565fe95084452f575cf6cb638edb2a63b4193032e10642fc00"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/interfaces/inner_api/appexecfwk_core/include/bundlemgr/bundle_mgr_interface.h"
+      line_start: 1959
+      line_end: 1965
+      symbol: "IBundleMgr::DeleteDesktopShortcutInfo"
+      blob_sha256: "9109d064284344c517ac9adda024bcf619f85b8918f755c267b400c239027d96"
+scenarios:
+  - scenario_id: "SCN-S06-DESKTOP-ADD-REMOVE"
+    title: "Dynamic shortcut creation and removal synchronize atomically with host desktop and package uninstall"
+    api_refs:
+      - "API-S06-SET-DYNAMIC"
+      - "API-S06-REM-DYNAMIC"
+    expected_behavior: "Published dynamic shortcuts register in OH BMS desktop list up to bounded per-app quota; removeDynamicShortcuts or APK uninstall removes all corresponding host desktop shortcuts."
+non_goals:
+  - "Exceeding OpenHarmony per-bundle desktop shortcut quota limits"
+  - "Persisting shortcuts after owning APK is uninstalled"
+dependencies:
+  nodes:
+    - node_id: "NODE-S06-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/shortcut"
+    - node_id: "NODE-OH-BMS-DESKTOP"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bms"
+  edges:
+    - from: "NODE-S06-ADAPTER"
+      to: "NODE-OH-BMS-DESKTOP"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.bms.desktop_shortcut_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S06-DESKTOP-SYNC"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-S06-SET-DYNAMIC"
+      - "API-S06-REM-DYNAMIC"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_bms_desktop_shortcut_hidumper_roundtrip"
+    description: "Dynamic shortcuts appear in OH BMS desktop list and disappear cleanly on removeDynamicShortcuts."
+  - assertion_id: "AST-S06-UNINSTALL-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-S06-REM-DYNAMIC"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_bms_zero_orphan_shortcut_after_kill_or_uninstall"
+    description: "Process kill or package uninstall leaves zero orphan desktop shortcuts in OH BMS."
+nfr:
+  performance:
+    - metric_id: "shortcut_sync_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_bms_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_desktop_icon_hygiene"
+  trust_boundaries:
+    - "android_shortcut_adapter_to_oh_bms"
+  attackers:
+    - "adware_spamming_unbounded_desktop_shortcuts"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-S06-ORPHAN-ICON"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Enforce bounded per-package shortcut quota and bind DeleteDesktopShortcutInfo to uninstall/death hooks."
+      assertion_ids:
+        - "AST-S06-UNINSTALL-RECLAIM"
+      g7_case_ids:
+        - "FLT-S06-KILL"
+        - "FLT-S06-BMS-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log shortcut counts and bundle IDs only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/shortcut/"
+    - "deploy/fragments/REQ-SHORTCUT-S06.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s06.shortcut_desktop.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S06-DESKTOP-SYNC"
+    - "AST-S06-UNINSTALL-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S06-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL caller and confirm zero half-committed shortcut records."
+      assertion_ids:
+        - "AST-S06-UNINSTALL-RECLAIM"
+    - case_id: "FLT-S06-BMS-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart BMS proxy connection and verify shortcut sync reconciles cleanly."
+      assertion_ids:
+        - "AST-S06-UNINSTALL-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:02:00Z"
+  approved_at: "2026-12-03T16:05:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-5 Architecture-First v3.0 contract card for S-06 dynamic shortcut desktop placement & lifecycle sync (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

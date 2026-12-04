@@ -1,0 +1,212 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-CLIPBOARD-S03",
+  "req_revision": 1,
+  "req_sha256": "fe8769a5add61f96ff88ccb8a4828c94e8cb2678836ca23dd55ba01f98124814",
+  "attempt_id": "9a1c3f5b7d9e1024a840504e394dd6cf70cc2017bd7dc58fcf40ea2c81dd0b6d",
+  "realization_digest": "1dcbdde41de168b49ccaa0ebc51f1f381b3cfa16725b6c4cb1e3c725bce6780e",
+  "context_digest": "f0304eb4dc5eda05761c59832d65b6eb66d0d8ba74a557dcc09c31dd0da7dda4",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim PC, Tablet, or Multi-Display clipboard interoperability (unverified form factors).",
+    "Does not claim cross-device distributed pasteboard sync or ContentProvider URI grant persistence.",
+    "Contract anchors lock AOSP 17 (API 37); cross-version delta vs Pixel 9 Android 15 reference profile is explicitly bounded and must be re-baselined upon API 37 reference hardware availability.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T1",
+      "template": "TEMPLATE_B"
+    },
+    "disposition": "SUPPORTED",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "垫片",
+      "适配",
+      "读投影",
+      "桥代行",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-11",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-06.S1",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.s03.clipboard.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP IClipboard and OH Pasteboard NDK anchors verified; mismatch taxonomy, latency budget (p95<=15ms), and non-goals frozen.",
+      "evidence_refs": [
+        "examples/s03-clipboard.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-11"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Pure Adaptor via dlopen(oh_pasteboard.h) with 0 OHOS patches, native OHOS path non-interference, and persist.bridge.s03.clipboard.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#HB-06"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Background read authorization delegated strictly to OH Pasteboard SA & AccessToken; zero plaintext payload logging; threats mapped to G7 UNEXPECTED_UID and PROCESS_KILL cases.",
+      "evidence_refs": [
+        "examples/s03-clipboard.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android clipboard probe execution on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-CLIP-TEXT-ROUNDTRIP",
+        "AST-CLIP-BG-DENY",
+        "AST-CLIP-LISTENER-RECLAIM"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending unprivileged UID denial and SIGKILL subscriber reclamation fault injection.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-CLIP-BG-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-CLIP-GET"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-CLIP-KILL-SUB",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-CLIP-GET"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T12:35:00Z",
+      "signature_ref": "review:phase1:design:s03"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T12:40:00Z",
+      "signature_ref": "review:phase1:security:s03"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-PMS-11",
+  "req_revision": 1,
+  "req_sha256": "7dfef63a118352992f38fb71b3774c3e71bca62841ad8bb7eb41b87bdc9fd876",
+  "attempt_id": "7599c0c34fe990440e0831eb23ab9212add75e5ce9de3bcf3ef8e4b13f79176c",
+  "realization_digest": "b8a77832366e384b29f31458be9d3216c66beba38625c141c4723b201a601463",
+  "context_digest": "9ae5f3efbb1993d6745b8cb177eb4baa2351952ee00a6b995c419a6220aab9c7",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim unrestricted global package enumeration without host privileged permission.",
+    "Does not claim cross-user package enumeration across secondary OS accounts.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "读投影",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-02",
+      "P-10"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.pms11.package_enum.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP IPackageManager (getInstalledApplications/getInstalledPackages) and OH BundleMgrHostImpl anchors verified; EMPTY/FILTERED/UNAVAILABLE contract frozen.",
+      "evidence_refs": [
+        "forward-specs/pms11-installed-packages-enum.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-02"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; TRACK_B projection over official BMS index with persist.bridge.pms11.package_enum.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-02"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Enforces PMS-01 visibility whitelist and kernel callingUid check; prevents ghost entries on uninstall or BMS restart.",
+      "evidence_refs": [
+        "forward-specs/pms11-installed-packages-enum.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android installed-package enumeration probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-PMS11-SUBSET-ACCURACY",
+        "AST-PMS11-NO-CROSS-UID-LEAK",
+        "AST-PMS11-INDEX-REFRESH"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending unprivileged enumeration filtering, BMS restart recovery, and uninstall/revocation refresh drills.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-PMS11-SPOOF-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-PMS11-GET-INSTALLED-APPS",
+            "API-PMS11-GET-INSTALLED-PKGS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS11-BMS-RESTART",
+          "fault_type": "SERVICE_RESTART",
+          "bound_apis": [
+            "API-PMS11-GET-INSTALLED-PKGS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS11-REVOKE-INDEX",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-PMS11-GET-INSTALLED-PKGS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:design:pms-11"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:30:00Z",
+      "signature_ref": "review:phase1:security:pms-11"
+    }
+  ]
+}

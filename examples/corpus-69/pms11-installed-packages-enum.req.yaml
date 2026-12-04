@@ -1,0 +1,272 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-11"
+diff_id: "PMS-11"
+revision: 1
+title: "Android Installed Application Enumeration Honest Subset Projection (PMS-11)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony BMS gates global bundle enumeration behind privileged permissions and prior Android adapters conflated query failure (null) with an empty installed list; bridge must project the caller-visible subset via AndroidPackageResolver obeying PMS-01 visibility rules and explicitly distinguish EMPTY, FILTERED_OUT, and UNAVAILABLE states."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-02"
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+    - "examples/differences-69.json#PMS-11"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS11-GET-INSTALLED-APPS"
+    fqn: "android.content.pm.IPackageManager"
+    method_signature: "ParceledListSlice getInstalledApplications(long flags, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageManager.aidl"
+      line_start: 182
+      line_end: 182
+      symbol: "IPackageManager.getInstalledApplications"
+      blob_sha256: "687e427298b8b8be79599eca8765fd151913c929a3b84f42f14f762f3b73c129"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_mgr_host_impl.cpp"
+      line_start: 267
+      line_end: 300
+      symbol: "BundleMgrHostImpl::GetApplicationInfos"
+      blob_sha256: "5af2cae916ec9ad9269889557212c0e08d605cfe3fe5784173252d12c9031538"
+  - api_id: "API-PMS11-GET-INSTALLED-PKGS"
+    fqn: "android.content.pm.IPackageManager"
+    method_signature: "PackageInfoList getInstalledPackages(long flags, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/IPackageManager.aidl"
+      line_start: 161
+      line_end: 162
+      symbol: "IPackageManager.getInstalledPackages"
+      blob_sha256: "687e427298b8b8be79599eca8765fd151913c929a3b84f42f14f762f3b73c129"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_mgr_host_impl.cpp"
+      line_start: 640
+      line_end: 672
+      symbol: "BundleMgrHostImpl::GetBundleInfos"
+      blob_sha256: "5af2cae916ec9ad9269889557212c0e08d605cfe3fe5784173252d12c9031538"
+scenarios:
+  - scenario_id: "SCN-PMS11-VISIBLE-SUBSET"
+    title: "Caller enumerates its own package and visibility-permitted packages with accurate GID and version metadata"
+    api_refs:
+      - "API-PMS11-GET-INSTALLED-APPS"
+      - "API-PMS11-GET-INSTALLED-PKGS"
+    expected_behavior: "Returns non-null list containing self and PMS-01-permitted packages with accurate versionCode, installGeneration, and ABI metadata."
+  - scenario_id: "SCN-PMS11-NULL-VS-EMPTY-DISTINCTION"
+    title: "Host BMS unavailability never impersonates a valid empty package list"
+    api_refs:
+      - "API-PMS11-GET-INSTALLED-APPS"
+      - "API-PMS11-GET-INSTALLED-PKGS"
+    expected_behavior: "When BMS is unreachable, adapter reports structured unavailability telemetry rather than returning a deceptive empty list; unauthorized callers never receive unfiltered foreign packages."
+non_goals:
+  - "Bypassing OpenHarmony GET_BUNDLE_INFO_PRIVILEGED gate for unprivileged callers"
+  - "Hardcoding commercial package names into enumeration responses"
+  - "Patching OpenHarmony BundleMgrHostImpl"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS11-ENUM-RESOLVER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-BMS-ENUM"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bundle_framework"
+  edges:
+    - from: "NODE-PMS11-ENUM-RESOLVER"
+      to: "NODE-OH-BMS-ENUM"
+      relation: "CALLS"
+  shared_resources:
+    - "app.pms.package_index_readonly_projection"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS11-SUBSET-ACCURACY"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-PMS11-GET-INSTALLED-APPS"
+      - "API-PMS11-GET-INSTALLED-PKGS"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_bms_hidumper_and_hb12_enum_probe"
+    description: "Returned package list matches self plus PMS-01 visible packages with zero missing self-entry and zero package-name hardcoding."
+  - assertion_id: "AST-PMS11-NO-CROSS-UID-LEAK"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS11-GET-INSTALLED-APPS"
+      - "API-PMS11-GET-INSTALLED-PKGS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_filtered_subset_no_leak"
+    description: "Unprivileged caller cannot enumerate undeclared third-party packages or spoof another callingUid."
+  - assertion_id: "AST-PMS11-INDEX-REFRESH"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-PMS11-GET-INSTALLED-PKGS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_post_uninstall_and_bms_restart_index_sync"
+    description: "Package uninstall, permission revocation, or BMS restart refreshes index cleanly with zero ghost package entries."
+nfr:
+  performance:
+    - metric_id: "installed_packages_enum_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 30
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "package_index_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_bms_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "installed_app_inventory_privacy"
+  trust_boundaries:
+    - "android_app_to_oh_bms_enumeration"
+  attackers:
+    - "unprivileged_app_harvesting_installed_app_list"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.QUERY_ALL_PACKAGES"
+      oh_permission: "ohos.permission.GET_BUNDLE_INFO_PRIVILEGED"
+      authoritative_enforcer: "oh_bms_and_accesstoken"
+      revocation_assertion_id: "AST-PMS11-NO-CROSS-UID-LEAK"
+  threats:
+    - threat_id: "THR-PMS11-INVENTORY-HARVEST"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Apply PMS-01 whitelist visibility filter and kernel callingUid verification on every enumeration projection."
+      assertion_ids:
+        - "AST-PMS11-NO-CROSS-UID-LEAK"
+      g7_case_ids:
+        - "FLT-PMS11-SPOOF-UID"
+    - threat_id: "THR-PMS11-GHOST-PACKAGE-INDEX"
+      severity: "MEDIUM"
+      category: "STATE_DESYNC"
+      mitigation: "Invalidate package index cache on BMS DeathRecipient and bundle uninstall/re-sign notifications."
+      assertion_ids:
+        - "AST-PMS11-INDEX-REFRESH"
+      g7_case_ids:
+        - "FLT-PMS11-BMS-RESTART"
+        - "FLT-PMS11-REVOKE-INDEX"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log enumerated package names; log caller UID, visible count, and status enum only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/enumeration/"
+    - "deploy/fragments/REQ-PMS-11.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms11.package_enum.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS11-SUBSET-ACCURACY"
+    - "AST-PMS11-NO-CROSS-UID-LEAK"
+    - "AST-PMS11-INDEX-REFRESH"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS11-SPOOF-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Call getInstalledApplications from unprivileged UID without QUERY_ALL_PACKAGES and verify undeclared third-party apps are omitted."
+      assertion_ids:
+        - "AST-PMS11-NO-CROSS-UID-LEAK"
+    - case_id: "FLT-PMS11-BMS-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH BundleManagerService and verify index distinguishes transient unavailability and refreshes cleanly without ghost entries."
+      assertion_ids:
+        - "AST-PMS11-INDEX-REFRESH"
+    - case_id: "FLT-PMS11-REVOKE-INDEX"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke visibility or uninstall a visible app and verify subsequent enumeration immediately drops it."
+      assertion_ids:
+        - "AST-PMS11-INDEX-REFRESH"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-11 installed package enumeration honest subset projection (ZERO_PATCH / TRACK_B)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

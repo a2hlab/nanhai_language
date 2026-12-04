@@ -1,0 +1,237 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WIDGET-S01"
+diff_id: "S-01"
+revision: 1
+title: "AppWidget RemoteViews Safe Declarative Subset to OH FormKit Card Projection (S-01)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Android AppWidget RemoteViews lack a native remote view surface on OpenHarmony; bridge must project a safe declarative subset to OH FormKit UpdateForm and degrade unsupported widgets to stale-stamped static snapshots without injecting third-party code into native desktop."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-09"
+    - "examples/differences-69.json#S-01"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-S01-UPDATE-WIDGET"
+    fqn: "com.android.internal.appwidget.IAppWidgetService"
+    method_signature: "void updateAppWidgetIds(String callingPackage, int[] appWidgetIds, RemoteViews views)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/com/android/internal/appwidget/IAppWidgetService.aidl"
+      line_start: 55
+      line_end: 62
+      symbol: "IAppWidgetService.updateAppWidgetIds"
+      blob_sha256: "61d0236e801643f49c4e6564d4e3fb66ba1bb817671eefe6313c521cc6656049"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/form_fwk/interfaces/inner_api/include/form_mgr_interface.h"
+      line_start: 104
+      line_end: 114
+      symbol: "IFormMgr::UpdateForm"
+      blob_sha256: "ceb953d2a4762bf5f856b13e75419bd17a359fe2bf18134ce4e54006d8b00ecf"
+scenarios:
+  - scenario_id: "SCN-S01-DECLARATIVE-UPDATE"
+    title: "Safe RemoteViews subset translates to OH FormProviderData via UpdateForm"
+    api_refs:
+      - "API-S01-UPDATE-WIDGET"
+    expected_behavior: "TextView, ImageView, and PendingIntent click actions inside the declarative subset render on host FormKit card while preserving creator identity."
+  - scenario_id: "SCN-S01-STALE-SNAPSHOT-DEGRADE"
+    title: "Unsupported custom RemoteViews degrade honestly to STALE-stamped static snapshot"
+    api_refs:
+      - "API-S01-UPDATE-WIDGET"
+    expected_behavior: "RemoteViews outside the safe subset fall back to bounded static snapshot carrying STALE/staleSince metadata with zero code injection into native launcher."
+non_goals:
+  - "Arbitrary custom View class loading or native code execution inside OpenHarmony SceneBoard launcher"
+  - "Continuous 60fps animated RemoteViews streaming inside host desktop cards"
+dependencies:
+  nodes:
+    - node_id: "NODE-S01-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/appwidget"
+    - node_id: "NODE-OH-FORMKIT"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/form_fwk"
+  edges:
+    - from: "NODE-S01-ADAPTER"
+      to: "NODE-OH-FORMKIT"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.form_fwk.card_binding_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S01-SUBSET-PROJECT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-S01-UPDATE-WIDGET"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_form_mgr_hidumper_and_screenshot_verify"
+    description: "Declarative RemoteViews update projects cleanly into OH FormKit UpdateForm without crash."
+  - assertion_id: "AST-S01-UNSAFE-DEGRADE"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-S01-UPDATE-WIDGET"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_stale_marker_and_zero_launcher_code_inject"
+    description: "Unsupported RemoteViews elements degrade to STALE snapshot with staleSince and never execute arbitrary code in host launcher."
+  - assertion_id: "AST-S01-PROVIDER-DEATH"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-S01-UPDATE-WIDGET"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_form_mgr_hidumper_stale_reclaim"
+    description: "SIGKILL of widget provider marks card stale and reclaims transient binding handles within 2000ms."
+nfr:
+  performance:
+    - metric_id: "widget_update_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_form_mgr_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "native_launcher_process_integrity"
+  trust_boundaries:
+    - "android_widget_provider_to_oh_form_mgr"
+  attackers:
+    - "malicious_apk_supplying_crafted_remoteviews"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-S01-LAUNCHER-INJECT"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Translate only allowlisted declarative RemoteViews subset (P-09); degrade unknown views to bounded static snapshot."
+      assertion_ids:
+        - "AST-S01-UNSAFE-DEGRADE"
+      g7_case_ids:
+        - "FLT-S01-STALE-TTL"
+    - threat_id: "THR-S01-ORPHAN-FORM"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind provider lifecycle to DeathRecipient and reclaim transient handles on process exit."
+      assertion_ids:
+        - "AST-S01-PROVIDER-DEATH"
+      g7_case_ids:
+        - "FLT-S01-PROVIDER-KILL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user widget text payloads; log formId and subset status only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/appwidget/"
+    - "deploy/fragments/REQ-WIDGET-S01.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s01.appwidget_render.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S01-SUBSET-PROJECT"
+    - "AST-S01-UNSAFE-DEGRADE"
+    - "AST-S01-PROVIDER-DEATH"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S01-PROVIDER-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL widget provider and verify transient binding handles drop to 0 and card marks STALE."
+      assertion_ids:
+        - "AST-S01-PROVIDER-DEATH"
+    - case_id: "FLT-S01-STALE-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Submit unsupported custom RemoteViews and confirm bounded STALE snapshot with staleSince metadata."
+      assertion_ids:
+        - "AST-S01-UNSAFE-DEGRADE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:02:00Z"
+  approved_at: "2026-12-03T16:05:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-5 Architecture-First v3.0 contract card for S-01 AppWidget declarative FormKit projection (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

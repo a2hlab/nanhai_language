@@ -1,0 +1,227 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-01",
+  "req_revision": 1,
+  "req_sha256": "71d443b488e517a34a885e792fbad4710bbe01e69b32d575a7dd83381c2606a2",
+  "attempt_id": "ffb3f8a122e07b07859070b916efb41457d183002978ef8e8c16c7c10c8ad3d9",
+  "realization_digest": "cc96d87d0b9c8a570d3b07b0a82c65ef52666a9a3416cc4273375c3f54bf0f62",
+  "context_digest": "f8c6fce9c4c2e5832836a24bae4dd6624168b8cd4464d7b5a1a1dfd599faa9d2",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim background custom View Toast rendering, arbitrary screen coordinates, or exact millisecond duration parity.",
+    "Does not claim PC, Tablet, or Multi-Display Toast notification layout parity.",
+    "Phase II build, ANS bridge integration, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "BEHAVIORAL",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "适配",
+      "桥代行",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-06",
+      "P-11",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-06.S1",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w301.toast_ans.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "W3-01 background plain-text Toast fallback scope, SG-4 rate/dedup/TTL/lockscreen contract, and custom-view residual frozen.",
+      "evidence_refs": [
+        "forward-specs/w301-bg-toast.req.yaml",
+        "examples/wms/WMS-SRS.md#REQ-WMS-W3-01"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS WMS patches; ToastFallbackRouter delegates via HB-06 dlopen to OH ANS with kill-switch persist.bridge.w301.toast_ans.enabled.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-01"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "SG-4 source attribution, callingUid binding, lockscreen redaction, and flood drop guardrails mapped to G7 fault cases.",
+      "evidence_refs": [
+        "forward-specs/w301-bg-toast.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit tests.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device atomic manifest deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B PASS under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 background Toast probe on Pixel 9 reference and DAYU600 OH target with ANS hidumper verification.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W301-ANS-DELIVERY",
+        "AST-W301-RATE-AND-UID",
+        "AST-W301-LOCKSCREEN-REDACT",
+        "AST-W301-KILL-RECLAIM"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance zero-regression matrix and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending TIMEOUT_TTL flood, lockscreen switch, SIGKILL, and UNEXPECTED_UID fault injections.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W301-FLOOD-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-W301-ENQUEUE-TEXT"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W301-LOCKSCREEN",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W301-ENQUEUE-TEXT"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W301-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-W301-TOAST-SHOW"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W301-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-W301-ENQUEUE-TEXT"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:55:00Z",
+      "signature_ref": "review:phase1:design:w301-bg-toast"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:security:w301-bg-toast"
+    }
+  ]
+}

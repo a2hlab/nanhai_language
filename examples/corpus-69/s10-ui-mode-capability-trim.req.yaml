@@ -1,0 +1,265 @@
+schema: "bridge-req/v3"
+req_id: "REQ-SYS-S10"
+diff_id: "S-10"
+revision: 1
+title: "Android UiModeManager Night Mode & Display Config Approximate Projection (S-10)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony lacks Android global car/desk UI mode toggles; bridge projects dark/light theme and form-factor queries via OH Configuration while leasing window-scoped night mode overrides and honestly disclosing global car-mode absence."
+  evidence_refs:
+    - "examples/differences-69.json#S-10"
+    - "spec/03-DESIGN-PATTERNS.md#P-04"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-S10-PRIMARY"
+    fqn: "android.app.IUiModeManager"
+    method_signature: "int getNightMode(int displayId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IUiModeManager.aidl"
+      line_start: 78
+      line_end: 81
+      symbol: "IUiModeManager.getNightMode"
+      blob_sha256: "f35e9291d74f3fdd6a699538f1cae4462567337aa1204ddac03668a8516a8f3e"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_base/interfaces/kits/native/configuration/include/configuration.h"
+      line_start: 36
+      line_end: 42
+      symbol: "GlobalConfigurationKey::SYSTEM_COLORMODE"
+      blob_sha256: "bc4ffbe29418a13512516ae8446931a3fd835ba23c66b613de2c3d2483c9be9b"
+  - api_id: "API-S10-SECONDARY"
+    fqn: "android.app.IUiModeManager"
+    method_signature: "void setApplicationNightMode(int mode)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IUiModeManager.aidl"
+      line_start: 137
+      line_end: 140
+      symbol: "IUiModeManager.setApplicationNightMode"
+      blob_sha256: "f35e9291d74f3fdd6a699538f1cae4462567337aa1204ddac03668a8516a8f3e"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_base/interfaces/kits/native/configuration/include/configuration.h"
+      line_start: 68
+      line_end: 80
+      symbol: "AppExecFwk::Configuration"
+      blob_sha256: "bc4ffbe29418a13512516ae8446931a3fd835ba23c66b613de2c3d2483c9be9b"
+scenarios:
+  - scenario_id: "SCN-S10-PRIMARY"
+    title: "Read host dark/light color mode and apply app-scoped night mode override"
+    api_refs:
+      - "API-S10-PRIMARY"
+      - "API-S10-SECONDARY"
+    expected_behavior: "getNightMode reflects OH Configuration COLOR_MODE_DARK/LIGHT accurately; setApplicationNightMode scopes override to calling app without mutating system global theme."
+  - scenario_id: "SCN-S10-GUARD"
+    title: "Unprivileged global car-mode / system night-mode mutation fails closed"
+    api_refs:
+      - "API-S10-PRIMARY"
+    expected_behavior: "Unprivileged caller attempting global system UI mode mutation receives SecurityException or honest unsupported refusal with zero host theme corruption."
+non_goals:
+  - "Global system-wide Android Car/Desk/TV mode toggling on PHONE host"
+  - "Allowing unprivileged apps to overwrite system-wide OH dark mode"
+  - "PC or Multi-Display UI mode projection"
+dependencies:
+  nodes:
+    - node_id: "NODE-S10-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/uimode"
+    - node_id: "NODE-S10-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/ability_base"
+  edges:
+    - from: "NODE-S10-ADAPTER"
+      to: "NODE-S10-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.config.app_color_mode_view"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S10-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-S10-PRIMARY"
+      - "API-S10-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_configuration_hidumper"
+    description: "App reads host dark/light mode accurately and applies app-scoped night mode within declared lease."
+  - assertion_id: "AST-S10-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-S10-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_configuration_hidumper_and_security_audit"
+    description: "Unprivileged global UI mode write or cross-UID override fails closed without altering host theme."
+  - assertion_id: "AST-S10-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-S10-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_configuration_hidumper_residual_zero"
+    description: "App exit or lease expiration restores default app color mode with zero leaked configuration callbacks."
+nfr:
+  performance:
+    - metric_id: "s10_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_configuration_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "system_theme_configuration_integrity"
+  trust_boundaries:
+    - "app_process_to_oh-kit_ability_base"
+  attackers:
+    - "unprivileged_app_mutating_global_ui_mode"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-S10-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Restrict writes strictly to caller app scope; reject privileged global mode switches and verify callingUid."
+      assertion_ids:
+        - "AST-S10-BOUNDARY"
+      g7_case_ids:
+        - "FLT-S10-01-UNEXPECTED"
+    - threat_id: "THR-S10-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind app-scoped night mode lease to bounded TTL and HB-04 DeathRecipient teardown."
+      assertion_ids:
+        - "AST-S10-CLEANUP"
+      g7_case_ids:
+        - "FLT-S10-02-PROCESS"
+        - "FLT-S10-03-TIMEOUT"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/uimode/"
+    - "deploy/fragments/REQ-SYS-S10.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s10.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S10-CONTRACT"
+    - "AST-S10-BOUNDARY"
+    - "AST-S10-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S10-01-UNEXPECTED"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Foreign UID attempts to mutate app/global night mode and receives SecurityException."
+      assertion_ids:
+        - "AST-S10-BOUNDARY"
+    - case_id: "FLT-S10-02-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL app process and verify zero leaked configuration observers."
+      assertion_ids:
+        - "AST-S10-CLEANUP"
+    - case_id: "FLT-S10-03-TIMEOUT"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Expire window-scoped UI mode lease and verify host theme integrity."
+      assertion_ids:
+        - "AST-S10-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for S-10 (Android UiModeManager Night Mode & Display Config Approximate Projection (S-10)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

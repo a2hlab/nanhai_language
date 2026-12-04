@@ -1,0 +1,254 @@
+schema: "bridge-req/v3"
+req_id: "REQ-MEDIA-M07"
+diff_id: "M-07"
+revision: 1
+title: "Audio Touch Effect & Spatializer Runtime Capability Probe with Honest Negative Disclosure (M-07)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android AudioManager.playSoundEffect and spatializer effects lack full spatial DSP parity on target OpenHarmony devices; fabricating spatial effect support misleads media apps. Bridge performs runtime capability probe (P-10) over OH AudioSystemManager and honestly discloses unsupported spatial effects via TEMPLATE_G."
+  evidence_refs:
+    - "examples/differences-69.json#M-07"
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+priority: "SHOULD"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-M07-PRIMARY"
+    fqn: "android.media.IAudioService"
+    method_signature: "oneway void playSoundEffect(int effectType, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/media/java/android/media/IAudioService.aidl"
+      line_start: 251
+      line_end: 253
+      symbol: "IAudioService.playSoundEffect"
+      blob_sha256: "2908a73fc19db55ee06a7429967fe37971c319d9d5a1506488b8b3266b49bf30"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/multimedia/audio_framework/interfaces/inner_api/native/audiomanager/include/audio_system_manager.h"
+      line_start: 36
+      line_end: 45
+      symbol: "AudioSystemManager"
+      blob_sha256: "54535408565267b00e22916a57cd8406ecc39fd5ad8ba683285d4bb8a653743b"
+  - api_id: "API-M07-SECONDARY"
+    fqn: "android.media.IAudioService"
+    method_signature: "oneway void playSoundEffectVolume(int effectType, float volume)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/media/java/android/media/IAudioService.aidl"
+      line_start: 254
+      line_end: 256
+      symbol: "IAudioService.playSoundEffectVolume"
+      blob_sha256: "2908a73fc19db55ee06a7429967fe37971c319d9d5a1506488b8b3266b49bf30"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/multimedia/audio_framework/interfaces/inner_api/native/audiomanager/include/audio_system_manager.h"
+      line_start: 58
+      line_end: 62
+      symbol: "AudioSystemManager::SetVolume"
+      blob_sha256: "54535408565267b00e22916a57cd8406ecc39fd5ad8ba683285d4bb8a653743b"
+scenarios:
+  - scenario_id: "SCN-M07-PRIMARY"
+    title: "Runtime audio capability probe discloses unsupported spatializer/effect types honestly"
+    api_refs:
+      - "API-M07-PRIMARY"
+      - "API-M07-SECONDARY"
+    expected_behavior: "Capability query probes OH AudioSystemManager and returns deterministic unsupported status with [NO-EQUIV] telemetry and zero crash when spatial/effect backend is absent."
+  - scenario_id: "SCN-M07-GUARD"
+    title: "Invalid effectType or out-of-range volume fails closed without distorting host audio mixer"
+    api_refs:
+      - "API-M07-PRIMARY"
+    expected_behavior: "Unsupported effectType or volume outside [0.0, 1.0] is ignored/refused safely without altering OH system volume."
+non_goals:
+  - "Software-emulating hardware Spatializer DSP or head-tracking effects"
+  - "Modifying OH AudioFramework system sound pool"
+  - "PC or Multi-Display spatial audio routing"
+dependencies:
+  nodes:
+    - node_id: "NODE-M07-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/audio"
+    - node_id: "NODE-M07-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/audio_framework"
+  edges:
+    - from: "NODE-M07-ADAPTER"
+      to: "NODE-M07-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.audio.effect_capability_probe"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M07-CONTRACT"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-M07-PRIMARY"
+      - "API-M07-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_audio_hidumper"
+    description: "Unsupported sound/spatializer effect calls return honest negative/no-op disclosure with zero crash."
+  - assertion_id: "AST-M07-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M07-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_audio_hidumper_and_security_audit"
+    description: "Malformed effectType or volume never alters host OH system stream volume."
+  - assertion_id: "AST-M07-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M07-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_audio_hidumper_residual_zero"
+    description: "Repeated capability probes allocate zero persistent audio streams or native handles."
+nfr:
+  performance:
+    - metric_id: "m07_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_audio_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_audio_mixer_stability"
+  trust_boundaries:
+    - "app_process_to_oh-kit_audio_framework"
+  attackers:
+    - "app_sending_malformed_effect_id_or_volume"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-M07-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Probe OH AudioSystemManager read-only; refuse/no-op unsupported effects with [NO-EQUIV] tag."
+      assertion_ids:
+        - "AST-M07-BOUNDARY"
+      g7_case_ids:
+        - "FLT-M07-01-CONCURRENT"
+    - threat_id: "THR-M07-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Keep probe stateless (T0) with zero persistent audio track allocations."
+      assertion_ids:
+        - "AST-M07-CLEANUP"
+      g7_case_ids:
+        - "FLT-M07-01-CONCURRENT"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/audio/"
+    - "deploy/fragments/REQ-MEDIA-M07.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m07.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M07-CONTRACT"
+    - "AST-M07-BOUNDARY"
+    - "AST-M07-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M07-01-CONCURRENT"
+      fault_type: "CONCURRENT_PRESSURE"
+      observation_proof: "Invoke 100 rapid playSoundEffect/spatializer capability probes and verify zero crash, zero stream leak, and intact host volume."
+      assertion_ids:
+        - "AST-M07-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for M-07 (Audio Touch Effect & Spatializer Runtime Capability Probe with Honest Negative Disclosure (M-07)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

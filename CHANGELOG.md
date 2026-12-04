@@ -2,6 +2,22 @@
 
 本文件记录南海跨操作系统桥接形式语言（NanHai BridgeLanguage）、设计模式正本与工程开发流程规范的语义版本演进。既有冻结核心原件（`spec/frozen/`）保持逐字节只读。
 
+## [5.0.0] — 2026-12-04
+
+### Major Release — Executable BridgeLanguage Compiler, Complete 69-Gap Sanitized Corpus (138/138 PASS), Plates 17–18 & Interactive 3D Chalkboard Playground
+- **可执行桥接编译器与跨平台闭包门禁（`tools/`）**：
+  - 新增 `tools/bridge_codegen.py`：直接消费通过 `bridge_lint` 的 `*.req.yaml` + `*.proof.json`，自动编译生成 `-fno-exceptions` C++17 桥接骨架（区分 `TEMPLATE_F` 零宿主写拒收面与 `TEMPLATE_B/D/E` 状态机/HB-06 端口）、内建 `HB-06.S1` `hb06_dlopen_path_guard.h`、以及覆盖全部 `AST-*` / `FLT-*` 的 `HB-12` 独立预言机单测；`--selftest` 真实调用 `clang++ -std=c++17 -fno-exceptions -Wall -Wextra -Werror -fsanitize=address,undefined` 编译并运行通过；
+  - 新增 `tools/bridge_g4a_check.py`：通用跨平台 G4A 静态构建闭包门禁（零 macOS 专用头、零 C++ 异常、零包名硬编码、零 `system/popen/exec/fork/getenv`、头文件防重），7/7 正反自测通过；
+  - 升级 `tools/bridge_lint.py` 至 **52/52 PASS**：新增实战反例对抗集 `ADV-A13..A16`（`hardware_sensitive` 逐芯不可继承强制 `non_claims`、`HB-06` 装载反模式拦截、`TEMPLATE_F/X3` 零宿主写冲突拦截、`source_only` 伪造硬件门 `PASS` 拦截）。
+- **全量 69 项脱敏基准契约语料库（`examples/corpus-69/`）**：
+  - 完整收录全部 69 对（138 份）Android 17 ⇝ OpenHarmony 7.0.0.39 跨 OS 差异的 `req.yaml` + `proof.json` 契约卡与机器索引 `INDEX.json`，通过新版 52/52 `bridge_lint.py` **138/138 (100%) PASS** 且公开卫生扫描 **0 命中**。
+- **第一实践反例回流规范、专著与新彩版（Plate 17 & 18）**：
+  - `spec/03-DESIGN-PATTERNS.md` 正式确立 **`HB-06.S1`**（动态装载路径前缀白名单与防目录穿越守卫，`INVALID_ARG` vs `BACKEND_UNAVAILABLE` 可观测分离）；
+  - `spec/04-FORMAL-FOUNDATIONS.md` 与 `process/02-FORWARD-DEV-PIPELINE.md` 正式形式化 **有界拉取式软件工厂**（`GO-<epoch>` ≤48h + 工具 SHA-256 钉死、先登记 writer 的 `Spawn-Gate`、五词 `fail-closed` 判词代数、自动熔断与 C522 独立双审）；
+  - 同步校准 `ch16`、`ch18`、`ch24` 与 `appendix-b`/`appendix-c`（诚实标注 69/69 主机 ASan/UBSan 全绿与 `V_VERIF` 真机 HIL 待实测边界），单画师补齐 **Plate 17**（编译器流水线）与 **Plate 18**（有界拉取工厂与熔断器），`monograph_lint.py` 24/24 章 + 附录全部 `P0=0, P1=0`。
+- **3D 绿色粉笔黑板交互演练场与 69 项语料浏览器（`docs/`）**：
+  - 新增完全离线、零外链 CDN 的 [`docs/playground.html`](docs/playground.html)（交互式 108 格 4D 坐标决策器 + 实时 `req.yaml` 与 `-fno-exceptions` C++17 骨架预览）与 [`docs/corpus69.html`](docs/corpus69.html)（内嵌 `INDEX.json` 69 项语料多维筛选浏览器）。
+
 ## [4.0.0] — 2026-12-04
 
 ### Major Release — 24-Chapter Foundational Monograph, 16 3D Chalkboard Plates & Full Interactive Chalkboard Book Site

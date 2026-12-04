@@ -1,0 +1,260 @@
+schema: "bridge-req/v3"
+req_id: "REQ-MEDIA-M03"
+diff_id: "M-03"
+revision: 1
+title: "Android MediaSession Control Center Bridge over OH AVSessionManager (M-03)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android media apps publishing MediaSession metadata and playback state do not appear in OpenHarmony Control Center media cards. Bridge delegates createSession/metadata/playback controls to OH AVSessionManager with zero host patches."
+  evidence_refs:
+    - "examples/differences-69.json#M-03"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-M03-PRIMARY"
+    fqn: "android.media.session.ISessionManager"
+    method_signature: "ISession createSession(String packageName, String overridePackageName, ISessionCallback cb, String tag, Bundle sessionInfo, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/media/java/android/media/session/ISessionManager.aidl"
+      line_start: 40
+      line_end: 44
+      symbol: "ISessionManager.createSession"
+      blob_sha256: "87debf8c953892c2c5cb999e10b2a7494f0e7c96787032590b3c07b300c03c24"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/multimedia/av_session/interfaces/inner_api/native/session/include/avsession_manager.h"
+      line_start: 60
+      line_end: 77
+      symbol: "AVSessionManager::CreateSession"
+      blob_sha256: "884ec761dda209ad8c040d8b33891e8921d29ed71a1f0e889429863f7ddc866c"
+  - api_id: "API-M03-SECONDARY"
+    fqn: "android.media.session.ISessionManager"
+    method_signature: "List<MediaSession.Token> getSessions(ComponentName compName, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/media/java/android/media/session/ISessionManager.aidl"
+      line_start: 45
+      line_end: 47
+      symbol: "ISessionManager.getSessions"
+      blob_sha256: "87debf8c953892c2c5cb999e10b2a7494f0e7c96787032590b3c07b300c03c24"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/multimedia/av_session/interfaces/inner_api/native/session/include/avsession_manager.h"
+      line_start: 83
+      line_end: 86
+      symbol: "AVSessionManager::GetAllSessionDescriptors"
+      blob_sha256: "884ec761dda209ad8c040d8b33891e8921d29ed71a1f0e889429863f7ddc866c"
+scenarios:
+  - scenario_id: "SCN-M03-PRIMARY"
+    title: "Active Android MediaSession registers OH AVSession and responds to Control Center play/pause"
+    api_refs:
+      - "API-M03-PRIMARY"
+      - "API-M03-SECONDARY"
+    expected_behavior: "createSession publishes OH AVSession with title/artist/playbackState; play/pause/next commands from OH media controller invoke Android MediaSession.Callback."
+  - scenario_id: "SCN-M03-GUARD"
+    title: "Unprivileged cross-app session hijacking or media button interception fails closed"
+    api_refs:
+      - "API-M03-PRIMARY"
+    expected_behavior: "Unprivileged app calling getSessions without MEDIA_CONTENT_CONTROL is rejected; only session owner can update playback metadata."
+non_goals:
+  - "Cross-device distributed AVSession casting"
+  - "Replacing OH SystemUI native media card layout"
+  - "PC or Multi-Display media session routing"
+dependencies:
+  nodes:
+    - node_id: "NODE-M03-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/media"
+    - node_id: "NODE-M03-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/av_session"
+  edges:
+    - from: "NODE-M03-ADAPTER"
+      to: "NODE-M03-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.avsession.active_session_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M03-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M03-PRIMARY"
+      - "API-M03-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_avsession_hidumper"
+    description: "Active MediaSession appears in OH AVSession hidumper and receives play/pause/seek control callbacks."
+  - assertion_id: "AST-M03-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M03-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_avsession_hidumper_and_security_audit"
+    description: "Unprivileged getSessions without MEDIA_CONTENT_CONTROL fails closed without exposing other apps' sessions."
+  - assertion_id: "AST-M03-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M03-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_avsession_hidumper_residual_zero"
+    description: "Media app SIGKILL or AVSession SA restart destroys AVSession descriptor within 2000ms leaving zero zombie cards."
+nfr:
+  performance:
+    - metric_id: "m03_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_avsession_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "media_playback_control_and_metadata_attribution"
+  trust_boundaries:
+    - "app_process_to_oh-kit_av_session"
+  attackers:
+    - "rogue_app_hijacking_media_controller_or_forging_metadata"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-M03-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bind AVSession descriptor to creator package/UID; gate getSessions strictly on MEDIA_CONTENT_CONTROL."
+      assertion_ids:
+        - "AST-M03-BOUNDARY"
+      g7_case_ids:
+        - "FLT-M03-01-PROCESS"
+    - threat_id: "THR-M03-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind AVSession::Destroy teardown to MediaSession.release and HB-04 DeathRecipient."
+      assertion_ids:
+        - "AST-M03-CLEANUP"
+      g7_case_ids:
+        - "FLT-M03-01-PROCESS"
+        - "FLT-M03-02-SERVICE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/media/"
+    - "deploy/fragments/REQ-MEDIA-M03.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m03.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M03-CONTRACT"
+    - "AST-M03-BOUNDARY"
+    - "AST-M03-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M03-01-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL media player process and verify OH AVSession hidumper drops active session to zero."
+      assertion_ids:
+        - "AST-M03-CLEANUP"
+    - case_id: "FLT-M03-02-SERVICE"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH av_session SA and confirm clean teardown/re-registration without crash."
+      assertion_ids:
+        - "AST-M03-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for M-03 (Android MediaSession Control Center Bridge over OH AVSessionManager (M-03)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

@@ -1,0 +1,240 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W4-04",
+  "req_revision": 1,
+  "req_sha256": "3a3b925b468a188b902cbc5f4c0fe2c26a10ea9cd7e6b3d57c14ee8ec86ec8bf",
+  "attempt_id": "123d7756387038a1b5bd03350e0e84fa8299a432e8cbbddc9dcfc0e6e77350e2",
+  "realization_digest": "ef39b2bb35d4d239d2c211f5f344309878a0717c8e3f4a031d5a39805bfb895a",
+  "context_digest": "cbc434a01d118ca4e15f74c64c8c22354c7a145db5663cf5e5593b04bfb4fa4a",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": true,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "hardware_sensitive=true: real-device proof on V-GPU-MALI cannot be inherited by V-GPU-ADRENO or other GPU driver stacks.",
+    "Does not support silent background screen capture or unbounded resolution/FPS casting.",
+    "Phase II build, virtual screen end-to-end PoC, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "TECHNICAL",
+      "SEMANTIC",
+      "BEHAVIORAL",
+      "QOS"
+    ],
+    "nine_operations": [
+      "垫片",
+      "适配",
+      "桥生",
+      "桥代行",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-04.S1",
+      "P-08"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-08",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT",
+      "V-GPU-MALI"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w404.vdisplay.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "W4-04 VirtualDisplay SG-3 per-frame consent, bounded kRing=4/kImportCap=32 offscreen ring, and hardware_sensitive:true GPU-stack isolation frozen.",
+      "evidence_refs": [
+        "forward-specs/w404-surfacecontrol-mirror.req.yaml",
+        "examples/wms/WMS-SRS.md#REQ-WMS-W4-04"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS WMS patches prioritized; oh_virtual_screen_bridge consumes official OH virtual screen SA via HB-06 with kill-switch persist.bridge.w404.vdisplay.enabled.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W4-04"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "SG-3 consent gate, <=1-frame BLANKED_SECURE substitution, release audit logging, and 5 G7 fault cases closed.",
+      "evidence_refs": [
+        "forward-specs/w404-surfacecontrol-mirror.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit tests.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device atomic manifest deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B PASS under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending per-GPU-stack (V-GPU-MALI / V-GPU-ADRENO) HB-12 VirtualDisplay probe and frame-hash blanking verification.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W404-CONSENT-GATE",
+        "AST-W404-SECPAGE-BLACK",
+        "AST-W404-TEARDOWN-ZERO"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance zero-regression matrix and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending SECURITY_PAGE_SWITCH blank-frame, PROCESS_KILL, SERVICE_RESTART, UNEXPECTED_UID, and PERMISSION_REVOKE fault injections.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W404-SECPAGE-BLANK",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W404-CREATE-VDISPLAY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W404-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-W404-CREATE-VDISPLAY",
+            "API-W404-VDISPLAY-CB"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W404-SA-RESTART",
+          "fault_type": "SERVICE_RESTART",
+          "bound_apis": [
+            "API-W404-VDISPLAY-CB"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W404-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-W404-CREATE-VDISPLAY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-W404-REVOKE",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-W404-CREATE-VDISPLAY"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:55:00Z",
+      "signature_ref": "review:phase1:design:w404-surfacecontrol-mirror"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:security:w404-surfacecontrol-mirror"
+    }
+  ]
+}

@@ -1,0 +1,291 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W4-01A"
+diff_id: "W4-01a"
+revision: 1
+title: "Regular Floating Overlay Window Geometry, Consent Lease & SG-5 Security-Page Retreat (W4-01a)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "User-consented regular Android floating windows (TYPE_APPLICATION_OVERLAY) require bounded geometry/touch routing and zero-delay SG-5 retreat on security pages without patching OHOS SceneSessionManager."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W4-01A"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W4-01A"
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-W401A-CAN-DRAW"
+    fqn: "android.provider.Settings"
+    method_signature: "boolean canDrawOverlays(Context context)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/provider/Settings.java"
+      line_start: 1
+      line_end: 80
+      symbol: "Settings.canDrawOverlays"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/wmserver/src/scene_session_manager.cpp"
+      line_start: 17650
+      line_end: 17690
+      symbol: "SceneSessionManager::HideNonSecureFloatingWindows"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+  - api_id: "API-W401A-ADD-OVERLAY"
+    fqn: "android.view.IWindowSession"
+    method_signature: "int addToDisplayAsUser(IWindow window, WindowManager.LayoutParams attrs, int viewVisibility, int displayId, int userId, InsetsState outInsetsState, InputChannel outInputChannel, InsetsSourceControl.Array outActiveControls)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/IWindowSession.aidl"
+      line_start: 1
+      line_end: 80
+      symbol: "IWindowSession.addToDisplayAsUser"
+      blob_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/interfaces/innerkits/wm/window.h"
+      line_start: 1
+      line_end: 80
+      symbol: "OHOS::Rosen::WindowType::WINDOW_TYPE_FLOAT"
+      blob_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+scenarios:
+  - scenario_id: "SCN-W401A-DEFAULT-DENY"
+    title: "Unconsented app overlay query and creation deterministically refused"
+    api_refs:
+      - "API-W401A-CAN-DRAW"
+      - "API-W401A-ADD-OVERLAY"
+    expected_behavior: "Without explicit user consent, canDrawOverlays() returns false and addToDisplayAsUser(TYPE_APPLICATION_OVERLAY) returns ADD_PERMISSION_DENIED."
+  - scenario_id: "SCN-W401A-LEASE-AND-RETREAT"
+    title: "Consented floating window geometry display and zero-delay SG-5 retreat on security page"
+    api_refs:
+      - "API-W401A-ADD-OVERLAY"
+    expected_behavior: "Consented overlay renders within bounded phone geometry lease; entering payment, password, or lockscreen page synchronously transitions lease to SUSPENDED_SECURE and drops touch hit-testing."
+non_goals:
+  - "PC, Tablet, or Multi-Display floating window support (excluded because OHOS IsPcWindow bypasses HideNonSecureFloatingWindows)"
+  - "Arbitrary system overlay types beyond TYPE_APPLICATION_OVERLAY"
+  - "Source patches to OHOS foundation/window/window_manager"
+dependencies:
+  nodes:
+    - node_id: "NODE-W401A-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-OH-FLOAT-SESSION"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/window"
+    - node_id: "NODE-PERM-OVERLAY"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-W401A-ADAPTER"
+      to: "NODE-OH-FLOAT-SESSION"
+      relation: "CALLS"
+    - from: "NODE-OH-FLOAT-SESSION"
+      to: "NODE-PERM-OVERLAY"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.scene_session.float_overlay_slot"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W401A-DEFAULT-DENY"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W401A-CAN-DRAW"
+      - "API-W401A-ADD-OVERLAY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_add_permission_denied_and_hidumper_zero_float"
+    description: "Unconsented app receives false from canDrawOverlays and ADD_PERMISSION_DENIED from addToDisplayAsUser."
+  - assertion_id: "AST-W401A-SECPAGE-RETREAT"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W401A-ADD-OVERLAY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hidumper_float_hidden_and_input_hits_secure_page"
+    description: "Entering security page synchronously hides floating overlay and removes touch interception within 50ms."
+  - assertion_id: "AST-W401A-REVOKE-AND-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W401A-ADD-OVERLAY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hidumper_window_tree_zero_residual_after_kill_or_revoke"
+    description: "Permission revocation or owner SIGKILL releases OH floating session and input channel with zero residual within 2000ms."
+nfr:
+  performance:
+    - metric_id: "secpage_retreat_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_window_hidumper_tree"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "secure_page_visual_and_touch_integrity"
+  trust_boundaries:
+    - "android_app_overlay_to_oh_scene_session_manager"
+  attackers:
+    - "clickjacking_app_attempting_unconsented_or_persistent_overlay"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.SYSTEM_ALERT_WINDOW"
+      oh_permission: "ohos.permission.SYSTEM_FLOAT_WINDOW"
+      authoritative_enforcer: "oh_accesstoken_and_overlay_consent_ledger"
+      revocation_assertion_id: "AST-W401A-REVOKE-AND-RECLAIM"
+  threats:
+    - threat_id: "THR-W401A-TAPJACK"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bypass hysteresis debounce on security-page signal (P-05/P-12); synchronously transition OverlayLeaseRecord to SUSPENDED_SECURE and disable PC form factor."
+      assertion_ids:
+        - "AST-W401A-SECPAGE-RETREAT"
+      g7_case_ids:
+        - "FLT-W401A-SECPAGE"
+    - threat_id: "THR-W401A-UNAUTH-UID"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Verify callingUid and explicit user consent in OverlayConsentLedger before leasing OH floating session."
+      assertion_ids:
+        - "AST-W401A-DEFAULT-DENY"
+      g7_case_ids:
+        - "FLT-W401A-UID"
+    - threat_id: "THR-W401A-ORPHAN-FLOAT"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind OH session teardown to TokenDeathRecipient and permission revocation callback."
+      assertion_ids:
+        - "AST-W401A-REVOKE-AND-RECLAIM"
+      g7_case_ids:
+        - "FLT-W401A-KILL"
+        - "FLT-W401A-REVOKE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log underlying security page titles, password inputs, or user identifiers."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/WindowSessionAdapter.java"
+    - "src/framework/app-bridge/window/java/OverlayConsentLedger.java"
+    - "src/framework/app-bridge/window/jni/oh_scene_session_client.cpp"
+    - "deploy/fragments/REQ-WMS-W4-01A.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w401a.float.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W401A-DEFAULT-DENY"
+    - "AST-W401A-SECPAGE-RETREAT"
+    - "AST-W401A-REVOKE-AND-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W401A-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "Send SIGKILL to overlay owner process and verify hidumper float window count returns to 0 within 2000ms."
+      assertion_ids:
+        - "AST-W401A-REVOKE-AND-RECLAIM"
+    - case_id: "FLT-W401A-SECPAGE"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Launch payment/password security page while overlay is active; confirm overlay hidden in hidumper and tap reaches secure page."
+      assertion_ids:
+        - "AST-W401A-SECPAGE-RETREAT"
+    - case_id: "FLT-W401A-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke SYSTEM_ALERT_WINDOW at runtime and confirm immediate overlay teardown and subsequent ADD_PERMISSION_DENIED."
+      assertion_ids:
+        - "AST-W401A-REVOKE-AND-RECLAIM"
+    - case_id: "FLT-W401A-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke addToDisplayAsUser with unconsented or spoofed UID and verify deterministic ADD_PERMISSION_DENIED."
+      assertion_ids:
+        - "AST-W401A-DEFAULT-DENY"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Track B Architecture-First v3.0 contract card for W4-01a regular floating overlay geometry, bounded lease, and SG-5 security-page retreat (ZERO_PATCH, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

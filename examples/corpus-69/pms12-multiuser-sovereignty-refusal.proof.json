@@ -1,0 +1,194 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-PMS-12",
+  "req_revision": 1,
+  "req_sha256": "4c87b98da99d54ad2a792d12edb137b0e1610bbf590a0930c55360a8ccc7facd",
+  "attempt_id": "2ea13cfefec2784386b883bd2344aab4bf8d2ce1ce04d4dc7d45a3df81ae12d9",
+  "realization_digest": "b0e84e5157e7e74926de73862ec899355aa3321b0162517e24c53bd1e3cafe97",
+  "context_digest": "3138122c8fa1542cde5b638b5d884ddf62c3791f33503b60e244fbaa61e6903a",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim Android multi-user, work profile, or INTERACT_ACROSS_USERS parity on OpenHarmony 7.0.0.39.",
+    "Does not promote from DESIGN_FALSIFIED to FALSIFIED_UNSUPPORTED until HB-12 negative probe passes on target hardware (G5 PASS) with TRUSTED_CONTROLLER signature."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X3",
+      "Y": "Y1",
+      "Z": "Z3",
+      "T": "T0",
+      "template": "TEMPLATE_F"
+    },
+    "disposition": "REJECTED",
+    "refusal_kind": "SECURITY_SOVEREIGNTY",
+    "mismatch_set": [
+      "SEMANTIC",
+      "TECHNICAL"
+    ],
+    "nine_operations": [
+      "冲突仲裁",
+      "空对象",
+      "读投影"
+    ],
+    "arch_patterns": [
+      "P-08",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.pms12.multiuser.refusal_locked"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Pre-falsification confirmed: AOSP IUserManager cross-user/profile creation crosses OpenHarmony os_account sovereign isolation boundary.",
+      "evidence_refs": [
+        "forward-specs/pms12-multiuser-sovereignty-refusal.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-08"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS os_account patches; locked Z3/X3 refusal isolated strictly inside MultiUserRefusalAdapter.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-08"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Constitutional Z3/X3 refusal: blocks cross-user reads, profile creation, and USER_SYSTEM spoofing with deterministic SecurityException.",
+      "evidence_refs": [
+        "forward-specs/pms12-multiuser-sovereignty-refusal.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 negative multi-user probe on target device (required before promoting DESIGN_FALSIFIED to FALSIFIED_UNSUPPORTED).",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-PMS12-REFUSE-CROSS-USER",
+        "AST-PMS12-REFUSE-PROFILE-CREATE"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending cross-user query and profile creation refusal drill under G7 UNEXPECTED_UID.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-PMS12-CROSS-USER-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-PMS12-GET-USERS",
+            "API-PMS12-GET-USER-INFO",
+            "API-PMS12-CREATE-PROFILE"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "DESIGN_FALSIFIED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:25:00Z",
+      "signature_ref": "review:phase1:design:pms-12"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:30:00Z",
+      "signature_ref": "review:phase1:security:pms-12"
+    }
+  ]
+}

@@ -1,0 +1,273 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A08"
+diff_id: "A-08"
+revision: 1
+title: "Android PendingIntent External Trigger & Persistence Projection over OH WantAgentHelper (A-08)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android PendingIntent tokens must preserve creator UID, target component, FLAG_ONE_SHOT atomic single-consumption, FLAG_IMMUTABLE enforcement, cancelability, and installGeneration fencing across external notification/alarm triggers. Bridge must project PendingIntent onto OH WantAgentHelper/PendingWant without weakening creator identity or allowing post-cancel/post-uninstall replay."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#A-08"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A08-GET-SENDER"
+    fqn: "android.app.IActivityManager"
+    method_signature: "IIntentSender getIntentSenderWithFeature(int type, String packageName, String featureId, IBinder token, String resultWho, int requestCode, Intent[] intents, String[] resolvedTypes, int flags, Bundle options, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 316
+      line_end: 318
+      symbol: "IActivityManager.getIntentSenderWithFeature"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/interfaces/inner_api/wantagent/include/want_agent_helper.h"
+      line_start: 62
+      line_end: 82
+      symbol: "WantAgentHelper::GetWantAgent"
+      blob_sha256: "5ca80280dd1382844e0fef97700692954dc4c7f956c6ac78dd7b334ad37de99e"
+  - api_id: "API-A08-CANCEL-SENDER"
+    fqn: "android.app.IActivityManager"
+    method_signature: "void cancelIntentSender(IIntentSender sender)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 319
+      line_end: 320
+      symbol: "IActivityManager.cancelIntentSender"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/interfaces/inner_api/wantagent/include/want_agent_helper.h"
+      line_start: 116
+      line_end: 130
+      symbol: "WantAgentHelper::Cancel"
+      blob_sha256: "5ca80280dd1382844e0fef97700692954dc4c7f956c6ac78dd7b334ad37de99e"
+scenarios:
+  - scenario_id: "SCN-A08-ONESHOT-TRIGGER"
+    title: "FLAG_ONE_SHOT PendingIntent triggers once via OH WantAgent and rejects second trigger"
+    api_refs:
+      - "API-A08-GET-SENDER"
+      - "API-A08-CANCEL-SENDER"
+    expected_behavior: "Created PendingIntent maps to OH WantAgent with creator UID and installGeneration; first trigger succeeds and atomically marks CONSUMED; second trigger or post-cancel trigger returns CanceledException."
+  - scenario_id: "SCN-A08-CREATOR-SPOOF-DENY"
+    title: "Mismatched creator packageName or post-uninstall stale generation trigger fails closed"
+    api_refs:
+      - "API-A08-GET-SENDER"
+      - "API-A08-CANCEL-SENDER"
+    expected_behavior: "Creating or cancelling a PendingIntent for a foreign UID/package or replaying across installGeneration fails closed with SecurityException/CanceledException."
+non_goals:
+  - "Cross-user PendingIntent delegation across secondary OS user profiles"
+  - "Mutable implicit Intent hijacking (enforces AOSP 17 FLAG_IMMUTABLE/explicit target rules)"
+  - "PC or Multi-Display WantAgent handoff"
+dependencies:
+  nodes:
+    - node_id: "NODE-A08-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-OH-WANTAGENT"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/wantagent"
+    - node_id: "NODE-PERM-WA"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-A08-ADAPTER"
+      to: "NODE-OH-WANTAGENT"
+      relation: "CALLS"
+    - from: "NODE-OH-WANTAGENT"
+      to: "NODE-PERM-WA"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.wantagent.pending_want_table"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-A08-ONESHOT-ATOMIC"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A08-GET-SENDER"
+      - "API-A08-CANCEL-SENDER"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_wantagent_hidumper_and_hb12_pi_probe"
+    description: "PendingIntent triggers target via OH WantAgentHelper; FLAG_ONE_SHOT consumes atomically and rejects replay."
+  - assertion_id: "AST-A08-CREATOR-GEN-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A08-GET-SENDER"
+      - "API-A08-CANCEL-SENDER"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_wantagent_audit"
+    description: "Forged creator package/UID or cross-generation replay fails closed without invoking target component."
+  - assertion_id: "AST-A08-CANCEL-DEATH-CLEAN"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A08-CANCEL-SENDER"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_wantagent_hidumper_zero_residual"
+    description: "cancelIntentSender and owner uninstall/SA restart invalidate WantAgent cleanly with zero dangling cancel listeners."
+nfr:
+  performance:
+    - metric_id: "pending_intent_create_cancel_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_wantagent_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "pending_intent_creator_delegation_capability"
+  trust_boundaries:
+    - "creator_app_to_oh_wantagent_service"
+  attackers:
+    - "malicious_app_replaying_cancelled_or_foreign_pending_intent"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-A08-CREATOR-FORGERY"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bind creator UID, packageName, FLAG_IMMUTABLE, and installGeneration at creation; reject foreign cancel or cross-generation trigger."
+      assertion_ids:
+        - "AST-A08-CREATOR-GEN-DENY"
+      g7_case_ids:
+        - "FLT-A08-ROGUE-UID"
+    - threat_id: "THR-A08-REPLAY-LEAK"
+      severity: "HIGH"
+      category: "STATE_DESYNC"
+      mitigation: "Atomically flip ONE_SHOT state before dispatch and register WantAgentHelper::RegisterCancelListener + HB-04 DeathRecipient."
+      assertion_ids:
+        - "AST-A08-CANCEL-DEATH-CLEAN"
+      g7_case_ids:
+        - "FLT-A08-KILL-CREATOR"
+        - "FLT-A08-AMS-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log embedded Intent extras or URIs; log hashed token, creatorUid, flags, and generation only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/pending_intent/"
+    - "deploy/fragments/REQ-AMS-A08.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a08.pending_intent.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A08-ONESHOT-ATOMIC"
+    - "AST-A08-CREATOR-GEN-DENY"
+    - "AST-A08-CANCEL-DEATH-CLEAN"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A08-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Attempt getIntentSender/cancelIntentSender with forged packageName/UID and confirm SecurityException with zero WantAgent mutation."
+      assertion_ids:
+        - "AST-A08-CREATOR-GEN-DENY"
+    - case_id: "FLT-A08-KILL-CREATOR"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL creator process after registering cancel listeners; verify listener handles reclaim to zero while valid persistent WantAgent obeys generation fence."
+      assertion_ids:
+        - "AST-A08-CANCEL-DEATH-CLEAN"
+    - case_id: "FLT-A08-AMS-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH ability/wantagent service and confirm stale tokens fail closed with CanceledException rather than silent success."
+      assertion_ids:
+        - "AST-A08-CANCEL-DEATH-CLEAN"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:05:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:15:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 AMS A-08 v3.0 architecture-first requirement specification (AOSP 17 <-> OH 7.0.0.39 local-tree verified anchors)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

@@ -1,0 +1,224 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WALLPAPER-S08",
+  "req_revision": 1,
+  "req_sha256": "92d1fd1ebfb966a6886dfe6e363bfc8e0316999b632bfe4754ea17d2f1d47c6d",
+  "attempt_id": "8feadb02fbdd19939df1335b3c19a5b20366df6bbdd1cec5ed1865ec27f21ebb",
+  "realization_digest": "cfb8de43585973874b5791fe712e5fc64db34b1c9d2c71d8f5f500223dfba57f",
+  "context_digest": "b3fde187e00d3c6822ddc076a70d12d0b3fc6e06a5336aeb8a01d1d065c85ec8",
+  "scope": {
+    "candidate_sha": "ab97defe0657af8982f932763306852a62059003",
+    "candidate_tree": "e469395b9623ac400a1f972831dacda5225377b7",
+    "main_sha": "ab97defe0657af8982f932763306852a62059003",
+    "merge_base_sha": "ab97defe0657af8982f932763306852a62059003",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not permit third-party APKs to modify host desktop/lockscreen wallpaper or run Android LiveWallpaperService (refused in REQ-WALLPAPER-S08-DENY).",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y3",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_E"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SIGNATURE",
+      "SEMANTIC",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "垫片",
+      "读投影",
+      "适配",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-12",
+      "P-04"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-04",
+      "HB-06",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.s08.wallpaper_colors.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP 17 and OpenHarmony 7.0.0.39 source anchors verified for S-08; mismatch taxonomy and non-goals frozen.",
+      "evidence_refs": [
+        "forward-specs/s08-wallpaper-read-projection.req.yaml",
+        "examples/differences-69.json#S-08"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS patches; isolated bridge adapter with persist.bridge.s08.wallpaper_colors.enabled kill-switch and native non-interference.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-12"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Security invariants, zero-PII logging policy, and G7 fault obligations closed for S-08.",
+      "evidence_refs": [
+        "forward-specs/s08-wallpaper-read-projection.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit suite.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and Kill-Switch rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until G4A and G4B both PASS.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 probe execution for S-08 on Pixel 9 reference and DAYU600 target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-S08-COLOR-PALETTE",
+        "AST-S08-WRITE-REFUSED",
+        "AST-S08-KILL-SECPAGE-CLEAN"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending Phase II G7 fault injection cases for S-08.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-S08-WRITE-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-S08-SET-WALLPAPER"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-S08-SECPAGE",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-S08-GET-COLORS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-S08-REVOKE",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-S08-GET-COLORS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-S08-KILL",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-S08-GET-COLORS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T16:06:00Z",
+      "signature_ref": "review:phase1:design:s08-wallpaper-read-projection"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T16:07:00Z",
+      "signature_ref": "review:phase1:security:s08-wallpaper-read-projection"
+    }
+  ]
+}

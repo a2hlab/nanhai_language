@@ -1,0 +1,235 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-05"
+diff_id: "W3-05"
+revision: 1
+title: "Android DisplayHashManager Hardware-Attested Frame Hash Explicit Sovereignty Refusal (W3-05)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "AOSP DisplayHashManager requires compositor hardware-rooted signing keys absent on OpenHarmony 7.0; bridge must deterministically refuse generation and verification without software forgery."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-05"
+    - "spec/03-DESIGN-PATTERNS.md#P-08"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: true
+apis:
+  - api_id: "API-DHASH-ALGOS"
+    fqn: "android.view.displayhash.DisplayHashManager"
+    method_signature: "Set<String> getSupportedDisplayHashAlgorithms()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/displayhash/DisplayHashManager.java"
+      line_start: 62
+      line_end: 88
+      symbol: "DisplayHashManager.getSupportedDisplayHashAlgorithms"
+      blob_sha256: "3333333333333333333333333333333333333333333333333333333333333333"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/graphic/graphic_2d/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp"
+      line_start: 1
+      line_end: 40
+      symbol: "NO_EQUIVALENT_HARDWARE_DISPLAY_HASH_ROOT"
+      blob_sha256: "4444444444444444444444444444444444444444444444444444444444444444"
+  - api_id: "API-DHASH-VERIFY"
+    fqn: "android.view.displayhash.DisplayHashManager"
+    method_signature: "VerifiedDisplayHash verifyDisplayHash(DisplayHash displayHash)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/displayhash/DisplayHashManager.java"
+      line_start: 112
+      line_end: 138
+      symbol: "DisplayHashManager.verifyDisplayHash"
+      blob_sha256: "3333333333333333333333333333333333333333333333333333333333333333"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/graphic/graphic_2d/rosen/modules/render_service/core/pipeline/rs_main_thread.cpp"
+      line_start: 1
+      line_end: 40
+      symbol: "NO_EQUIVALENT_HARDWARE_DISPLAY_HASH_ROOT"
+      blob_sha256: "4444444444444444444444444444444444444444444444444444444444444444"
+scenarios:
+  - scenario_id: "SCN-DHASH-REFUSE-ALGO"
+    title: "Algorithm capability query deterministically returns empty set"
+    api_refs:
+      - "API-DHASH-ALGOS"
+    expected_behavior: "getSupportedDisplayHashAlgorithms() returns Collections.emptySet() with zero crash and machine-readable [NO-EQUIV] audit marker."
+  - scenario_id: "SCN-DHASH-REFUSE-VERIFY"
+    title: "Forged or unverified DisplayHash verification deterministically returns null"
+    api_refs:
+      - "API-DHASH-VERIFY"
+    expected_behavior: "verifyDisplayHash() returns null and never synthesizes a software-signed VerifiedDisplayHash token."
+non_goals:
+  - "Software-emulated screenshot hashing posing as hardware-attested DisplayHash"
+  - "Modifying OpenHarmony RenderService or TEE to inject synthetic Android attestation keys"
+dependencies:
+  nodes:
+    - node_id: "NODE-DHASH-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-OH-RS-ABSENT"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/graphic_2d"
+  edges:
+    - from: "NODE-DHASH-ADAPTER"
+      to: "NODE-OH-RS-ABSENT"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-DHASH-EMPTY-ALGOS"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-DHASH-ALGOS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_empty_algo_set_and_zero_crash"
+    description: "getSupportedDisplayHashAlgorithms returns an empty immutable set without throwing uncaught exceptions."
+  - assertion_id: "AST-DHASH-REJECT-VERIFY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-DHASH-VERIFY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_null_verified_hash_and_audit_tag"
+    description: "verifyDisplayHash returns null for any input token and never fabricates VerifiedDisplayHash."
+nfr:
+  performance:
+    - metric_id: "refusal_response_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_negative_probe_stdout_and_rc"
+      - "host_security_audit_no_equiv_record"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "hardware_display_attestation_integrity"
+  trust_boundaries:
+    - "untrusted_app_to_compositor_attestation_boundary"
+  attackers:
+    - "clickjacking_or_fraud_app_seeking_forged_attestation"
+  data_classes:
+    - "CREDENTIALS_OR_KEYS"
+  permissions: []
+  threats:
+    - threat_id: "THR-DHASH-SOFTWARE-FORGERY"
+      severity: "CRITICAL"
+      category: "SEMANTIC_GAP"
+      mitigation: "Hard fail-closed refusal at DisplayHashAdapter; return empty algorithms and null verification with zero bypass flag."
+      assertion_ids:
+        - "AST-DHASH-EMPTY-ALGOS"
+        - "AST-DHASH-REJECT-VERIFY"
+      g7_case_ids:
+        - "FLT-DHASH-SPOOF-REJECT"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log refusal code and API identifier only; never log frame pixel buffers or raw hash payloads."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/DisplayHashAdapter.java"
+    - "deploy/fragments/REQ-WMS-W3-05.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w305.displayhash.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-DHASH-EMPTY-ALGOS"
+    - "AST-DHASH-REJECT-VERIFY"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-DHASH-SPOOF-REJECT"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Submit forged DisplayHash payload from unprivileged probe APK and verify deterministic null refusal with zero crash."
+      assertion_ids:
+        - "AST-DHASH-REJECT-VERIFY"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T12:00:00Z"
+  updated_at: "2026-12-03T12:10:00Z"
+  approved_at: "2026-12-03T12:30:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement specification for W3-05 DisplayHash hardware-root sovereignty refusal (DESIGN_FALSIFIED negative example)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

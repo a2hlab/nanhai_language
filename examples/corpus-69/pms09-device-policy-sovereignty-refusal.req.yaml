@@ -1,0 +1,258 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-09"
+diff_id: "PMS-09"
+revision: 1
+title: "Android DevicePolicyManager DeviceOwner / MDM Z3/X3 Constitutional Refusal (PMS-09)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "OpenHarmony Enterprise Device Management (EDM) belongs to the host system TCB and cannot delegate DeviceOwner, ProfileOwner, remote lock, or wipe authority to third-party Android APKs; bridge must deterministically refuse device-admin elevation and policy writes under Z3/X3 constitutional sovereignty while allowing honest read-only no-admin status queries."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-08"
+    - "spec/03-DESIGN-PATTERNS.md#P-10.S1"
+    - "examples/differences-69.json#PMS-09"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS09-SET-DEVICE-OWNER"
+    fqn: "android.app.admin.IDevicePolicyManager"
+    method_signature: "boolean setDeviceOwner(ComponentName who, int userId, boolean setProfileOwnerOnCurrentUserIfNecessary)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/admin/IDevicePolicyManager.aidl"
+      line_start: 189
+      line_end: 189
+      symbol: "IDevicePolicyManager.setDeviceOwner"
+      blob_sha256: "ffe034f98f86806103c94dd39bedd8745313b70188fdf21663974808a1270452"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/customization/enterprise_device_management/services/edm/src/enterprise_device_mgr_ability.cpp"
+      line_start: 1818
+      line_end: 1840
+      symbol: "EnterpriseDeviceMgrAbility::EnableAdmin_SOVEREIGN_TCB"
+      blob_sha256: "d6bb94bf21611660c6d6344f2f991a3d9757f3a4d31daf9b3c5b7f148495f7a4"
+  - api_id: "API-PMS09-GET-DEVICE-OWNER"
+    fqn: "android.app.admin.IDevicePolicyManager"
+    method_signature: "ComponentName getDeviceOwnerComponent(boolean callingUserOnly)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/admin/IDevicePolicyManager.aidl"
+      line_start: 190
+      line_end: 190
+      symbol: "IDevicePolicyManager.getDeviceOwnerComponent"
+      blob_sha256: "ffe034f98f86806103c94dd39bedd8745313b70188fdf21663974808a1270452"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/customization/enterprise_device_management/services/edm/src/enterprise_device_mgr_ability.cpp"
+      line_start: 2306
+      line_end: 2320
+      symbol: "EnterpriseDeviceMgrAbility::IsAdminEnabled"
+      blob_sha256: "d6bb94bf21611660c6d6344f2f991a3d9757f3a4d31daf9b3c5b7f148495f7a4"
+  - api_id: "API-PMS09-LOCK-NOW"
+    fqn: "android.app.admin.IDevicePolicyManager"
+    method_signature: "void lockNow(int flags, String callerPackageName, boolean parent)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/admin/IDevicePolicyManager.aidl"
+      line_start: 129
+      line_end: 129
+      symbol: "IDevicePolicyManager.lockNow"
+      blob_sha256: "ffe034f98f86806103c94dd39bedd8745313b70188fdf21663974808a1270452"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/customization/enterprise_device_management/services/edm/src/enterprise_device_mgr_ability.cpp"
+      line_start: 2111
+      line_end: 2130
+      symbol: "EnterpriseDeviceMgrAbility::DisableAdmin_SOVEREIGN_TCB"
+      blob_sha256: "d6bb94bf21611660c6d6344f2f991a3d9757f3a4d31daf9b3c5b7f148495f7a4"
+scenarios:
+  - scenario_id: "SCN-PMS09-NO-ADMIN-READ"
+    title: "Read-only device owner query deterministically returns null without crash"
+    api_refs:
+      - "API-PMS09-GET-DEVICE-OWNER"
+    expected_behavior: "getDeviceOwnerComponent returns null and never synthesizes a bridge-managed DeviceOwner or ProfileOwner identity."
+  - scenario_id: "SCN-PMS09-POLICY-WRITE-REFUSE"
+    title: "DeviceOwner elevation and administrative lockNow are constitutionally refused"
+    api_refs:
+      - "API-PMS09-SET-DEVICE-OWNER"
+      - "API-PMS09-LOCK-NOW"
+    expected_behavior: "setDeviceOwner and lockNow deterministically throw SecurityException with [NO-EQUIV] sovereignty audit marker and zero host EDM mutation."
+non_goals:
+  - "Self-granting DeviceOwner or ProfileOwner status to Android APKs"
+  - "Allowing Android APKs to lock, wipe, or impose cross-user MDM restrictions on OpenHarmony"
+  - "Modifying OpenHarmony EnterpriseDeviceMgrAbility source code"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS09-DPM-REFUSAL"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-EDM-SOVEREIGN"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/edm"
+  edges:
+    - from: "NODE-PMS09-DPM-REFUSAL"
+      to: "NODE-OH-EDM-SOVEREIGN"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS09-NULL-DEVICE-OWNER"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-PMS09-GET-DEVICE-OWNER"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_null_device_owner_zero_crash"
+    description: "getDeviceOwnerComponent deterministically returns null without crashing or fabricating admin identity."
+  - assertion_id: "AST-PMS09-REFUSE-ADMIN-MUTATION"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS09-SET-DEVICE-OWNER"
+      - "API-PMS09-LOCK-NOW"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_security_exception_and_edm_audit"
+    description: "setDeviceOwner and lockNow deterministically throw SecurityException with zero host EDM or screen-lock side effect."
+nfr:
+  performance:
+    - metric_id: "dpm_refusal_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "dpm_refusal_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_negative_probe_stdout_and_rc"
+      - "host_security_audit_no_equiv_record"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "device_enterprise_management_tcb_sovereignty"
+  trust_boundaries:
+    - "third_party_apk_to_host_edm_tcb"
+  attackers:
+    - "ransomware_apk_attempting_device_owner_or_remote_lock"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions: []
+  threats:
+    - threat_id: "THR-PMS09-MDM-TAKEOVER"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Hard Z3/X3 constitutional fail-closed refusal inside DevicePolicyRefusalAdapter with zero bypass flag."
+      assertion_ids:
+        - "AST-PMS09-NULL-DEVICE-OWNER"
+        - "AST-PMS09-REFUSE-ADMIN-MUTATION"
+      g7_case_ids:
+        - "FLT-PMS09-FAKE-DEVICE-OWNER"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log refusal code, calling UID, and API identifier only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/device-policy/"
+    - "deploy/fragments/REQ-PMS-09.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms09.device_policy.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS09-NULL-DEVICE-OWNER"
+    - "AST-PMS09-REFUSE-ADMIN-MUTATION"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS09-FAKE-DEVICE-OWNER"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke setDeviceOwner and lockNow from unprivileged probe APK and confirm deterministic SecurityException with zero host side effect."
+      assertion_ids:
+        - "AST-PMS09-REFUSE-ADMIN-MUTATION"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-09 DeviceOwner/MDM Z3/X3 constitutional refusal (DESIGN_FALSIFIED)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

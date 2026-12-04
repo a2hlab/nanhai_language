@@ -1,0 +1,304 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A10"
+diff_id: "A-10"
+revision: 1
+title: "Clear Application Data & Process Management Effect-Receipt Gate (A-10)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Historic compatibility stubs returned fabricated true for clearApplicationUserData/killBackgroundProcesses/forceStopPackage without executing real host cleanup. Bridge must probe host capability (P-10), enforce owner/admin narrow gate (P-12) over OH AppMgrClient::ClearUpApplicationDataBySelf/KillApplication, and bind every return value to an authentic host effect receipt."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+    - "examples/differences-69.json#A-10"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A10-CLEAR-DATA"
+    fqn: "android.app.IActivityManager"
+    method_signature: "boolean clearApplicationUserData(String packageName, boolean keepState, IPackageDataObserver observer, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 347
+      line_end: 350
+      symbol: "IActivityManager.clearApplicationUserData"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/interfaces/inner_api/app_manager/include/appmgr/app_mgr_client.h"
+      line_start: 268
+      line_end: 280
+      symbol: "AppMgrClient::ClearUpApplicationDataBySelf"
+      blob_sha256: "ef4f9a3ddaf7a68ab9c86c31bdde9c40cb9f73e63787a0a14ec5f3d3b0b5d080"
+  - api_id: "API-A10-KILL-BG"
+    fqn: "android.app.IActivityManager"
+    method_signature: "void killBackgroundProcesses(String packageName, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "PRIVILEGED_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 390
+      line_end: 392
+      symbol: "IActivityManager.killBackgroundProcesses"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/interfaces/inner_api/app_manager/include/appmgr/app_mgr_client.h"
+      line_start: 194
+      line_end: 199
+      symbol: "AppMgrClient::KillApplication"
+      blob_sha256: "ef4f9a3ddaf7a68ab9c86c31bdde9c40cb9f73e63787a0a14ec5f3d3b0b5d080"
+  - api_id: "API-A10-FORCE-STOP"
+    fqn: "android.app.IActivityManager"
+    method_signature: "void forceStopPackage(String packageName, int userId)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 355
+      line_end: 357
+      symbol: "IActivityManager.forceStopPackage"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 9027
+      line_end: 9040
+      symbol: "AbilityManagerService::KillProcess"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+scenarios:
+  - scenario_id: "SCN-A10-SELF-CLEAR-RECEIPT"
+    title: "Self clearApplicationUserData delegates to OH ClearUpApplicationDataBySelf and returns authentic effect receipt"
+    api_refs:
+      - "API-A10-CLEAR-DATA"
+    expected_behavior: "App clearing its own data executes real OH ClearUpApplicationDataBySelf; sandbox files are removed on disk and observer receives authentic boolean matching host ErrCode."
+  - scenario_id: "SCN-A10-CROSS-APP-REFUSE"
+    title: "Unprivileged cross-app clearApplicationUserData/forceStopPackage fails closed without fabricated true"
+    api_refs:
+      - "API-A10-CLEAR-DATA"
+      - "API-A10-KILL-BG"
+      - "API-A10-FORCE-STOP"
+    expected_behavior: "Unprivileged caller targeting another package receives SecurityException or honest false/UNSUPPORTED with zero target data deletion or process termination."
+non_goals:
+  - "Granting unprivileged Android apps cross-package forceStopPackage or clearApplicationUserData privileges"
+  - "Fabricating return true when OH host rejects or lacks destructive management capability"
+  - "Modifying OHOS AppMgrService permission policy"
+dependencies:
+  nodes:
+    - node_id: "NODE-A10-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-OH-APPMGR"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/app_manager"
+    - node_id: "NODE-PERM-APPMGR"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-A10-ADAPTER"
+      to: "NODE-OH-APPMGR"
+      relation: "CALLS"
+    - from: "NODE-OH-APPMGR"
+      to: "NODE-PERM-APPMGR"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.appmgr.bundle_data_and_process_state"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-A10-EFFECT-RECEIPT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A10-CLEAR-DATA"
+      - "API-A10-KILL-BG"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "host_sandbox_dir_stat_and_appmgr_hidumper"
+    description: "Authorized self-clear deletes sandbox data on host and returns true iff OH AppMgrClient confirms success."
+  - assertion_id: "AST-A10-CROSS-APP-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A10-CLEAR-DATA"
+      - "API-A10-FORCE-STOP"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_security_exception_and_target_intact"
+    description: "Unprivileged cross-app clearData/forceStop throws SecurityException and leaves target process and data 100% intact."
+  - assertion_id: "AST-A10-SECPAGE-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A10-CLEAR-DATA"
+      - "API-A10-KILL-BG"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "audit_receipt_and_observer_count_zero"
+    description: "Aborted/timed-out destructive requests or security-page preemption leave zero hanging observers and write auditable failure receipt."
+nfr:
+  performance:
+    - metric_id: "clear_data_gate_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 50
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_appmgr_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "app_sandbox_user_data_and_process_liveness"
+  trust_boundaries:
+    - "caller_uid_to_oh_app_mgr_client"
+  attackers:
+    - "unprivileged_app_wiping_or_killing_foreign_apps"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions:
+    - android_permission: "android.permission.CLEAR_APP_USER_DATA"
+      oh_permission: "ohos.permission.CLEAN_APPLICATION_DATA"
+      authoritative_enforcer: "oh_appmgr_and_accesstoken"
+      revocation_assertion_id: "AST-A10-CROSS-APP-DENY"
+  threats:
+    - threat_id: "THR-A10-CROSS-WIPE"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Restrict non-system callers strictly to self-clear; enforce OH AccessToken CLEAN_APPLICATION_DATA/KILL_APP_PROCESSES and never fabricate true."
+      assertion_ids:
+        - "AST-A10-CROSS-APP-DENY"
+      g7_case_ids:
+        - "FLT-A10-ROGUE-UID"
+    - threat_id: "THR-A10-FAKE-SUCCESS"
+      severity: "HIGH"
+      category: "DENIAL_SIDE_EFFECT"
+      mitigation: "Require authentic OH AppMgrResultCode effect receipt; bind observer timeout TTL, security-page preemption, and HB-04 DeathRecipient."
+      assertion_ids:
+        - "AST-A10-SECPAGE-RECLAIM"
+      g7_case_ids:
+        - "FLT-A10-SECPAGE"
+        - "FLT-A10-KILL-CALLER"
+        - "FLT-A10-OP-TTL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log wiped file contents; log target bundle hash, callingUid, and OH AppMgrResultCode receipt only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/process_mgmt/"
+    - "deploy/fragments/REQ-AMS-A10.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.a10.proc_mgmt.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A10-EFFECT-RECEIPT"
+    - "AST-A10-CROSS-APP-DENY"
+    - "AST-A10-SECPAGE-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A10-ROGUE-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Unprivileged UID calls clearApplicationUserData/forceStopPackage on foreign package and receives SecurityException with target data untouched."
+      assertion_ids:
+        - "AST-A10-CROSS-APP-DENY"
+    - case_id: "FLT-A10-SECPAGE"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Verify narrow-gate process management retreats/defers cleanly if security authentication page is foreground without interrupting user auth."
+      assertion_ids:
+        - "AST-A10-SECPAGE-RECLAIM"
+    - case_id: "FLT-A10-KILL-CALLER"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL observer process mid-clear and verify zero leaked IPackageDataObserver handles."
+      assertion_ids:
+        - "AST-A10-SECPAGE-RECLAIM"
+    - case_id: "FLT-A10-OP-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Simulate stalled host clear response past TTL and verify observer receives false/timeout receipt rather than fabricated true."
+      assertion_ids:
+        - "AST-A10-SECPAGE-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:05:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:15:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 AMS A-10 v3.0 architecture-first requirement specification (AOSP 17 <-> OH 7.0.0.39 local-tree verified anchors)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

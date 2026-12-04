@@ -1,0 +1,321 @@
+schema: "bridge-req/v3"
+req_id: "REQ-AMS-A02"
+diff_id: "A-02"
+revision: 1
+title: "Android Background Launch & Service Target Narrow-Gate Control (A-02 / IsAndroidServiceTarget)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony AbilityManagerService blocks non-system background activity launches and cross-process Android service bindings by default; bridge requires a minimal retractable narrow gate (IsAndroidActivityTarget / IsAndroidServiceTarget) restricted to audited APP_ANDROID routes while preserving native zero-path-touching and HB-04 lease reclamation."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-10"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-04"
+    - "examples/differences-69.json#A-02"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-A02-START-ACTIVITY"
+    fqn: "android.app.IActivityTaskManager"
+    method_signature: "int startActivity(IApplicationThread caller, String callingPackage, String callingFeatureId, Intent intent, String resolvedType, IBinder resultTo, String resultWho, int requestCode, int flags, ProfilerInfo profilerInfo, Bundle options)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityTaskManager.aidl"
+      line_start: 97
+      line_end: 101
+      symbol: "IActivityTaskManager.startActivity"
+      blob_sha256: "1352fedd3746bdc377d4b42f844eba53c27697cee8fb8b6d8445759c5c3c2e23"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 785
+      line_end: 801
+      symbol: "AbilityManagerService::StartAbility"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+  - api_id: "API-A02-START-SERVICE"
+    fqn: "android.app.IActivityManager"
+    method_signature: "ComponentName startService(IApplicationThread caller, Intent service, String resolvedType, boolean requireForeground, String callingPackage, String callingFeatureId, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 226
+      line_end: 229
+      symbol: "IActivityManager.startService"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 5783
+      line_end: 5806
+      symbol: "AbilityManagerService::ConnectAbility"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+  - api_id: "API-A02-BIND-SERVICE"
+    fqn: "android.app.IActivityManager"
+    method_signature: "int bindService(IApplicationThread caller, IBinder token, Intent service, String resolvedType, IServiceConnection connection, long flags, String callingPackage, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IActivityManager.aidl"
+      line_start: 234
+      line_end: 237
+      symbol: "IActivityManager.bindService"
+      blob_sha256: "70c9e645e21a0c782763db8785e021dd3713dd926afc6abe380a1bbe00390d86"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+      line_start: 5783
+      line_end: 5806
+      symbol: "AbilityManagerService::ConnectAbility"
+      blob_sha256: "924a096324e65b46e531d4ea47bc8f03753316bd0f017cb46cd66c9ee6b8e811"
+scenarios:
+  - scenario_id: "SCN-A02-NARROW-GATE-ALLOW"
+    title: "Authorized foreground-token launch and declared IsAndroidServiceTarget binding"
+    api_refs:
+      - "API-A02-START-ACTIVITY"
+      - "API-A02-START-SERVICE"
+      - "API-A02-BIND-SERVICE"
+    expected_behavior: "Declared, signed, and generation-valid Android target passes IsAndroidServiceTarget / route narrow gate without relaxing exported or permission checks; business Binder executes in target app process."
+  - scenario_id: "SCN-A02-BG-OR-SECPAGE-REFUSE"
+    title: "Unprivileged background launch, undeclared route, and security-page preemption refusal"
+    api_refs:
+      - "API-A02-START-ACTIVITY"
+      - "API-A02-START-SERVICE"
+      - "API-A02-BIND-SERVICE"
+    expected_behavior: "Unprivileged background caller, undeclared route, spoofed caller UID, or launch attempted during a host security page is deterministically refused with zero fallback escalation."
+non_goals:
+  - "Allowing arbitrary background pop-ups or bypassing host 10-second background start rules"
+  - "Touching any OpenHarmony native app control flow path or modifying foundation/window/"
+  - "Granting system service privileges to third-party Android services via the narrow gate"
+dependencies:
+  nodes:
+    - node_id: "NODE-A02-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/ams"
+    - node_id: "NODE-OH-AMS-GATE"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/ability_runtime"
+    - node_id: "NODE-PMS-ACL"
+      kind: "PERMISSION"
+      owner_domain: "app-bridge/pms"
+  edges:
+    - from: "NODE-A02-ADAPTER"
+      to: "NODE-PMS-ACL"
+      relation: "AUTHORIZES"
+    - from: "NODE-A02-ADAPTER"
+      to: "NODE-OH-AMS-GATE"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.ams.android_service_target_narrow_gate"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-A02-DECLARED-TARGET-OK"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-A02-START-ACTIVITY"
+      - "API-A02-START-SERVICE"
+      - "API-A02-BIND-SERVICE"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_ability_hidumper_and_hb12_service_bind_probe"
+    description: "Declared and authorized Android activity/service target launches or binds via narrow gate and returns real target process Binder."
+  - assertion_id: "AST-A02-UNAUTH-BG-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A02-START-ACTIVITY"
+      - "API-A02-START-SERVICE"
+      - "API-A02-BIND-SERVICE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_ams_denial_audit_and_security_exception"
+    description: "Background caller without valid foreground token, undeclared route, or mismatched callingUid is refused without bypassing exported/permission checks."
+  - assertion_id: "AST-A02-SECPAGE-RETREAT"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-A02-START-ACTIVITY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_security_page_active_and_launch_blocked"
+    description: "When host enters payment/password/lockscreen security page, narrow gate blocks compat launch with zero debounce delay."
+  - assertion_id: "AST-A02-LEASE-DEATH-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-A02-BIND-SERVICE"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hidumper_service_connection_count_baseline"
+    description: "SIGKILL of bound service process or OH AMS restart triggers HB-04 DeathRecipient reclamation of serviceLease and connection state within 2000ms."
+nfr:
+  performance:
+    - metric_id: "narrow_gate_check_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "active_service_lease_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ability_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "host_background_launch_policy_and_service_binding_boundary"
+  trust_boundaries:
+    - "android_app_to_oh_ability_manager_narrow_gate"
+  attackers:
+    - "malicious_background_app_forging_route_or_token"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions: []
+  threats:
+    - threat_id: "THR-A02-ROUTE-OR-UID-BYPASS"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "IsAndroidServiceTarget validates kernel callingUid, installGeneration, declared route whitelist, exported flag, and declared permissions with HB-10 exception-free precheck; native OH traffic never enters compat branch."
+      assertion_ids:
+        - "AST-A02-UNAUTH-BG-DENY"
+      g7_case_ids:
+        - "FLT-A02-ROGUE-CALLER"
+    - threat_id: "THR-A02-SECPAGE-POPUP"
+      severity: "CRITICAL"
+      category: "TOCTOU"
+      mitigation: "Zero-delay security-page check aborts narrow-gate launch immediately upon entering payment/password/lockscreen pages."
+      assertion_ids:
+        - "AST-A02-SECPAGE-RETREAT"
+      g7_case_ids:
+        - "FLT-A02-SECPAGE-RETREAT"
+    - threat_id: "THR-A02-ORPHAN-SERVICE-LEASE"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind serviceLease and start token to HB-04 DeathRecipient and AMS restart callback for idempotent zero-residual reclamation."
+      assertion_ids:
+        - "AST-A02-LEASE-DEATH-RECLAIM"
+      g7_case_ids:
+        - "FLT-A02-SERVICE-KILL"
+        - "FLT-A02-AMS-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log Intent extras or URI payloads; log component route digest, callingUid, and refusal code only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/ams/narrow_gate/"
+    - "patches/ohos/ams/a02_is_android_service_target.patch"
+    - "deploy/fragments/REQ-AMS-A02.tsv"
+  host_patch_budget:
+    tier: "NARROW_GATE_EDIT"
+    ohos_patch_files:
+      - "foundation/ability/ability_runtime/services/abilitymgr/src/ability_manager_service.cpp"
+  protected_paths_touched: true
+  kill_switch: "persist.bridge.a02.narrow_gate.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-A02-DECLARED-TARGET-OK"
+    - "AST-A02-UNAUTH-BG-DENY"
+    - "AST-A02-SECPAGE-RETREAT"
+    - "AST-A02-LEASE-DEATH-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-A02-ROGUE-CALLER"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke startActivity/startService/bindService with undeclared route, non-exported target, or spoofed UID and confirm fail-closed denial."
+      assertion_ids:
+        - "AST-A02-UNAUTH-BG-DENY"
+    - case_id: "FLT-A02-SECPAGE-RETREAT"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Switch host to payment/lockscreen security page and attempt compat narrow-gate launch; confirm immediate refusal within <= 1 frame."
+      assertion_ids:
+        - "AST-A02-SECPAGE-RETREAT"
+    - case_id: "FLT-A02-SERVICE-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL bound Android service process and observe HB-04 DeathRecipient clearing serviceLease and connection count to baseline."
+      assertion_ids:
+        - "AST-A02-LEASE-DEATH-RECLAIM"
+    - case_id: "FLT-A02-AMS-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH AbilityManagerService and verify stale start tokens and service leases invalidate cleanly without crash."
+      assertion_ids:
+        - "AST-A02-LEASE-DEATH-RECLAIM"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:00:00Z"
+  updated_at: "2026-12-03T15:10:00Z"
+  approved_at: "2026-12-03T15:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for AMS A-02 background launch & IsAndroidServiceTarget minimal retractable narrow gate."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

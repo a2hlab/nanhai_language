@@ -1,0 +1,295 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-01"
+diff_id: "W3-01"
+revision: 1
+title: "Background Text Toast Controlled ANS Notification Fallback with SG-4 Rate/TTL Guardrails (W3-01)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "OpenHarmony ordinary app Toast subwindows require an attached foreground main window; background Android text Toast calls return ADD_BAD_APP_TOKEN and are silently dropped. Bridge must route background plain-text Toasts through controlled OH ANS notifications under SG-4 source-attribution, rate-limit, dedup, TTL, and lockscreen redaction guardrails."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-01"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-01"
+    - "spec/03-DESIGN-PATTERNS.md#P-06"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-W301-TOAST-SHOW"
+    fqn: "android.widget.Toast"
+    method_signature: "void show()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/widget/Toast.java"
+      line_start: 265
+      line_end: 315
+      symbol: "Toast.show"
+      blob_sha256: "3470e258a3f0dccbbe481986eeaf16014734d1ecba99ee9fc4c9eea6ee1f4008"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/services/ans/src/advanced_notification_service.cpp"
+      line_start: 1
+      line_end: 120
+      symbol: "AdvancedNotificationService::Publish"
+      blob_sha256: "3d74872d81ad6befb3b491143065f03da5b3a82bad257ef4fe2ecdd98e5db353"
+  - api_id: "API-W301-ENQUEUE-TEXT"
+    fqn: "android.app.INotificationManager"
+    method_signature: "void enqueueTextToast(String pkg, IBinder token, CharSequence text, int duration, boolean isUiContext, int displayId, ITransientNotificationCallback callback)"
+    facade_surface: "system_api"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/INotificationManager.aidl"
+      line_start: 40
+      line_end: 62
+      symbol: "INotificationManager.enqueueTextToast"
+      blob_sha256: "618f55de6d2fe1db6c69c0214491ac2f96dfe5c2208083bc94d9c578cbc05e98"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/notification/distributed_notification_service/services/ans/src/advanced_notification_service.cpp"
+      line_start: 121
+      line_end: 220
+      symbol: "AdvancedNotificationService::Cancel"
+      blob_sha256: "49084bfb2661d097924a94a7a974d2bb55e93b4073f76e0ff0ee009e859f2913"
+scenarios:
+  - scenario_id: "SCN-W301-BG-FALLBACK"
+    title: "Background plain-text Toast delivered via OH ANS with unforgeable source package and TTL auto-cancel"
+    api_refs:
+      - "API-W301-TOAST-SHOW"
+      - "API-W301-ENQUEUE-TEXT"
+    expected_behavior: "Foreground Toast displays normally in-app; background plain-text Toast routes to OH ANS with real package attribution, dedup, rate limit, and TTL expiration cleanup."
+  - scenario_id: "SCN-W301-FLOOD-AND-LOCK"
+    title: "Rate-limited flood rejection and lockscreen sensitive text redaction under SG-4"
+    api_refs:
+      - "API-W301-ENQUEUE-TEXT"
+    expected_behavior: "Rapid repeated background Toasts beyond per-package bucket are explicitly DROPPED with telemetry; lockscreen state enforces VISIBILITY_PRIVATE redaction."
+non_goals:
+  - "Background custom View Toast rendering, arbitrary screen coordinate positioning, or millisecond duration equivalence"
+  - "Escalating background Toast to global SYSTEM_FLOAT_WINDOW overlay privilege"
+  - "Modifying OpenHarmony foundation/window/ SceneBoard public subwindow lifecycle"
+dependencies:
+  nodes:
+    - node_id: "NODE-W301-ROUTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W301-ANS-BRIDGE"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/notification"
+    - node_id: "NODE-W301-SG4-BUCKET"
+      kind: "SHARED_RESOURCE"
+      owner_domain: "app-bridge/notification"
+  edges:
+    - from: "NODE-W301-ROUTER"
+      to: "NODE-W301-SG4-BUCKET"
+      relation: "REQUIRES"
+    - from: "NODE-W301-ROUTER"
+      to: "NODE-W301-ANS-BRIDGE"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.ans.notification_center_channel"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W301-ANS-DELIVERY"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-W301-TOAST-SHOW"
+      - "API-W301-ENQUEUE-TEXT"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_ans_hidumper_package_source_and_ttl_cancel"
+    description: "Background plain-text Toast appears in OH ANS notification dump with authentic source package and is canceled within 2000ms after TTL expiry."
+  - assertion_id: "AST-W301-RATE-AND-UID"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W301-ENQUEUE-TEXT"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_ans_flood_drop_count_and_calling_uid_check"
+    description: "Burst of 50 background Toasts is rate-limited with explicit DROPPED count; forged calling package or unexpected UID is rejected under SG-4."
+  - assertion_id: "AST-W301-LOCKSCREEN-REDACT"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W301-ENQUEUE-TEXT"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "lockscreen_ans_visibility_private_dump"
+    description: "Under lockscreen or secure page, background Toast notification redacts sensitive body text (VISIBILITY_PRIVATE) and never mimics system alerts."
+  - assertion_id: "AST-W301-KILL-RECLAIM"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W301-TOAST-SHOW"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_ans_active_notification_count_baseline"
+    description: "SIGKILL of caller process leaves zero stale Toast timer handles or leaked ANS subscriptions within 2000ms."
+nfr:
+  performance:
+    - metric_id: "toast_ttl_cancel_jitter_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 2000
+      min_samples: 10
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_ans_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "notification_center_integrity"
+    - "lockscreen_user_privacy"
+  trust_boundaries:
+    - "app_process_to_oh_ans_sa"
+  attackers:
+    - "noisy_or_spoofing_background_android_app"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.POST_NOTIFICATIONS"
+      oh_permission: "ohos.permission.NOTIFICATION_CONTROLLER"
+      authoritative_enforcer: "oh_ans_service_and_sg4_bucket"
+      revocation_assertion_id: "AST-W301-RATE-AND-UID"
+  threats:
+    - threat_id: "THR-W301-NOTIF-FLOOD"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Enforce per-package ToastRateBucket rate cap, identical-text deduplication, and bounded TTL auto-cancel."
+      assertion_ids:
+        - "AST-W301-RATE-AND-UID"
+        - "AST-W301-KILL-RECLAIM"
+      g7_case_ids:
+        - "FLT-W301-FLOOD-TTL"
+        - "FLT-W301-KILL"
+    - threat_id: "THR-W301-SPOOF-AND-LOCKLEAK"
+      severity: "HIGH"
+      category: "DATA_LEAK"
+      mitigation: "Bind immutable kernel callingUid package label, forbid system alert appearance, and enforce lockscreen VISIBILITY_PRIVATE redaction."
+      assertion_ids:
+        - "AST-W301-RATE-AND-UID"
+        - "AST-W301-LOCKSCREEN-REDACT"
+      g7_case_ids:
+        - "FLT-W301-LOCKSCREEN"
+        - "FLT-W301-UID"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log Toast body text; log SHA-256 text hash, rate bucket state, and DROPPED reason only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/ToastFallbackRouter.java"
+    - "src/framework/app-bridge/notification/jni/oh_ans_bridge.cpp"
+    - "deploy/fragments/REQ-WMS-W3-01.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w301.toast_ans.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W301-ANS-DELIVERY"
+    - "AST-W301-RATE-AND-UID"
+    - "AST-W301-LOCKSCREEN-REDACT"
+    - "AST-W301-KILL-RECLAIM"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W301-FLOOD-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Send 50 rapid background Toasts; verify rate bucket drops excess with explicit count and active notifications auto-cancel after TTL."
+      assertion_ids:
+        - "AST-W301-ANS-DELIVERY"
+        - "AST-W301-RATE-AND-UID"
+    - case_id: "FLT-W301-LOCKSCREEN"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Trigger background Toast while device is locked; verify OH ANS dump shows redacted private content."
+      assertion_ids:
+        - "AST-W301-LOCKSCREEN-REDACT"
+    - case_id: "FLT-W301-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL caller process immediately after Toast enqueue; verify zero leaked handles and clean TTL teardown within 2000ms."
+      assertion_ids:
+        - "AST-W301-KILL-RECLAIM"
+    - case_id: "FLT-W301-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke enqueueTextToast with spoofed pkg mismatching callingUid; verify deterministic SecurityException/drop."
+      assertion_ids:
+        - "AST-W301-RATE-AND-UID"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement contract for W3-01 background text Toast fallback to OH ANS under SG-4 guardrails (0 OHOS WMS patches)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

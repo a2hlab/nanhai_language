@@ -1,0 +1,191 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-WMS-W3-02",
+  "req_revision": 1,
+  "req_sha256": "4d700529a0177810d28f405eb0d4ea3ecfcfb446436d253cb7a3cb939e4b58fe",
+  "attempt_id": "bf9e0b43664c4b059e87a862c43db10277e324b3f32b54c992ae56f06b950845",
+  "realization_digest": "491582d6ba606aaf7ac8a877edc1d31185f1214b802018f6cf2291b10f2bef1a",
+  "context_digest": "47ef112930d33f2f047ef659b2fd7ed9dc388fb13bed912b4d5048902b369399",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Explicitly accepts that Toast hides upon leaving the initiating app; cross-app lingering Toast is not promised.",
+    "Time-sensitive background alerts must use W3-01 ANS notification fallback rather than global overlay.",
+    "Phase II build, device verification, and 3x3 regression remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X3",
+      "Y": "Y1",
+      "Z": "Z1",
+      "T": "T0",
+      "template": "TEMPLATE_G"
+    },
+    "disposition": "REJECTED",
+    "refusal_kind": "PLATFORM_DIFF_ACCEPTED",
+    "mismatch_set": [
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "冲突仲裁",
+      "空对象",
+      "读投影"
+    ],
+    "arch_patterns": [
+      "P-10.S1",
+      "P-06"
+    ],
+    "eng_idioms": [
+      "HB-02",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.w302.toast_diff.accepted"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "W3-02 explicitly accepts OH parent-bound Toast hide-on-switch difference under TEMPLATE_G (PLATFORM_DIFF_ACCEPTED).",
+      "evidence_refs": [
+        "forward-specs/w302-system-overlay-diff.req.yaml",
+        "examples/wms/WMS-SRS.md#REQ-WMS-W3-02"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS WMS patches; WindowSessionAdapter retains WINDOW_FLAG_IS_TOAST subwindow mapping without WINDOW_TYPE_FLOAT escalation.",
+      "evidence_refs": [
+        "examples/wms/WMS-SDS.md#REQ-WMS-W3-02"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "SG-4 anti-spoofing and no-lingering-overlay invariant mapped to FLT-W302-SWITCH-CLEAN.",
+      "evidence_refs": [
+        "forward-specs/w302-system-overlay-diff.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation, SBOM generation, and host unit tests.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device atomic manifest deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B PASS under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 foreground Toast + app-switch hidumper verification on target hardware.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-W302-FG-VISIBLE",
+        "AST-W302-SWITCH-NO-LINGER"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance zero-regression matrix and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending app-switch/security-page lingering-window negative verification.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-W302-SWITCH-CLEAN",
+          "fault_type": "SECURITY_PAGE_SWITCH",
+          "bound_apis": [
+            "API-W302-WIN-ADD"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:55:00Z",
+      "signature_ref": "review:phase1:design:w302-system-overlay-diff"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:56:00Z",
+      "signature_ref": "review:phase1:security:w302-system-overlay-diff"
+    }
+  ]
+}

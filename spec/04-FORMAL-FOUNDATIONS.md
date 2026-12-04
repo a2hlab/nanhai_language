@@ -1,4 +1,4 @@
-# 卷 4 · 形式化底座、公理体系与 7 门/8 检查点认证规范（Part I · 第 5 章，v3.0.0）
+# 卷 4 · 形式化底座、公理体系与 7 门/8 检查点认证规范（Part I · 第 5 章，v5.0.0）
 
 > **文档角色**：第一编（永恒理论核心）第 5 章——操作系统版本无关的形式化语义模型、四条核心公理、精化义务覆盖矩阵、双向门禁传播法则、可计算摘要契约与完整 EBNF 文法。  
 > **阅读定位**：一线工程师可先阅读 `README.md` 与 `spec/01`–`03`，在编写自动化校验或开展形式化评审时查阅本卷。
@@ -117,6 +117,40 @@ C3 模式不变量合约 (P-01..13) ──────────┴──► C
   $$\text{G4\_Aggregate} = \begin{cases} \text{PASS} & \text{if } G_{4A} = \text{PASS} \land G_{4B} = \text{PASS} \\ \text{FAIL} & \text{else if } G_{4A} = \text{FAIL} \lor G_{4B} = \text{FAIL} \\ \text{BLOCKED} & \text{else if } G_{4A} = \text{BLOCKED} \lor G_{4B} = \text{BLOCKED} \\ \text{UNKNOWN} & \text{otherwise} \end{cases}$$
 - **范围认证谓词**：
   $$\text{CertifiedWithinScope}(a, s, E, C) \iff (G_1 \land G_2 \land G_3) \land (G_{4A} \land G_{4B} \land G_5 \land G_6 \land G_7) \land \text{Fresh}(E, C) \land \text{Match}(E, C) \land \text{SigValid}(E)$$
+
+### 4.1A 有界拉取式软件工厂与五词 Fail-Closed 演算
+
+有界拉取工厂把“生成了多少任务”与“已观察、已证明多少结果”分离。对任务 $t$、工具钉版 $k$、登记写入者 $w(t)$ 与证据 $e(t)$，仅当
+
+$$\operatorname{Admit}(t) \iff \operatorname{Fresh}(k) \land \operatorname{SHA256}(k)=\operatorname{Pin}(k) \land \operatorname{Registered}(w(t)) \land \operatorname{Bound}(t)$$
+
+成立时，拉取器才可派发 $t$。`GO-<epoch>` 的工具 SHA-256 必须钉死，有效期不超过 48h；过期、摘要不符或上下文漂移一律 `FAIL/UNKNOWN`，不得续用旧授权。Spawn-Gate 必须**先登记 writer、后放行**，登记失败不创建进程；进程数、任务数、上下文、迭代、运行时长和输出均有硬顶。
+
+观测判词采用五词闭集 $\mathcal V=\{\mathrm{PASS,FAIL,UNKNOWN,NOT\_OBSERVED,PROGRESSED}\}$：
+
+| 判词 | 必要事实 | 禁止推断 |
+|---|---|---|
+| `PASS` | 指定断言已在锁定上下文实际执行且通过 | 不推断未测门、其他芯片或真机通过 |
+| `FAIL` | 已执行的可反驳断言失败 | 不改写为“尚未观察” |
+| `UNKNOWN` | 已尝试但证据不足、不可判定或不可信 | 不等于失败，也不等于通过 |
+| `NOT_OBSERVED` | 尚未执行或没有可用观测回执 | 严禁以“无失败”替代通过 |
+| `PROGRESSED` | 有可核验进展，但目标断言未完成 | 不是通过，不继承任何认证 |
+
+五词是**观测与进展代数**，不替换顶层门禁的 `{PASS,FAIL,UNKNOWN,BLOCKED}` 闭集。`BLOCKED` 表示独立控制面阻止执行，仍须单独保留。归并 $\sqcup$ 的优先级为 `FAIL ≻ UNKNOWN ≻ PROGRESSED ≻ PASS ≻ NOT_OBSERVED`；其中 `PROGRESSED` 是吸收态，`PASS ⊔ NOT_OBSERVED = PROGRESSED`，`NOT_OBSERVED ⊔ NOT_OBSERVED = NOT_OBSERVED`。完整 $5\times5$ 真值表如下（行与列可交换）：
+
+| $a \sqcup b$ | PASS | FAIL | UNKNOWN | NOT_OBSERVED | PROGRESSED |
+|---|---|---|---|---|---|
+| **PASS** | PASS | FAIL | UNKNOWN | **PROGRESSED** | PROGRESSED |
+| **FAIL** | FAIL | FAIL | FAIL | FAIL | FAIL |
+| **UNKNOWN** | UNKNOWN | FAIL | UNKNOWN | UNKNOWN | UNKNOWN |
+| **NOT_OBSERVED** | **PROGRESSED** | FAIL | UNKNOWN | NOT_OBSERVED | PROGRESSED |
+| **PROGRESSED** | PROGRESSED | FAIL | UNKNOWN | PROGRESSED | PROGRESSED |
+
+只有全部必需断言均有匹配通过证据，归并结果才为 `PASS`；旧证据、缺 writer、缺目标断言或未执行项均不能合成 `PASS`。因此 `NOT_OBSERVED` 不是可把部分观测提升为通过的格底元。
+
+熔断至少覆盖：工具过期/摘要不符、writer 未登记、重复同指纹失败达到阈值、资源硬顶、跨切片写入、基线漂移、证据回执缺失与独立复审失败。触发后停止新拉取，保留已观察证据；恢复必须新 `epoch`、新钉版与独立复核。
+
+**C522 跨模型双身份独立复审**：同一变更必须由不同模型家族的两个独立执行身份复核，二者使用独立上下文与工具轨迹，至少一方不得是作者；最终签收仍由外环/受控控制器完成。同一进程换名、同一上下文复述或作者自审不满足 C522。
 
 ### 4.2 可计算摘要防篡改法则（封堵 `A09` 静默删除载具/字段旁路）
 任何 `proof-card.json` 必须包含两项由 `bridge_lint.py` 现场重算并逐字符比对的 SHA-256 摘要（采用 RFC 8785 规范 JSON 排序序列化 `JCS`）：

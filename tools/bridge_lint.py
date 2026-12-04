@@ -567,6 +567,10 @@ SERVES_MAP = {
     "HB-09": {"P-02", "P-05", "P-09", "P-10", "P-11"},
     "HB-10": {"P-02", "P-12"},
     "HB-11": {"P-01", "P-03", "P-04", "P-05", "P-06", "P-07", "P-07.S1", "P-11", "P-12", "P-13"},
+    # HB-06.S1 is the mandatory security specialisation of HB-06 (spec/03 §2.2):
+    # the dlopen path-prefix allow-list + traversal guard.  It is not a new
+    # architecture pattern, so it serves exactly the same pattern set as HB-06.
+    "HB-06.S1": {"P-04", "P-04.S1", "P-06", "P-09", "P-10", "P-11", "P-12"},
 }
 
 TEMPLATE_RULES = {
@@ -819,6 +823,133 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
         if proof["scope"]["merge_base_sha"] != proof["scope"]["main_sha"]:
             errs.append("BASE_DRIFT: FALSIFIED_UNSUPPORTED requires merge_base_sha == main_sha")
 
+    # 6b. ADV-A13..A16: field-derived adversarial gates (v5.0.0)
+    #     Each gate is derived from the card's OWN declared fields, so it fires
+    #     on real cards and not only on hand-crafted selftest fixtures.
+
+    # ADV-A13: hardware_sensitive=true must explicitly disclaim cross-SoC inheritance.
+    #   A hardware-sensitive proof that stays silent about inheritance invites the
+    #   reader to assume DAYU600 evidence transfers to any other SoC.  Require an
+    #   explicit non-claim naming the boundary.
+    if proof["scope"].get("hardware_sensitive") is True:
+        non_claims_text = " ".join(str(x) for x in proof.get("non_claims", []))
+        # The claim must be NEGATIVE: "evidence is NOT inheritable across SoC".
+        # A bare keyword match is not enough -- the affirmative sentence
+        # "We inherit SoC evidence" contains the same words and means the
+        # opposite.  Require a negation marker adjacent to the inheritance
+        # term, in either English or Chinese.
+        NEG = r"(?:not|no|never|non-|cannot|must\s+not|不得|不可|不能|不|非|禁止|严禁)"
+        INH = r"(?:inherit\w*|per-?soc|\bsoc\b|\bchip\b|继承|跨\s*SoC|跨芯片|芯片|SoC)"
+        negated = re.search(NEG + r"[^.;。；]{0,40}?" + INH, non_claims_text, re.IGNORECASE) or re.search(
+            INH + r"[^.;。；]{0,40}?" + NEG, non_claims_text, re.IGNORECASE
+        )
+        if not negated:
+            errs.append(
+                "HW_SENSITIVE_INHERITANCE_UNDECLARED: scope.hardware_sensitive=true requires non_claims to explicitly "
+                "state that evidence is NOT inheritable across SoC/chip (a negation adjacent to inherit/SoC/chip, "
+                "in English or Chinese; an affirmative 'we inherit SoC evidence' does not satisfy this)"
+            )
+
+    # ADV-A14: HB-06 cards must not carry an unversioned / arbitrary-path load anti-pattern.
+    #   HB-06 is the versioned C-ABI dynamic loader.  A card that declares HB-06 while
+    #   its own text describes loading by bare soname or by an arbitrary absolute path
+    #   is describing a different (unsafe) mechanism than the one it claims.
+    if "HB-06" in eng_idioms:
+        hb06_text = " ".join(
+            [str(x) for x in proof.get("non_claims", [])]
+            + [str(gates[k].get("summary", "")) for k in gates]
+        )
+        # Only NON-allow-listed or traversal-bearing dlopen literals are the
+        # anti-pattern.  A card that honestly writes
+        # dlopen("/system/lib64/libohpasteboard.z.so") is describing exactly
+        # the mechanism HB-06.S1 mandates and must NOT be rejected.
+        HB06_ALLOWED_PREFIXES = ("/system/lib64/", "/vendor/lib64/", "/odm/lib64/")
+        bad_load = False
+        for m in re.finditer(r'dlopen\s*\(\s*"([^"]*)"', hb06_text):
+            lit = m.group(1)
+            if ".." in lit.split("/") or not lit.startswith(HB06_ALLOWED_PREFIXES):
+                bad_load = True
+                break
+        if bad_load or re.search(
+            r"\bunversioned\b|\bno\s+abi\s+version\b|\barbitrary\s+path\b", hb06_text, re.IGNORECASE
+        ):
+            errs.append(
+                "HB06_LOAD_ANTIPATTERN: card declares HB-06 but its text describes an unversioned or "
+                "arbitrary-path load (non-allow-listed dlopen literal / 'unversioned' / 'arbitrary path'); "
+                "HB-06 requires a versioned ABI table and an allow-listed path"
+            )
+        # A card that declares HB-06 but never mentions the mandatory HB-06.S1
+        # path guard is claiming the loader without its security specialisation.
+        # The guard may be evidenced either by naming HB-06.S1 in eng_idioms or
+        # by describing the allow-list / traversal guard in the card text.
+        # A card that declares HB-06 but never mentions the mandatory HB-06.S1
+        # path guard is claiming the loader without its security specialisation.
+        # The guard may be evidenced either by naming HB-06.S1 in eng_idioms or
+        # by describing the allow-list / traversal guard in the card text.
+        # A card that declares HB-06 but never mentions the mandatory HB-06.S1
+        # path guard is claiming the loader without its security specialisation.
+        # The guard may be evidenced either by naming HB-06.S1 in eng_idioms or
+        # by describing the allow-list / traversal guard in the card text.
+        # A card that declares HB-06 but never mentions the mandatory HB-06.S1
+        # path guard is claiming the loader without its security specialisation.
+        # The guard may be evidenced either by naming HB-06.S1 in eng_idioms or
+        # by describing the allow-list / traversal guard in the card text.
+        # NOTE: this is a TEXT-evidence check only.  It deliberately does not
+        # fire on cards that simply do not discuss the loader in prose -- the
+        # mechanical obligation is carried by ADV-A14's dlopen-literal scan.
+        # Only fire when the card actually discusses the loader in prose but
+        # omits the guard.  A card that says nothing about dlopen is not making
+        # a guard claim that could be missing.
+        discusses_loader = bool(re.search(r"dlopen|dynamic\s+load|装载|动态加载", hb06_text, re.IGNORECASE))
+        # A bare "dlopen" mention is not guard evidence; only the guard's own
+        # vocabulary counts.  Keep the two checks independent.
+        hb06_s1_declared = "HB-06.S1" in eng_idioms or bool(
+            re.search(r"HB-06\.S1|path\s*guard|allow-?list|prefix|traversal|白名单|前缀|路径守卫", hb06_text, re.IGNORECASE)
+        )
+        if discusses_loader and not hb06_s1_declared:
+            errs.append(
+                "HB06_S1_GUARD_MISSING: card declares HB-06 and discusses dynamic loading but neither lists "
+                "HB-06.S1 in eng_idioms nor mentions the mandatory dlopen path-prefix allow-list / traversal guard"
+            )
+
+    # ADV-A15: constitutional refusal (TEMPLATE_F / X3) must not also claim a host-write strategy.
+    #   TEMPLATE_F is the zero-host-write refusal face.  A card that refuses the capability
+    #   while still declaring a non-ZERO_PATCH host tier is self-contradictory: it claims
+    #   both "we will not touch the host" and "we will edit the host gate".
+    if tpl == "TEMPLATE_F" or cx == "X3":
+        # The schema forbids extra bridge_language keys, so the conflict is read from the
+        # card's own declared fields: a refusal face that still claims a host-write
+        # deployment vehicle or a non-ZERO_PATCH tier is self-contradictory.
+        if bl.get("host_patch_tier") not in (None, "ZERO_PATCH"):
+            errs.append(
+                f"CONSTITUTIONAL_WRITE_CONFLICT: {tpl}/{cx} is a zero-host-write refusal face and must not "
+                f"declare host_patch_tier={bl.get('host_patch_tier')!r} (requires ZERO_PATCH)"
+            )
+        # The vehicles that actually write into the host boot/daemon path.
+        # A refusal face that still ships through one of them is claiming a
+        # host mutation it has just refused to perform.
+        HOST_WRITE_VEHICLES = {"V-BRIDGE-DAEMON", "V-ZYGOTE-BOOT"}
+        bad_vehicles = sorted(set(bl.get("deployment_vehicles") or []) & HOST_WRITE_VEHICLES)
+        if bad_vehicles:
+            errs.append(
+                f"CONSTITUTIONAL_WRITE_CONFLICT: {tpl}/{cx} is a zero-host-write refusal face and must not "
+                f"declare host-write deployment_vehicles {bad_vehicles} "
+                f"(forbidden: V-BRIDGE-DAEMON / V-ZYGOTE-BOOT)"
+            )
+
+    # ADV-A16: source_only evidence must never carry a PASS on any hardware gate.
+    #   This is the anti-forgery backstop: a card with no build, no device and no oracle
+    #   cannot have observed G4A/G4B/G5/G6/G7 pass.  Any PASS there is fabricated.
+    if ev == "source_only":
+        forged = sorted(
+            k for k in ("G4A_BuildHost", "G4B_DeployRollback", "G5_DualOracle", "G6_ZeroRegress3x3", "G7_FaultInject")
+            if gates[k]["verdict"] == "PASS"
+        )
+        if forged:
+            errs.append(
+                f"SOURCE_ONLY_GATE_FORGERY: evidence_level=source_only forbids PASS on hardware gates, got PASS on {forged}"
+            )
+
     # 7. 4D Coordinate (X, Y, Z, T), 108-cell Legality & 7 Templates (A-G) Mechanical Enforcement (v3.0)
     # Rule 1 (24 illegal cells): Z3 sovereign red-zone strictly requires X3 + SECURITY_SOVEREIGNTY
     if cz == "Z3":
@@ -887,7 +1018,9 @@ def validate_proof_semantics(proof: Dict[str, Any], req: Optional[Dict[str, Any]
         errs.append(f"UNKNOWN_PATTERN: non-canonical arch_patterns {sorted(unknown_pats)}")
 
     # Rule 7: Bidirectional P <-> HB Serves coverage check (closes A08 & A11)
-    impl_idioms = eng_idioms - {"HB-12"}
+    # HB-06.S1 is a sub-clause of HB-06, not an independent implementation
+    # idiom: it must not create a second SERVES_CLOSURE obligation.
+    impl_idioms = eng_idioms - {"HB-12", "HB-06.S1"}
     if arch_pats:
         if not impl_idioms:
             errs.append("SERVES_CLOSURE: declared arch_patterns require at least one implementation idiom from HB-01..HB-11 (HB-12 alone is insufficient)")
@@ -998,7 +1131,7 @@ def validate_differences_ledger(data: Dict[str, Any], repo_root: Optional[Path] 
 
 
 # ---------------------------------------------------------------------------
-# High-level Lint Runners & Built-in Self-Test (v3.0.0 + A01..A12)
+# High-level Lint Runners & Built-in Self-Test (v3.0.0 + A01..A16)
 # ---------------------------------------------------------------------------
 
 def _repo_root() -> Path:
@@ -1138,7 +1271,7 @@ def run_selftest() -> int:
         "non_template_justification": "Synchronous stateless official SA query gated by install-time ACL."
     }
     p_non_tpl["bridge_language"]["arch_patterns"] = ["P-02", "P-11"]
-    p_non_tpl["bridge_language"]["eng_idioms"] = ["HB-02", "HB-06", "HB-12"]
+    p_non_tpl["bridge_language"]["eng_idioms"] = ["HB-02", "HB-06", "HB-06.S1", "HB-12"]
     sync_proof_digests(p_non_tpl)
     check("POS-07a NON_TEMPLATE_LEGAL valid coordinate (X1,Y3,Z2,T0)", True, lint_proof_data(p_non_tpl, proof_schema, req_obj))
 
@@ -1172,12 +1305,12 @@ def run_selftest() -> int:
         ("W4-02-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
         ("W4-03", "X2", "Y1", "Z1", "T2", "TEMPLATE_C", "SUPPORTED", "NONE", "SPEC_APPROVED", ["P-03", "P-03.S1"], ["HB-03", "HB-08", "HB-12"]),
         ("W4-04", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-12", "P-04.S1"], ["HB-04", "HB-08", "HB-12"]),
-        ("W3-01", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-06", "P-11"], ["HB-02", "HB-06", "HB-12"]),
+        ("W3-01", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-06", "P-11"], ["HB-02", "HB-06", "HB-06.S1", "HB-12"]),
         ("W3-02", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "PLATFORM_DIFF_ACCEPTED", "SPEC_APPROVED", ["P-06", "P-10.S1"], ["HB-02", "HB-12"]),
         ("W3-03", "X2", "Y2", "Z2", "T2", "TEMPLATE_D", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-07.S1", "P-13"], ["HB-03", "HB-07", "HB-11", "HB-12"]),
         ("W3-04-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
         ("W3-05", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
-        ("W3-06-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", "SPEC_APPROVED", ["P-11", "P-05"], ["HB-02", "HB-06", "HB-12"]),
+        ("W3-06-allow", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "SUPPORTED", "NONE", "SPEC_APPROVED", ["P-11", "P-05"], ["HB-02", "HB-06", "HB-06.S1", "HB-12"]),
         ("W3-06-deny", "X3", "Y1", "Z3", "T0", "TEMPLATE_F", "REJECTED", "SECURITY_SOVEREIGNTY", "DESIGN_FALSIFIED", ["P-08", "P-10.S1"], ["HB-02", "HB-12"]),
         ("W3-07", "X2", "Y3", "Z2", "T2", "TEMPLATE_E", "PARTIAL_RESIDUAL", "NONE", "SPEC_APPROVED", ["P-12", "P-04"], ["HB-02", "HB-04", "HB-12"]),
         ("W3-08-deny", "X3", "Y1", "Z1", "T0", "TEMPLATE_G", "REJECTED", "CAPABILITY_ABSENT", "DESIGN_FALSIFIED", ["P-10.S1"], ["HB-02", "HB-12"]),
@@ -1456,6 +1589,155 @@ def run_selftest() -> int:
     a12["verification_state"] = "UNVERIFIED"
     a12["certification_status"] = "HIL_GREEN"
     check("ADV-A12 HIL_GREEN rejected with source_only/UNVERIFIED and null artifact", False, lint_proof_data(a12, proof_schema, req_obj))
+
+    # A13: hardware_sensitive=true with no inheritance disclaimer
+    a13 = copy.deepcopy(proof_obj)
+    a13["scope"]["hardware_sensitive"] = True
+    a13["non_claims"] = ["Does not claim hardware-attested support on this platform build."]
+    sync_proof_digests(a13)
+    a13_errs = lint_proof_data(a13, proof_schema, req_obj)
+    check("ADV-A13 hardware_sensitive without SoC-inheritance non-claim rejected", False,
+          a13_errs if any("HW_SENSITIVE_INHERITANCE_UNDECLARED" in e for e in a13_errs) else [])
+
+    # A13b: an AFFIRMATIVE inheritance sentence must not satisfy the gate.
+    a13b = copy.deepcopy(proof_obj)
+    a13b["scope"]["hardware_sensitive"] = True
+    a13b["non_claims"] = ["We inherit SoC evidence from the DAYU600 reference run."]
+    sync_proof_digests(a13b)
+    a13b_errs = lint_proof_data(a13b, proof_schema, req_obj)
+    check("ADV-A13b affirmative 'we inherit SoC evidence' rejected", False,
+          a13b_errs if any("HW_SENSITIVE_INHERITANCE_UNDECLARED" in e for e in a13b_errs) else [])
+
+    # A13c: a Chinese negative non-claim must be accepted.
+    a13c = copy.deepcopy(proof_obj)
+    a13c["scope"]["hardware_sensitive"] = True
+    a13c["non_claims"] = ["本证据不可跨 SoC 继承，仅对 DAYU600 有效。"]
+    sync_proof_digests(a13c)
+    a13c_errs = lint_proof_data(a13c, proof_schema, req_obj)
+    check("ADV-A13c Chinese negative non-claim accepted", True,
+          a13c_errs if any("HW_SENSITIVE_INHERITANCE_UNDECLARED" in e for e in a13c_errs) else [])
+
+    # A13d: a Chinese AFFIRMATIVE sentence must be rejected.
+    a13d = copy.deepcopy(proof_obj)
+    a13d["scope"]["hardware_sensitive"] = True
+    a13d["non_claims"] = ["本证据可跨 SoC 继承至其他芯片。"]
+    sync_proof_digests(a13d)
+    a13d_errs = lint_proof_data(a13d, proof_schema, req_obj)
+    check("ADV-A13d Chinese affirmative inheritance rejected", False,
+          a13d_errs if any("HW_SENSITIVE_INHERITANCE_UNDECLARED" in e for e in a13d_errs) else [])
+
+    # A14: HB-06 declared while the card text describes an unversioned load
+    a14 = copy.deepcopy(proof_obj)
+    a14["bridge_language"]["eng_idioms"] = ["HB-06", "HB-12"]
+    a14["non_claims"] = ["Does not claim ABI stability; the loader uses an unversioned bare soname."]
+    sync_proof_digests(a14)
+    a14_errs = lint_proof_data(a14, proof_schema, req_obj)
+    check("ADV-A14 HB-06 with unversioned-load text rejected", False,
+          a14_errs if any("HB06_LOAD_ANTIPATTERN" in e for e in a14_errs) else [])
+
+    # A14b: an allow-listed absolute dlopen literal must NOT be false-killed.
+    a14b = copy.deepcopy(proof_obj)
+    a14b["bridge_language"]["eng_idioms"] = ["HB-06", "HB-12"]
+    a14b["non_claims"] = [
+        "Loads only via dlopen(\"/system/lib64/libohpasteboard.z.so\") behind the HB-06.S1 path guard."
+    ]
+    sync_proof_digests(a14b)
+    a14b_errs = lint_proof_data(a14b, proof_schema, req_obj)
+    check("ADV-A14b allow-listed dlopen literal is NOT rejected", True,
+          a14b_errs if any("HB06_LOAD_ANTIPATTERN" in e for e in a14b_errs) else [])
+
+    # A14c: a non-allow-listed dlopen literal must be rejected.
+    a14c = copy.deepcopy(proof_obj)
+    a14c["bridge_language"]["eng_idioms"] = ["HB-06", "HB-12"]
+    a14c["non_claims"] = ["Loads via dlopen(\"/data/local/tmp/libevil.so\") with the HB-06.S1 guard."]
+    sync_proof_digests(a14c)
+    a14c_errs = lint_proof_data(a14c, proof_schema, req_obj)
+    check("ADV-A14c non-allow-listed dlopen literal rejected", False,
+          a14c_errs if any("HB06_LOAD_ANTIPATTERN" in e for e in a14c_errs) else [])
+
+    # A14d: HB-06 declared with no HB-06.S1 guard evidence at all.
+    a14d = copy.deepcopy(proof_obj)
+    a14d["bridge_language"]["eng_idioms"] = ["HB-06", "HB-12"]
+    # Isolate the "discusses the loader but never the guard" case: the only
+    # text is a dlopen mention with no allow-list / prefix / guard wording.
+    a14d["non_claims"] = [
+        "Does not claim ABI stability across releases; the adapter uses dlopen to reach the host."
+    ]
+    # The base card's gate summaries also mention the guard; neutralise them.
+    for _gk in a14d.get("gates", {}):
+        a14d["gates"][_gk]["summary"] = "Pending execution."
+    # And the base card's arch_patterns / other prose may carry it too.
+    a14d["bridge_language"]["eng_idioms"] = ["HB-06", "HB-12"]
+    # The base card's own non_claims mention the guard; keep only the dlopen line.
+    a14d["non_claims"] = [
+        "Does not claim ABI stability across releases; the adapter uses dlopen to reach the host."
+    ]
+    # Strip any gate summary that would otherwise mention the guard.
+    for _gk in a14d.get("gates", {}):
+        a14d["gates"][_gk]["summary"] = "Pending execution."
+    sync_proof_digests(a14d)
+    a14d_errs = lint_proof_data(a14d, proof_schema, req_obj)
+    check("ADV-A14d HB-06 without HB-06.S1 guard evidence rejected", False,
+          a14d_errs if any("HB06_S1_GUARD_MISSING" in e for e in a14d_errs) else [])
+
+    # A15: constitutional refusal face (TEMPLATE_F/X3) also declaring a host-write template
+    a15 = copy.deepcopy(proof_obj)
+    a15["bridge_language"]["coords_4d"] = {"X": "X3", "Y": "Y1", "Z": "Z3", "T": "T0", "template": "TEMPLATE_F"}
+    a15["bridge_language"]["disposition"] = "REJECTED"
+    a15["bridge_language"]["refusal_kind"] = "SECURITY_SOVEREIGNTY"
+    a15["bridge_language"]["host_patch_tier"] = "NARROW_GATE_EDIT"
+    a15["certification_status"] = "DESIGN_FALSIFIED"
+    a15["evidence_level"] = "source_only"
+    a15["verification_state"] = "UNVERIFIED"
+    a15["scope"]["artifact_sha256"] = None
+    sync_proof_digests(a15)
+    a15_errs = lint_proof_data(a15, proof_schema, req_obj)
+    check("ADV-A15 TEMPLATE_F refusal face declaring host-write template rejected", False,
+          a15_errs if any("CONSTITUTIONAL_WRITE_CONFLICT" in e for e in a15_errs) else [])
+
+    # A15b: refusal face shipping through a host-write deployment vehicle.
+    a15b = copy.deepcopy(a15)
+    a15b["bridge_language"]["host_patch_tier"] = "ZERO_PATCH"
+    a15b["bridge_language"]["deployment_vehicles"] = ["V-BRIDGE-DAEMON"]
+    sync_proof_digests(a15b)
+    a15b_errs = lint_proof_data(a15b, proof_schema, req_obj)
+    check("ADV-A15b TEMPLATE_F refusal face with V-BRIDGE-DAEMON rejected", False,
+          a15b_errs if any("CONSTITUTIONAL_WRITE_CONFLICT" in e for e in a15b_errs) else [])
+
+    # A15c: refusal face shipping through V-ZYGOTE-BOOT.
+    a15c = copy.deepcopy(a15)
+    a15c["bridge_language"]["host_patch_tier"] = "ZERO_PATCH"
+    a15c["bridge_language"]["deployment_vehicles"] = ["V-ZYGOTE-BOOT"]
+    sync_proof_digests(a15c)
+    a15c_errs = lint_proof_data(a15c, proof_schema, req_obj)
+    check("ADV-A15c TEMPLATE_F refusal face with V-ZYGOTE-BOOT rejected", False,
+          a15c_errs if any("CONSTITUTIONAL_WRITE_CONFLICT" in e for e in a15c_errs) else [])
+
+    # A15d: refusal face on a non-host-write vehicle must still pass.
+    a15d = copy.deepcopy(a15)
+    a15d["bridge_language"]["host_patch_tier"] = "ZERO_PATCH"
+    a15d["bridge_language"]["deployment_vehicles"] = ["V-APP-BRIDGE"]
+    sync_proof_digests(a15d)
+    a15d_errs = lint_proof_data(a15d, proof_schema, req_obj)
+    check("ADV-A15d TEMPLATE_F refusal face on V-APP-BRIDGE is NOT rejected", True,
+          a15d_errs if any("CONSTITUTIONAL_WRITE_CONFLICT" in e for e in a15d_errs) else [])
+
+    # A16: source_only evidence carrying a PASS on a hardware gate
+    a16 = copy.deepcopy(proof_obj)
+    a16["evidence_level"] = "source_only"
+    a16["verification_state"] = "UNVERIFIED"
+    a16["certification_status"] = "DRAFT"
+    a16["scope"]["artifact_sha256"] = None
+    a16["gates"]["G5_DualOracle"]["verdict"] = "PASS"
+    a16["gates"]["G5_DualOracle"]["exit_code"] = 0
+    a16["gates"]["G5_DualOracle"]["executed_assertion_ids"] = list(
+        a16["gates"]["G5_DualOracle"]["required_assertion_ids"]
+    )
+    a16["gates"]["G5_DualOracle"]["oh_targets_tested"] = ["DAYU600-OH7.0.0.39-arm64"]
+    sync_proof_digests(a16)
+    a16_errs = lint_proof_data(a16, proof_schema, req_obj)
+    check("ADV-A16 source_only evidence with forged hardware-gate PASS rejected", False,
+          a16_errs if any("SOURCE_ONLY_GATE_FORGERY" in e for e in a16_errs) else [])
 
     print(f"\nSELFTEST SUMMARY: {passed} passed, {failed} failed (total {passed + failed})")
     return 0 if failed == 0 else 1

@@ -2,7 +2,7 @@
 
 > **图注锚点**：`Plate 10`（唯一叶决策树、双契约与机械校验器）。
 > **事实基准**：本附录逐条核对 `nanhai_language/schemas/req-card.schema.json`、`nanhai_language/schemas/proof-card.schema.json` 与 `nanhai_language/tools/bridge_lint.py` 的当前实现，均标记为 `[LOCAL_TREE_VERIFIED]`。若叙述性规范与可执行代码不同，本附录分别记录，不用预期行为替代实际行为。
-> **验证声明**：内置自验包含 14 个正向检查、22 个核心负向检查和 12 个对抗检查，共 48 项；通过只证明这些构造用例按预期接受或拒绝，不证明任何真实桥接实现已经构建、上机或获得独立神谕认证。
+> **验证声明**：v5.0.0 在第一实践校准中扩展 `ADV-A13..A16`，形成 52 项自验口径；通过只证明构造用例按预期接受或拒绝，不证明任何真实桥接实现已经构建、上机或获得独立神谕认证。具体工具行为仍以受控实现与实际执行回执为准。
 
 ## B.1 双契约与校验流水线
 
@@ -164,6 +164,30 @@ Proof 顶层同样禁止附加字段，必需：`schema,spec_version,req_id,req_
 
 `signatures[]` 每项需要 `role,signer_id,signed_at,signature_ref`。角色限 `DESIGN_REVIEWER/SECURITY_REVIEWER/TRUSTED_CONTROLLER/OUTER_LOOP_SIGNER`。`CERTIFIED_WITHIN_SCOPE` 需要后两类角色同时存在；`FALSIFIED_UNSUPPORTED` 需要 `TRUSTED_CONTROLLER`。当前 lint 只检查角色存在，不验证签名算法、密钥所有权或签名内容的密码学有效性。[LOCAL_TREE_VERIFIED]
 
+## B.3A v5.0.0 新增对抗门禁与编译器流水线
+
+| 规则 | 必须拒绝的反例 | 不能替代的证明 |
+|---|---|---|
+| `ADV-A13` | `hardware_sensitive=true` 却未在 `non_claims` 或对应非声明字段明确逐 SoC、逐芯片不可继承 | 声明本身不等于已执行逐芯测试 |
+| `ADV-A14` | 声明 `HB-06` 却使用无版本 ABI 或任意硬编码路径装载；缺少 `HB-06.S1` 路径守卫 | ABI/路径合法不等于库签名或行为可信 |
+| `ADV-A15` | `TEMPLATE_F` / `X3` 宪法拒收卡仍声明宿主状态写入载具、非零宿主补丁或可变宿主共享资源；零写路径是必要条件 | 拒收卡通过不等于设备负例已执行 |
+| `ADV-A16` | `evidence_level=source_only` 却把 `G4A/G4B/G5/G6/G7` 任一填写为 `PASS` | 源码阅读、主机结果和真机结果不得互相冒名 |
+
+`bridge_codegen` 的输入必须是已经通过 REQ/Proof 校验的双契约。它依据 `(X,Y,Z,T)` 与模板生成 C++17 `-fno-exceptions` 架构骨架、HB-06 版本化边界、`HB-06.S1` 路径守卫和断言/故障用例测试骨架；`TEMPLATE_F` 只生成零宿主写路径的拒收面。生成代码是候选实现输入，不是证据本身；自验必须在临时目录真实编译并运行，且不能把测试临时目录例外带入生产。**[LOCAL_TREE_VERIFIED]**
+
+`bridge_g4a_check` 执行脱敏静态构建闭包检查：排除 macOS 专用头、C++ 异常、包名特判、危险进程/环境调用，核查头文件保护与生产清单双向覆盖。它是 G4A 前置静态门禁，不等于目标 Linux/Bionic arm64 双干净构建、SBOM、签名产物或真机部署；缺少工具链与制品摘要时结果必须保持未决。**[LOCAL_TREE_VERIFIED]**
+
+反例一：代码生成器为 `TEMPLATE_F` 同时生成宿主策略写接口，即使主机测试可运行，也违反主权拒收不变量。反例二：静态闭包扫描通过便填写 G4A PASS，跳过目标编译器和产物证据，属于证据越级。**[AXIOMATIC_PROOF]**
+
+```mermaid
+flowchart LR
+  R["Validated REQ and Proof"] --> C["bridge_codegen candidate C++17"]
+  C --> H["Host compile and sanitizer tests"]
+  H --> G["bridge_g4a_check static closure"]
+  G --> B["Target build and artifact evidence required"]
+  B --> D["Independent deployment and HIL"]
+```
+
 ## B.4 Proof 语义与证据状态机
 
 ### B.4.1 摘要、聚合与实验矩阵规则
@@ -255,7 +279,7 @@ Proof 顶层同样禁止附加字段，必需：`schema,spec_version,req_id,req_
 
 ### B.7.1 核心负例与对抗负例的数量关系
 
-代码头部注释仍写“10 deliberate negative FAIL cases”，但当前实现实际包含 `NEG-01..NEG-22` 与 `ADV-A01..ADV-A12`；再与 14 个正向检查合计为 48 项。附录用可执行用例数而非旧注释计数。[LOCAL_TREE_VERIFIED]
+代码头部注释仍写“10 deliberate negative FAIL cases”，当前实现实际包含 `NEG-01..NEG-22`、`ADV-A01..ADV-A12` 与 v5.0.0 新增 `ADV-A13..ADV-A16`；再与 14 个正向检查合计为 **52 项**。附录用可执行用例数而非旧注释计数。[LOCAL_TREE_VERIFIED]
 
 ### B.7.2 反例 B-3：封闭枚举先于语义目录检查
 
@@ -284,6 +308,6 @@ Proof 顶层同样禁止附加字段，必需：`schema,spec_version,req_id,req_
 3. **不扫描全部生产源码**：包名特判、实际空桩、生产路径替换、真实锁序和补丁行数需其他扫描器与代码审计。
 4. **不证明完整 JSON Schema 或完整 RFC 8785**：实现是有意限制的离线子集。
 5. **不证明 Mermaid、章节或历史叙述**：这些属于 `monograph_lint.py` 与独立编辑审稿的范围。
-6. **不把正向自验当独立神谕**：内置 48 项只覆盖已构造攻击形状，不能排除未知绕过。
+6. **不把正向自验当独立神谕**：内置 52 项只覆盖已构造攻击形状，不能排除未知绕过。
 
 因此，完整验收链应是“Schema/语义静态校验 → 真实构建与生产路径测试 → 同机双神谕和故障注入 → 独立外环复验”，不得由单一命令跳级。[LOCAL_TREE_VERIFIED]

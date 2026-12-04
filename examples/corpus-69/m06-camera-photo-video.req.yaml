@@ -1,0 +1,276 @@
+schema: "bridge-req/v3"
+req_id: "REQ-MEDIA-M06"
+diff_id: "M-06"
+revision: 1
+title: "Android Camera2 Manager & Capture Session Bridge over OH CameraKit NDK (M-06)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "APP_COMPAT"
+  problem: "Camera2 photo/video capture loop is incomplete; bridge must enumerate cameras and bind CaptureSession/PhotoOutput via OH public Camera NDK (camera_manager.h, HB-06) with strict camera permission, surface-fence reclamation, and per-SoC ISP/camera HAL certification."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "spec/05-AOSP17-OH70-PROFILE.md#HB-06"
+    - "examples/differences-69.json#M-06"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: true
+apis:
+  - api_id: "API-M06-CAM-LIST"
+    fqn: "android.hardware.camera2.CameraManager"
+    method_signature: "String[] getCameraIdList()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/hardware/camera2/CameraManager.java"
+      line_start: 291
+      line_end: 296
+      symbol: "CameraManager.getCameraIdList"
+      blob_sha256: "ded9914273cf92890cf25f4af441e381f002b5f9b00530a190d942c1813aef39"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/multimedia/camera_framework/interfaces/kits/native/include/camera/camera_manager.h"
+      line_start: 182
+      line_end: 185
+      symbol: "OH_CameraManager_GetSupportedCameras"
+      blob_sha256: "4c5043353804179eaf7519a222d27d0d77ce4616b87d4cecb67c6eeba2b6d92f"
+  - api_id: "API-M06-OPEN-CAM"
+    fqn: "android.hardware.camera2.CameraManager"
+    method_signature: "void openCamera(String cameraId, CameraDevice.StateCallback callback, Handler handler)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/hardware/camera2/CameraManager.java"
+      line_start: 1237
+      line_end: 1245
+      symbol: "CameraManager.openCamera"
+      blob_sha256: "ded9914273cf92890cf25f4af441e381f002b5f9b00530a190d942c1813aef39"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/multimedia/camera_framework/interfaces/kits/native/include/camera/camera_manager.h"
+      line_start: 277
+      line_end: 356
+      symbol: "OH_CameraManager_CreateCaptureSession"
+      blob_sha256: "4c5043353804179eaf7519a222d27d0d77ce4616b87d4cecb67c6eeba2b6d92f"
+scenarios:
+  - scenario_id: "SCN-M06-PREVIEW-PHOTO"
+    title: "Authorized app enumerates cameras, opens preview/photo session, captures JPEG, and closes cleanly"
+    api_refs:
+      - "API-M06-CAM-LIST"
+      - "API-M06-OPEN-CAM"
+    expected_behavior: "OH_CameraManager enumerates real sensors, opens capture session with bounded buffer queue, delivers valid JPEG photo output, and releases ISP on close."
+  - scenario_id: "SCN-M06-PERM-REVOKE"
+    title: "Denied or revoked CAMERA permission immediately disconnects camera session"
+    api_refs:
+      - "API-M06-OPEN-CAM"
+    expected_behavior: "Unauthorized openCamera throws SecurityException; mid-session revocation invokes onDisconnected and releases OH camera hardware."
+non_goals:
+  - "RAW DNG / Camera2 FULL manual ISP pipeline parity across heterogeneous vendor camera HALs"
+  - "Cross-SoC inheritance of ISP/camera HAL proofs between DAYU600 and OnePlus 6 camera sensors"
+  - "Concurrent multi-camera streaming beyond host hardware capability"
+dependencies:
+  nodes:
+    - node_id: "NODE-M06-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/camera"
+    - node_id: "NODE-OH-CAMERA"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/camera"
+    - node_id: "NODE-OH-ATM"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-M06-ADAPTER"
+      to: "NODE-OH-CAMERA"
+      relation: "CALLS"
+    - from: "NODE-OH-CAMERA"
+      to: "NODE-OH-ATM"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "oh.camera.isp_session_lock"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-M06-CAPTURE-OK"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-M06-CAM-LIST"
+      - "API-M06-OPEN-CAM"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_camera_hidumper_and_hb12_jpeg_capture"
+    description: "Camera list matches board hardware, photo capture produces non-empty valid JPEG, and session closes cleanly."
+  - assertion_id: "AST-M06-PERM-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-M06-OPEN-CAM"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_accesstoken_camera_denied_and_disconnected"
+    description: "Missing or revoked ohos.permission.CAMERA fails closed with zero preview frame delivery."
+  - assertion_id: "AST-M06-KILL-RELEASE"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-M06-OPEN-CAM"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_camera_hidumper_zero_held_sessions"
+    description: "SIGKILL of camera app releases OH camera hardware lock and GPU buffers within 2000ms so native OH camera works immediately."
+nfr:
+  performance:
+    - metric_id: "camera_open_first_frame_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 500
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "camera_buffer_ring_cap"
+      unit: "count"
+      direction: "LTE"
+      threshold: 8
+      min_samples: 10
+      aggregator: "max"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_camera_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "camera_sensor_privacy_and_exclusive_isp_lock"
+  trust_boundaries:
+    - "app_process_to_oh_camera_service"
+  attackers:
+    - "background_app_capturing_camera_without_permission"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions:
+    - android_permission: "android.permission.CAMERA"
+      oh_permission: "ohos.permission.CAMERA"
+      authoritative_enforcer: "oh_camera_service_and_accesstoken"
+      revocation_assertion_id: "AST-M06-PERM-DENY"
+  threats:
+    - threat_id: "THR-M06-UNAUTH-CAPTURE"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce host ohos.permission.CAMERA via AccessToken and tear down preview immediately on revocation."
+      assertion_ids:
+        - "AST-M06-PERM-DENY"
+      g7_case_ids:
+        - "FLT-M06-PERM-REVOKE"
+    - threat_id: "THR-M06-ISP-LOCK-LEAK"
+      severity: "HIGH"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind OH_CameraSession release and GPU fence cleanup to HB-04 DeathRecipient so native OH camera is never deadlocked."
+      assertion_ids:
+        - "AST-M06-KILL-RELEASE"
+      g7_case_ids:
+        - "FLT-M06-KILL-PROC"
+        - "FLT-M06-SA-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log frame pixel bytes or EXIF GPS tags; log cameraId, resolution, and session status only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/camera/"
+    - "deploy/fragments/REQ-MEDIA-M06.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.m06.camera.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-M06-CAPTURE-OK"
+    - "AST-M06-PERM-DENY"
+    - "AST-M06-KILL-RELEASE"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-M06-PERM-REVOKE"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke ohos.permission.CAMERA during active preview and verify immediate disconnect and zero further frames."
+      assertion_ids:
+        - "AST-M06-PERM-DENY"
+    - case_id: "FLT-M06-KILL-PROC"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL app holding camera session and verify OH camera hidumper releases ISP lock within 2000ms."
+      assertion_ids:
+        - "AST-M06-KILL-RELEASE"
+    - case_id: "FLT-M06-SA-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH camera_service and verify bridge transitions cleanly to onError/disconnected with zero crash."
+      assertion_ids:
+        - "AST-M06-KILL-RELEASE"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:05:00Z"
+  approved_at: "2026-12-03T16:10:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-6-HW-Sensitive v3.0 architecture-first REQ card for M-06 (hardware_sensitive=true, per-SoC isolated verification)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

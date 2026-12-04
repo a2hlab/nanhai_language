@@ -1,0 +1,222 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-PMS-03",
+  "req_revision": 1,
+  "req_sha256": "0b6ce287aab92f3a14647316b8a3203f9d5730ac0321e5911e3f25c5d562a1f7",
+  "attempt_id": "12923b683a00e1ae5c3296ffdc700efc37382b3f46e12bc5adaa444bb436b126",
+  "realization_digest": "81e4fef1cd7332205ba2486fb9bc64a028fd8a70fa699069dd0083aa7876e13b",
+  "context_digest": "dadefdf827977827fc8441c2f002a17662d8deffc20f4c38c66a80ad47134b57",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Explicitly discloses PARTIAL_RESIDUAL: missing KeySet or unattested cross-UID targets fail closed with SIGNATURE_NO_MATCH / SIGNATURE_UNKNOWN_PACKAGE; OH fingerprints are never substituted for X.509.",
+    "Does not claim cross-user signature lookup across secondary OS user profiles.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y2",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_D"
+    },
+    "disposition": "PARTIAL_RESIDUAL",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "SEMANTIC",
+      "SIGNATURE",
+      "BEHAVIORAL"
+    ],
+    "nine_operations": [
+      "桥生",
+      "桥代行",
+      "读投影",
+      "冲突仲裁",
+      "空对象"
+    ],
+    "arch_patterns": [
+      "P-01",
+      "P-02"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-03",
+      "HB-04",
+      "HB-09",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-BRIDGE-DAEMON",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.pms03.signature.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP IPackageManager (checkSignatures/checkUidSignatures) and OH BundleMgrHostImpl (GetSignatureInfoByBundleName/Uid) anchors verified from local trees.",
+      "evidence_refs": [
+        "forward-specs/pms02-cross-uid-signature-verify.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-01"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS BMS patches; install-time verified Android X.509 lineage stored in bounded read-only ledger (cap 1024) under TRACK_C with persist.bridge.pms03.signature.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/03-DESIGN-PATTERNS.md#P-02",
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-04"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Forbids OH fingerprint spoofing as X.509 and package-name UID spoofing; enforces Rule 5 UNEXPECTED_UID, BMS restart invalidation, and re-sign generation revocation.",
+      "evidence_refs": [
+        "forward-specs/pms02-cross-uid-signature-verify.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 dual-signed APK checkSignatures/checkUidSignatures probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-PMS03-SAME-CERT-MATCH",
+        "AST-PMS03-SPOOF-OR-MISSING-DENY",
+        "AST-PMS03-RESIGN-INVALIDATE"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending spoofed UID/OH-fingerprint refusal, BMS restart cache flush, and re-sign generation revocation drills.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-PMS03-SPOOF-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-PMS03-CHECK-SIGS",
+            "API-PMS03-CHECK-UID-SIGS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS03-BMS-RESTART",
+          "fault_type": "SERVICE_RESTART",
+          "bound_apis": [
+            "API-PMS03-CHECK-SIGS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-PMS03-RESIGN-REVOKE",
+          "fault_type": "PERMISSION_REVOKE",
+          "bound_apis": [
+            "API-PMS03-CHECK-SIGS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:25:00Z",
+      "signature_ref": "review:phase1:design:pms-03"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:30:00Z",
+      "signature_ref": "review:phase1:security:pms-03"
+    }
+  ]
+}

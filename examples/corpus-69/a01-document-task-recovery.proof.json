@@ -1,0 +1,219 @@
+{
+  "schema": "bridge-proof-card/v3.0",
+  "spec_version": "3.0.0",
+  "req_id": "REQ-AMS-A01",
+  "req_revision": 1,
+  "req_sha256": "7ba81a130a9fb95ca58248cc7be2790db5a5ce6bd2481517664e0d85a2425eee",
+  "attempt_id": "76869c0cb59506924993c5acd3c68fea60a7527cea914f6d1034dea7e444ebab",
+  "realization_digest": "76a505c58ac0425e403e6935da9dbbd16760a8d244c42a207604441efad2eea5",
+  "context_digest": "9a3b98747dbd531c6e5a204e03a251a5aa29fbe2bd5337d90928c2a48a411b8c",
+  "scope": {
+    "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
+    "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
+    "main_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "merge_base_sha": "abcdef1234567890abcdef1234567890abcdef12",
+    "artifact_sha256": null,
+    "hardware_sensitive": false,
+    "device_profiles": [
+      "Pixel9-Android15-LockedProfile",
+      "DAYU600-OH7.0.0.39-arm64"
+    ],
+    "form_factors": [
+      "PHONE"
+    ],
+    "abis": [
+      "arm64-v8a"
+    ]
+  },
+  "non_claims": [
+    "Does not claim PC, Tablet, or Multi-Display document task migration (unverified form factors).",
+    "Does not claim cross-user document task sharing across secondary OS user profiles.",
+    "Phase II build, deployment, dual-oracle, 3x3 regression, and fault injection remain UNKNOWN until hardware execution."
+  ],
+  "bridge_language": {
+    "coords_4d": {
+      "X": "X2",
+      "Y": "Y2",
+      "Z": "Z2",
+      "T": "T2",
+      "template": "TEMPLATE_D"
+    },
+    "disposition": "SUPPORTED",
+    "refusal_kind": "NONE",
+    "mismatch_set": [
+      "BEHAVIORAL",
+      "SEMANTIC"
+    ],
+    "nine_operations": [
+      "桥生",
+      "桥代行",
+      "读投影",
+      "冲突仲裁"
+    ],
+    "arch_patterns": [
+      "P-01",
+      "P-10.S1"
+    ],
+    "eng_idioms": [
+      "HB-01",
+      "HB-02",
+      "HB-03",
+      "HB-04",
+      "HB-11",
+      "HB-12"
+    ],
+    "deployment_vehicles": [
+      "V-APP-BRIDGE",
+      "V-BRIDGE-DAEMON",
+      "V-OH-KIT"
+    ],
+    "host_patch_tier": "ZERO_PATCH",
+    "kill_switch": "persist.bridge.a01.doc_task.enabled"
+  },
+  "gates": {
+    "G1_T_Becker": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "AOSP IActivityTaskManager (getAppTasks/moveTaskToFront) and OH AbilityManagerService::MoveMissionToFront anchors verified from local trees; ledger cap (512) and p95<=20ms budget frozen.",
+      "evidence_refs": [
+        "forward-specs/a01-document-task-recovery.req.yaml",
+        "spec/03-DESIGN-PATTERNS.md#P-01"
+      ]
+    },
+    "G2_M_KellDraw": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Zero OHOS SceneBoard patches; document-task lease isolated in bounded D_B ledger (V-BRIDGE-DAEMON) under TRACK_C with persist.bridge.a01.doc_task.enabled kill-switch.",
+      "evidence_refs": [
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-03",
+        "spec/05-AOSP17-OH70-PROFILE.md#HB-04"
+      ]
+    },
+    "G3_F_Garf": {
+      "verdict": "PASS",
+      "exit_code": 0,
+      "reason_code": "PASS",
+      "summary": "Kernel callingUid + monotonic installGeneration enforced on every ledger entry; HB-04 DeathRecipient and TTL cases bound to G7 UNEXPECTED_UID, PROCESS_KILL, and TIMEOUT_TTL.",
+      "evidence_refs": [
+        "forward-specs/a01-document-task-recovery.req.yaml#security_privacy"
+      ]
+    },
+    "G4A_BuildHost": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending dual clean-environment cross-compilation on <BUILD_HOST>, SBOM generation, and host mutation suite execution.",
+      "evidence_refs": []
+    },
+    "G4B_DeployRollback": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending target device deployment hash verification and rollback drill.",
+      "evidence_refs": []
+    },
+    "G4_Aggregate": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Derived aggregate gate remains UNKNOWN until both G4A and G4B exit 0 under matching context_digest.",
+      "evidence_refs": []
+    },
+    "G5_DualOracle": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending HB-12 pure Android document-task probe on Pixel 9 reference and DAYU600 OH target.",
+      "evidence_refs": [],
+      "android_reference": "Pixel9-Android15-LockedProfile",
+      "oh_targets_tested": [],
+      "required_assertion_ids": [
+        "AST-A01-DOC-RESTORE",
+        "AST-A01-UID-GEN-DENY",
+        "AST-A01-DEATH-LEASE-RECLAIM"
+      ],
+      "executed_assertion_ids": []
+    },
+    "G6_ZeroRegress3x3": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending same-serial A/B/C x native/apps/performance execution and A' baseline revisit.",
+      "evidence_refs": [],
+      "same_serial_enforced": false,
+      "matrix_3x3": {
+        "A_BASELINE": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "B_DISABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        },
+        "C_ENABLED": {
+          "native": "UNKNOWN",
+          "apps": "UNKNOWN",
+          "performance": "UNKNOWN"
+        }
+      },
+      "baseline_revisit_A_prime": "UNKNOWN"
+    },
+    "G7_FaultInject": {
+      "verdict": "UNKNOWN",
+      "exit_code": 20,
+      "reason_code": "UNKNOWN",
+      "summary": "Pending foreign-UID hijack denial, SIGKILL HB-04 lease reclamation, and detached TTL expiration drills.",
+      "evidence_refs": [],
+      "fault_cases": [
+        {
+          "case_id": "FLT-A01-ROGUE-UID",
+          "fault_type": "UNEXPECTED_UID",
+          "bound_apis": [
+            "API-A01-MOVE-TASK-FRONT"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A01-KILL-OWNER",
+          "fault_type": "PROCESS_KILL",
+          "bound_apis": [
+            "API-A01-GET-APP-TASKS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        },
+        {
+          "case_id": "FLT-A01-LEASE-TTL",
+          "fault_type": "TIMEOUT_TTL",
+          "bound_apis": [
+            "API-A01-GET-APP-TASKS"
+          ],
+          "fault_observed": false,
+          "verdict": "UNKNOWN"
+        }
+      ]
+    }
+  },
+  "evidence_level": "source_only",
+  "verification_state": "UNVERIFIED",
+  "certification_status": "SPEC_APPROVED",
+  "signatures": [
+    {
+      "role": "DESIGN_REVIEWER",
+      "signer_id": "outer-reviewer-a",
+      "signed_at": "2026-12-03T15:25:00Z",
+      "signature_ref": "review:phase1:design:a-01"
+    },
+    {
+      "role": "SECURITY_REVIEWER",
+      "signer_id": "security-reviewer-b",
+      "signed_at": "2026-12-03T15:30:00Z",
+      "signature_ref": "review:phase1:security:a-01"
+    }
+  ]
+}

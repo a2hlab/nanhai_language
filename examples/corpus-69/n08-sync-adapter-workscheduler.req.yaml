@@ -1,0 +1,260 @@
+schema: "bridge-req/v3"
+req_id: "REQ-DATA-N08"
+diff_id: "N-08"
+revision: 1
+title: "Android SyncAdapter Periodic Sync Projection over OH WorkScheduler (N-08)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "Android ContentResolver.requestSync/addPeriodicSync relies on system_server SyncManager which has no direct OH counterpart; current stubs idle without executing. Bridge schedules periodic sync triggers via OH WorkSchedulerSrvClient while keeping SyncAdapter account metadata locally bounded."
+  evidence_refs:
+    - "examples/differences-69.json#N-08"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-N08-PRIMARY"
+    fqn: "android.content.IContentService"
+    method_signature: "void requestSync(Account account, String authority, Bundle extras, String callingPackage)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/IContentService.aidl"
+      line_start: 58
+      line_end: 60
+      symbol: "IContentService.requestSync"
+      blob_sha256: "855d605f790eea2001f9ef52229a7a9612eed53f0cadf88b5c8e3bfd1db31657"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/resourceschedule/work_scheduler/frameworks/include/workscheduler_srv_client.h"
+      line_start: 37
+      line_end: 40
+      symbol: "WorkSchedulerSrvClient::StartWork"
+      blob_sha256: "6178c6b6d4c87d9a22011956a05bd31bd4c26a0d0ab500a00d4cd6f32595e83a"
+  - api_id: "API-N08-SECONDARY"
+    fqn: "android.content.IContentService"
+    method_signature: "void cancelSync(Account account, String authority, ComponentName cname)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/IContentService.aidl"
+      line_start: 76
+      line_end: 80
+      symbol: "IContentService.cancelSync"
+      blob_sha256: "855d605f790eea2001f9ef52229a7a9612eed53f0cadf88b5c8e3bfd1db31657"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/resourceschedule/work_scheduler/frameworks/include/workscheduler_srv_client.h"
+      line_start: 51
+      line_end: 54
+      symbol: "WorkSchedulerSrvClient::StopWork"
+      blob_sha256: "6178c6b6d4c87d9a22011956a05bd31bd4c26a0d0ab500a00d4cd6f32595e83a"
+scenarios:
+  - scenario_id: "SCN-N08-PRIMARY"
+    title: "requestSync schedules OH WorkScheduler work item and cancelSync stops it cleanly"
+    api_refs:
+      - "API-N08-PRIMARY"
+      - "API-N08-SECONDARY"
+    expected_behavior: "Authorized app calling requestSync enqueues mapped WorkInfo with network constraints; cancelSync calls StopWork and clears local sync state."
+  - scenario_id: "SCN-N08-GUARD"
+    title: "Disabled master sync or missing account authority fails closed without spinning wakeups"
+    api_refs:
+      - "API-N08-PRIMARY"
+    expected_behavior: "Invalid authority or revoked sync setting rejects scheduling without creating runaway periodic work."
+non_goals:
+  - "Full Android global Accounts+Sync Settings UI integration"
+  - "Cross-app SyncAdapter account impersonation"
+  - "PC or Multi-Display sync migration"
+dependencies:
+  nodes:
+    - node_id: "NODE-N08-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/content"
+    - node_id: "NODE-N08-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/work_scheduler"
+  edges:
+    - from: "NODE-N08-ADAPTER"
+      to: "NODE-N08-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.workscheduler.sync_work_slots"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-N08-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-N08-PRIMARY"
+      - "API-N08-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_workscheduler_hidumper"
+    description: "requestSync creates OH WorkScheduler entry and cancelSync removes it cleanly in hidumper."
+  - assertion_id: "AST-N08-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-N08-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_workscheduler_hidumper_and_security_audit"
+    description: "Unregistered authority or mismatched callingPackage fails closed with zero WorkInfo created."
+  - assertion_id: "AST-N08-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-N08-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_workscheduler_hidumper_residual_zero"
+    description: "App SIGKILL or WorkScheduler SA restart leaves zero orphaned sync work entries."
+nfr:
+  performance:
+    - metric_id: "n08_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_workscheduler_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "background_network_sync_budget"
+  trust_boundaries:
+    - "app_process_to_oh-kit_work_scheduler"
+  attackers:
+    - "app_scheduling_unbounded_sync_wakeups"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-N08-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Validate callingPackage ownership and enforce minimum periodic sync interval floor."
+      assertion_ids:
+        - "AST-N08-BOUNDARY"
+      g7_case_ids:
+        - "FLT-N08-01-PROCESS"
+    - threat_id: "THR-N08-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind StopWork cleanup to cancelSync, HB-04 DeathRecipient, and WorkScheduler SA restart handling."
+      assertion_ids:
+        - "AST-N08-CLEANUP"
+      g7_case_ids:
+        - "FLT-N08-01-PROCESS"
+        - "FLT-N08-02-SERVICE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/content/"
+    - "deploy/fragments/REQ-DATA-N08.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n08.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-N08-CONTRACT"
+    - "AST-N08-BOUNDARY"
+    - "AST-N08-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-N08-01-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL syncing process and verify clean state recovery without leaked sync handles."
+      assertion_ids:
+        - "AST-N08-CLEANUP"
+    - case_id: "FLT-N08-02-SERVICE"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH work_scheduler SA and verify sync status does not report fabricated success."
+      assertion_ids:
+        - "AST-N08-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for N-08 (Android SyncAdapter Periodic Sync Projection over OH WorkScheduler (N-08)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

@@ -1,0 +1,244 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-10"
+diff_id: "W3-10"
+revision: 1
+title: "System Global Shortcut Hooks and Cross-App Window Diagnostics Sovereignty Refusal (W3-10)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "Android exposes signature/DUMP-protected global shortcut hooks (registerShortcutKey), system key gesture observers, and cross-app window tree diagnostics (isViewServerRunning, isWindowTraceEnabled). Ordinary Android apps must be deterministically refused to protect host input sovereignty and cross-app window privacy."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-10"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-10"
+    - "spec/03-DESIGN-PATTERNS.md#P-08"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "W3-10"
+  slice_role: "REFUSAL_SLICE"
+  companion_req_ids:
+    - "REQ-WMS-W3-10-INAPP"
+apis:
+  - api_id: "API-W310-REG-SHORTCUT"
+    fqn: "android.view.IWindowManager"
+    method_signature: "void registerShortcutKey(long shortcutCode, IShortcutService keyReceiver)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/IWindowManager.aidl"
+      line_start: 620
+      line_end: 645
+      symbol: "IWindowManager.registerShortcutKey"
+      blob_sha256: "f69198e8bde81b5183b1f922a7747ed54d2e3309d62f6a06e5741796629d843c"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "HOST_GLOBAL_INPUT_SOVEREIGNTY_DENY"
+      blob_sha256: "54e295b7e47cfdde1bb962a7e4d2a2076c77ccce37486862c9e70354fc8ff2e5"
+  - api_id: "API-W310-DIAG-TRACE"
+    fqn: "android.view.IWindowManager"
+    method_signature: "boolean isWindowTraceEnabled()"
+    facade_surface: "system_api"
+    caller_privilege: "PRIVILEGED_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/view/IWindowManager.aidl"
+      line_start: 690
+      line_end: 720
+      symbol: "IWindowManager.isWindowTraceEnabled"
+      blob_sha256: "1e6dcfe0bdec457a013105bac20b8d151c74a0d281ab5e1a13a4feae0e1639b6"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session_manager/src/scene_session_manager.cpp"
+      line_start: 1
+      line_end: 80
+      symbol: "HOST_CROSS_APP_DUMP_DENY"
+      blob_sha256: "5e7cd9ad3e6d46c50e8612e59b362f9860ac629f8fcfa573162a548716202725"
+scenarios:
+  - scenario_id: "SCN-W310-PRIV-REFUSE"
+    title: "Ordinary Android probe invoking global shortcut or cross-app diagnostics is deterministically refused"
+    api_refs:
+      - "API-W310-REG-SHORTCUT"
+      - "API-W310-DIAG-TRACE"
+    expected_behavior: "registerShortcutKey throws SecurityException; isWindowTraceEnabled/isViewServerRunning return false or throw SecurityException matching AOSP permission gates within 10ms."
+non_goals:
+  - "Intercepting OpenHarmony global system keyboard shortcuts from third-party Android apps"
+  - "Exposing cross-application window hierarchy dumps or system trace state to unprivileged callers"
+dependencies:
+  nodes:
+    - node_id: "NODE-W310-WMA"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W310-IMA"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/input"
+  edges:
+    - from: "NODE-W310-WMA"
+      to: "NODE-W310-IMA"
+      relation: "REQUIRES"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W310-SHORTCUT-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W310-REG-SHORTCUT"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "sys_refuse_probe_security_exception_and_zero_host_hook"
+    description: "registerShortcutKey and system key gesture observer registrations throw SecurityException and install zero host global hooks."
+  - assertion_id: "AST-W310-DIAG-DENY"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-W310-DIAG-TRACE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "geom_refuse_probe_false_or_security_exception"
+    description: "isWindowTraceEnabled and isViewServerRunning return false or throw SecurityException without leaking cross-app window data."
+nfr:
+  performance:
+    - metric_id: "refusal_response_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_sys_refuse_probe_stdout"
+      - "host_mmi_zero_global_hook_audit"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "system_input_shortcut_sovereignty"
+    - "cross_app_window_hierarchy_privacy"
+  trust_boundaries:
+    - "unprivileged_android_app_to_system_input_and_dump"
+  attackers:
+    - "android_app_probing_system_shortcuts_or_other_app_windows"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions:
+    - android_permission: "android.permission.DUMP"
+      oh_permission: "ohos.permission.DUMP"
+      authoritative_enforcer: "window_manager_adapter_fail_closed_gate"
+      revocation_assertion_id: "AST-W310-DIAG-DENY"
+  threats:
+    - threat_id: "THR-W310-GLOBAL-KEY-HOOK"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce AOSP signature/DUMP permission refusal at WindowManagerAdapter and InputManagerAdapter with zero bypass flags."
+      assertion_ids:
+        - "AST-W310-SHORTCUT-DENY"
+        - "AST-W310-DIAG-DENY"
+      g7_case_ids:
+        - "FLT-W310-PRIV-DENY"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log refused API identifier and caller UID only; never log keystroke payloads."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/WindowManagerAdapter.java"
+    - "src/framework/app-bridge/input/java/InputManagerAdapter.java"
+    - "deploy/fragments/REQ-WMS-W3-10.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w310.sys_diag.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W310-SHORTCUT-DENY"
+    - "AST-W310-DIAG-DENY"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W310-PRIV-DENY"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Run SysRefuseProbe and GeomRefuseProbe from unprivileged UID; verify exact SecurityException/false outcomes and zero host shortcut interference."
+      assertion_ids:
+        - "AST-W310-SHORTCUT-DENY"
+        - "AST-W310-DIAG-DENY"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement contract for W3-10 global shortcut and cross-app window diagnostic sovereignty refusal slice (DESIGN_FALSIFIED, TEMPLATE_F)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

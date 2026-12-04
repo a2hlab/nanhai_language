@@ -1,4 +1,4 @@
-# 卷 5 · 当代工程实例剖面：`AOSP 17.0.0_r1 ⇝ OpenHarmony 7.0.0.39`（Part III · 第 8 章，v3.0.0）
+# 卷 5 · 当代工程实例剖面：`AOSP 17.0.0_r1 ⇝ OpenHarmony 7.0.0.39`（Part III · 第 8 章，v5.0.0）
 
 > **文档角色**：第三编（当代工业实例研究）第 8 章——将第一编永恒理论与第二编正向流程实例化到当代生产基线 **`AOSP 17.0.0_r1 (API 37) ⇝ OpenHarmony 7.0.0.39 (SceneBoard, arm64)`**。  
 > **版本隔离原则**：当未来操作系统演进至新版本（如 AOSP 19 或其他宿主 OS）时，只需新增平行实例剖面文件，第一编永恒理论核心（`spec/01`–`04`）无需重写。
@@ -48,6 +48,8 @@
 | **HB-04** | 单一惯用法 | 高频读引发 IPC 风暴，或对端崩溃后残留僵尸监听 | C++ JNI ↔ Java | 带失效 `Nonce` 的旁路退化快照 + `linkToDeath`/`DeathRecipient` 联合清理。 | **反模式**：`linkToDeath` 抛 `RemoteException` 必须同步全量清理；JNI 回调线程挂 `pthread_key_create` 自动 `DetachCurrentThread`。 |
 | **HB-05** | 单一惯用法 | AOSP 版本升级导致 1 个 JNI 签名漂移并拖垮整组注册 | C++ JNI | 逐方法 `RegisterNatives(cls, &m, 1)`，单条失败 `ExceptionClear()` 保留原实现，末行严格返回 `0`。 | **反模式**：严禁返回成功计数 `ok` 冒充 `JNI_OK`；必须在原生注册之后覆写。 |
 | **HB-06** | 单一惯用法 | AOSP Soong 与 OHOS 套件存在双编译世界 ABI 与 C++ 标准库冲突 | C/C++ 动态边界 | 版本化 C 函数指针表（强检 `version` 与 `size`）或 `dlopen(..., RTLD_NOLOAD)` 弱探测，零跨世界头文件静态链接。 | **反模式**：替换 `namespace android` C++ 符号严禁加 `extern "C"`。 |
+| **HB-06.S1** | HB-06 平台安全特化 | 动态装载路径在 ABI 校验前需限制于受信任系统库前缀 | C/C++ 动态边界 | 生产仅允许 `/system/lib64/`、`/vendor/lib64/`、`/odm/lib64/` 的合法绝对路径；拒绝空串、相对路径、控制字符、反斜杠、`..`、重复/末尾分隔符与前缀碰撞。测试态使用 `BRIDGE_HOST_TEST_TMP_PREFIX` 注入专属子目录，必须以 `/` 结尾且严禁为 `/tmp/`。 | **反模式**：`dlopen` 前不校验、把 `/system/lib64-evil/` 当前缀合法、将路径拒绝与缺失库混为同码。路径拒绝为参数无效；合法候选的库/符号装载失败为后端不可用。路径合法不证明库签名或行为可信。 |
+
 | **HB-07** | 单一惯用法 | 孤岛进程间需经标准 Parcel 传递私有图层或停放事务 | C++ Parcel + Binder | `'OSCP'` / `'OTXP'` 魔数头 + 固定字段数防外围错位 + 私有双向 Binder。 | **反模式（Rule 5 硬拦截）**：所有控制入口首行必须执行统一三方 UID 鉴权（`owningUid / expectedHostUid / callingUid` + `generation`），失配抛 `SecurityException`。 |
 | **HB-08** | 单一惯用法 | 需处理负 `z-order` 媒体层、局部拖拽覆盖或 NDK 离屏合成 | C++ RS + GL/EGL | 设 `hwBelow=1` (`XCOM`) 父窗硬件挖洞 + 固定输出环（`kRing=4`）与纹理 LRU 硬顶（`kImportCap=32`）。 | **反模式**：父窗断联或切入安全页必须立即 `oh_layer_detach` 并归还 GPU release fence，严禁滞留上一帧。 |
 | **HB-09** | 复合工程包 | 跨平台位掩码/枚举易猜错，且核心规则需脱离真机进行宿主侧单测 | C++ `constexpr` + 纯 Java | 逐名核对双侧真实头文件生成有序 `constexpr` 查表（未映射显式返回 `std::nullopt` 或显式 `UNMAPPED` 枚举）+ 零 `android.*` 依赖纯逻辑核。 | **反模式**：未知值严禁静默映射为 `0`（如未知电量严禁伪报 `0%`）。 |

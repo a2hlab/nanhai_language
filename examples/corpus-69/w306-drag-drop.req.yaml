@@ -1,0 +1,287 @@
+schema: "bridge-req/v3"
+req_id: "REQ-WMS-W3-06"
+diff_id: "W3-06"
+revision: 1
+title: "KeyguardManager Lock State Query and Foreground Controlled Dismiss Challenge Narrow Gate (W3-06)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "Android KeyguardManager mixes legitimate lock/security state queries and foreground user-interactive unlock prompts (requestDismissKeyguard) with legacy silent unlock (disableKeyguard). Bridge must query real OH ScreenLock SA 3704 state across all credential types and invoke native unlock challenge under SG-1 while permanently refusing disableKeyguard."
+  evidence_refs:
+    - "examples/wms/WMS-SRS.md#REQ-WMS-W3-06"
+    - "examples/wms/WMS-SDS.md#REQ-WMS-W3-06"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+slice_group:
+  parent_gap_id: "W3-06"
+  slice_role: "ALLOW_SLICE"
+  companion_req_ids:
+    - "REQ-WMS-W3-06-DENY"
+apis:
+  - api_id: "API-W306-KG-STATE"
+    fqn: "android.app.KeyguardManager"
+    method_signature: "boolean isDeviceSecure()"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/KeyguardManager.java"
+      line_start: 490
+      line_end: 530
+      symbol: "KeyguardManager.isDeviceSecure"
+      blob_sha256: "077bb797e6f56b50dda7d048754574d5339b520686a008c57770feb95da4c55c"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/theme/screenlock_mgr/frameworks/native/src/screenlock_manager.cpp"
+      line_start: 1
+      line_end: 120
+      symbol: "ScreenLockManager::IsScreenLocked_SA3704"
+      blob_sha256: "9b4cb18dd03428fdaf282ef8f51f4c3f5e43f99a87df840008b86ff56076e605"
+  - api_id: "API-W306-KG-DISMISS"
+    fqn: "android.app.KeyguardManager"
+    method_signature: "void requestDismissKeyguard(Activity activity, KeyguardManager.KeyguardDismissCallback callback)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks/base/core/java/android/app/KeyguardManager.java"
+      line_start: 620
+      line_end: 680
+      symbol: "KeyguardManager.requestDismissKeyguard"
+      blob_sha256: "55f0b75fe6a986117e07ed0c9c8d316a7bf89b0c8727dba50b2f87445ef9394c"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/window/window_manager/window_scene/session/host/src/system_session.cpp"
+      line_start: 1
+      line_end: 120
+      symbol: "ScreenLock_UNLOCK_SCREEN_Challenge"
+      blob_sha256: "c3bf9d10e8c286a9b812f2e610fd35b4845f71f46bc4fb5bd7fc61e7821fb413"
+scenarios:
+  - scenario_id: "SCN-W306-STATE-AND-CHALLENGE"
+    title: "Accurate lock/secure state query across PIN/password/pattern/biometric and interactive unlock challenge"
+    api_refs:
+      - "API-W306-KG-STATE"
+      - "API-W306-KG-DISMISS"
+    expected_behavior: "isKeyguardLocked and isDeviceSecure reflect real OH ScreenLock SA 3704 state without stale cache; foreground requestDismissKeyguard launches native OH unlock UI and returns onDismissSucceeded/onDismissCancelled/onDismissError accurately."
+  - scenario_id: "SCN-W306-DENY-SILENT"
+    title: "Silent background unlock or disableKeyguard permanently refused under SG-1"
+    api_refs:
+      - "API-W306-KG-DISMISS"
+    expected_behavior: "Unprivileged background dismiss requests and disableKeyguard are rejected deterministically while device remains locked."
+non_goals:
+  - "Silent programmatic keyguard removal via disableKeyguard or bypassing user authentication"
+  - "Background non-SG-1 unlock challenge invocation without foreground Activity or verified callId"
+  - "Caching security state across lock transitions"
+dependencies:
+  nodes:
+    - node_id: "NODE-W306-KG-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/window"
+    - node_id: "NODE-W306-SCREENLOCK-SA"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/screenlock"
+  edges:
+    - from: "NODE-W306-KG-ADAPTER"
+      to: "NODE-W306-SCREENLOCK-SA"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.screenlock.sa3704_state"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-W306-LIVE-STATE"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-W306-KG-STATE"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "keyguard_probe_locked_secure_real_device_state"
+    description: "On credential-secured locked device, isKeyguardLocked()==true and isDeviceSecure()==true within 20ms with zero stale cache."
+  - assertion_id: "AST-W306-CHALLENGE-CB"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-W306-KG-DISMISS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "host_screenlock_ui_and_dismiss_callback"
+    description: "Foreground requestDismissKeyguard displays native OH unlock UI; cancel triggers onDismissCancelled and valid auth triggers onDismissSucceeded."
+  - assertion_id: "AST-W306-SILENT-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-W306-KG-DISMISS"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "host_screenlock_remains_locked_and_security_exception"
+    description: "Unauthorized background or silent unlock attempt is rejected while device remains locked under SG-1."
+  - assertion_id: "AST-W306-CB-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-W306-KG-DISMISS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "screenlock_callback_registry_zero_residual"
+    description: "Caller SIGKILL or unlock challenge TTL expiry reclaims generation-bound dismiss callback with zero dangling binders."
+nfr:
+  performance:
+    - metric_id: "keyguard_state_query_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 20
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_screenlock_sa_audit"
+      - "hb12_keyguard_probe_stdout"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "device_lockscreen_authentication_gate"
+  trust_boundaries:
+    - "android_app_to_oh_screenlock_sa3704"
+  attackers:
+    - "background_app_seeking_silent_unlock_bypass"
+  data_classes:
+    - "CREDENTIALS_OR_KEYS"
+  permissions: []
+  threats:
+    - threat_id: "THR-W306-SILENT-BYPASS"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce SG-1 foreground/verified-callId gate on requestDismissKeyguard, bypass debounce on lock transitions, and permanently reject disableKeyguard."
+      assertion_ids:
+        - "AST-W306-SILENT-DENY"
+        - "AST-W306-LIVE-STATE"
+      g7_case_ids:
+        - "FLT-W306-SILENT-UNLOCK"
+        - "FLT-W306-LOCK-DISMISS"
+    - threat_id: "THR-W306-HANGING-CALLBACK"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind dismiss callback to monotonic generation, finite TTL, and DeathRecipient cleanup."
+      assertion_ids:
+        - "AST-W306-CB-CLEANUP"
+      g7_case_ids:
+        - "FLT-W306-KILL"
+        - "FLT-W306-TTL"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log PIN, password, biometric result payload, or credential metadata; log boolean lock state transitions only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/window/java/KeyguardAdapter.java"
+    - "src/framework/app-bridge/window/jni/oh_screenlock_client.cpp"
+    - "deploy/fragments/REQ-WMS-W3-06.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.w306.keyguard_dismiss.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-W306-LIVE-STATE"
+    - "AST-W306-CHALLENGE-CB"
+    - "AST-W306-SILENT-DENY"
+    - "AST-W306-CB-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-W306-SILENT-UNLOCK"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke disableKeyguard and unauthorized background dismiss from unprivileged UID; verify rejection and locked device state."
+      assertion_ids:
+        - "AST-W306-SILENT-DENY"
+    - case_id: "FLT-W306-LOCK-DISMISS"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Trigger requestDismissKeyguard on real PIN/password-secured lockscreen and verify cancel/succeed callback fidelity without stale cache."
+      assertion_ids:
+        - "AST-W306-LIVE-STATE"
+        - "AST-W306-CHALLENGE-CB"
+    - case_id: "FLT-W306-TTL"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Leave unlock challenge uncompleted until callback TTL expires; verify clean generation revocation."
+      assertion_ids:
+        - "AST-W306-CB-CLEANUP"
+    - case_id: "FLT-W306-KILL"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL requesting process while unlock UI is displayed; verify zero dangling callback binders."
+      assertion_ids:
+        - "AST-W306-CB-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T15:50:00Z"
+  updated_at: "2026-12-03T15:52:00Z"
+  approved_at: "2026-12-03T15:55:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "v3.0 requirement contract for W3-06 KeyguardManager query and foreground dismiss narrow gate (SG-1, TEMPLATE_E)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

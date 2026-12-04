@@ -1,0 +1,269 @@
+schema: "bridge-req/v3"
+req_id: "REQ-DATA-N09"
+diff_id: "N-09"
+revision: 1
+title: "Android AccountManager Bridge over OH AppAccountManager with Explicit Visibility Auth (N-09)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony AppAccountManager isolates accounts strictly per owner bundle, whereas Android AccountManager supports explicit cross-app account visibility grants and OAuth token queries. Bridge maps owner accounts to OH AppAccountManager and requires explicit visibility/UID verification for cross-app reads."
+  evidence_refs:
+    - "examples/differences-69.json#N-09"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-N09-PRIMARY"
+    fqn: "android.accounts.IAccountManager"
+    method_signature: "boolean addAccountExplicitly(Account account, String password, Bundle extras, String opPackageName)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/accounts/IAccountManager.aidl"
+      line_start: 45
+      line_end: 48
+      symbol: "IAccountManager.addAccountExplicitly"
+      blob_sha256: "204f128526c9a44c0a10a266639b0edeb7ab48bb0a0b652ff60dd9e374be4a16"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/account/os_account/interfaces/innerkits/appaccount/native/include/app_account_manager.h"
+      line_start: 57
+      line_end: 60
+      symbol: "AppAccountManager::AddAccount"
+      blob_sha256: "0dd245da87697c3d686fd23ee081d74238f7a675e032e197b352c87d63f39892"
+  - api_id: "API-N09-SECONDARY"
+    fqn: "android.accounts.IAccountManager"
+    method_signature: "Account[] getAccountsAsUser(String accountType, int userId, String opPackageName)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/accounts/IAccountManager.aidl"
+      line_start: 38
+      line_end: 41
+      symbol: "IAccountManager.getAccountsAsUser"
+      blob_sha256: "204f128526c9a44c0a10a266639b0edeb7ab48bb0a0b652ff60dd9e374be4a16"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/account/os_account/interfaces/innerkits/appaccount/native/include/app_account_manager.h"
+      line_start: 414
+      line_end: 418
+      symbol: "AppAccountManager::GetAllAccounts"
+      blob_sha256: "0dd245da87697c3d686fd23ee081d74238f7a675e032e197b352c87d63f39892"
+scenarios:
+  - scenario_id: "SCN-N09-PRIMARY"
+    title: "Owner app creates and queries its own Android Account backed by OH AppAccountManager"
+    api_refs:
+      - "API-N09-PRIMARY"
+      - "API-N09-SECONDARY"
+    expected_behavior: "addAccountExplicitly stores account via AppAccountManager::AddAccount; owner getAccountsAsUser returns matching account; passwords remain isolated and never logged."
+  - scenario_id: "SCN-N09-GUARD"
+    title: "Unauthorized foreign UID reading another app's accounts or OAuth tokens fails closed"
+    api_refs:
+      - "API-N09-PRIMARY"
+    expected_behavior: "App without explicit visibility grant or GET_ACCOUNTS authorization receives empty list / SecurityException with zero credential exposure."
+non_goals:
+  - "Global cross-app plaintext password sharing"
+  - "System OS-level account creation (os_account sovereignty)"
+  - "PC or Multi-Display account sync"
+dependencies:
+  nodes:
+    - node_id: "NODE-N09-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/account"
+    - node_id: "NODE-N09-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/os_account"
+  edges:
+    - from: "NODE-N09-ADAPTER"
+      to: "NODE-N09-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "oh.app_account.owner_account_store"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-N09-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-N09-PRIMARY"
+      - "API-N09-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_account_hidumper"
+    description: "Owner account add/query roundtrips through OH AppAccountManager and persists across restart."
+  - assertion_id: "AST-N09-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-N09-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_account_hidumper_and_security_audit"
+    description: "Foreign UID without explicit visibility authorization receives empty/SecurityException with zero token leak."
+  - assertion_id: "AST-N09-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-N09-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_account_hidumper_residual_zero"
+    description: "App SIGKILL or account removal cleans cached auth-token listeners with zero residual handles."
+nfr:
+  performance:
+    - metric_id: "n09_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_account_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "user_account_credentials_and_oauth_tokens"
+  trust_boundaries:
+    - "app_process_to_oh-kit_os_account"
+  attackers:
+    - "foreign_uid_app_harvesting_accounts_or_tokens"
+  data_classes:
+    - "CREDENTIALS_OR_KEYS"
+  permissions:
+    - android_permission: "android.permission.GET_ACCOUNTS"
+      oh_permission: "ohos.permission.DISTRIBUTED_DATASYNC"
+      authoritative_enforcer: "oh_app_account_and_accesstoken"
+      revocation_assertion_id: "AST-N09-BOUNDARY"
+  threats:
+    - threat_id: "THR-N09-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce callingUid/opPackageName ownership and explicit OH AppAccount visibility ACL; never log passwords or OAuth tokens."
+      assertion_ids:
+        - "AST-N09-BOUNDARY"
+      g7_case_ids:
+        - "FLT-N09-01-UNEXPECTED"
+        - "FLT-N09-03-PERMISSION"
+    - threat_id: "THR-N09-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind account listener teardown to HB-04 DeathRecipient and revoke cached tokens on permission revocation."
+      assertion_ids:
+        - "AST-N09-CLEANUP"
+      g7_case_ids:
+        - "FLT-N09-02-PROCESS"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/account/"
+    - "deploy/fragments/REQ-DATA-N09.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n09.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-N09-CONTRACT"
+    - "AST-N09-BOUNDARY"
+    - "AST-N09-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-N09-01-UNEXPECTED"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Foreign UID queries getAccountsAsUser without visibility grant and receives empty/SecurityException."
+      assertion_ids:
+        - "AST-N09-BOUNDARY"
+    - case_id: "FLT-N09-02-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL account observer process and confirm zero leaked AppAccount subscribers."
+      assertion_ids:
+        - "AST-N09-CLEANUP"
+    - case_id: "FLT-N09-03-PERMISSION"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke account visibility/permission and confirm subsequent token fetch fails closed."
+      assertion_ids:
+        - "AST-N09-BOUNDARY"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for N-09 (Android AccountManager Bridge over OH AppAccountManager with Explicit Visibility Auth (N-09)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

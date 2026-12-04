@@ -1,0 +1,293 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-02"
+diff_id: "PMS-02"
+revision: 1
+title: "Android Persistable URI Permission Grant Verification and Generation-Fenced Ledger (PMS-02)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "OpenHarmony UPMS lacks Android persistable cross-reboot URI grant bookkeeping and prior in-process stubs falsely reported URI checks as always granted; bridge must verify real host UPMS/picker grant receipts before persisting owner/URI/rw-mode/installGeneration tuples in D_B and invalidate immediately on revoke, uninstall, or re-sign."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-01"
+    - "spec/03-DESIGN-PATTERNS.md#P-02"
+    - "examples/differences-69.json#PMS-02"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS02-TAKE-URI"
+    fqn: "android.app.IUriGrantsManager"
+    method_signature: "void takePersistableUriPermission(Uri uri, int modeFlags, String toPackage, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IUriGrantsManager.aidl"
+      line_start: 28
+      line_end: 28
+      symbol: "IUriGrantsManager.takePersistableUriPermission"
+      blob_sha256: "53d2344f24db56715eeafc5d7d7472ab16f933f9f61273933af97ae38c134f5e"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/uripermmgr/src/uri_permission_manager_stub_impl.cpp"
+      line_start: 223
+      line_end: 236
+      symbol: "UriPermissionManagerStubImpl::GrantUriPermission"
+      blob_sha256: "837f4cf3303f86eced6155945d6c9d6b953ca548e7b07ed41189331f1c07b7e6"
+  - api_id: "API-PMS02-RELEASE-URI"
+    fqn: "android.app.IUriGrantsManager"
+    method_signature: "void releasePersistableUriPermission(Uri uri, int modeFlags, String toPackage, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "CROSS_UID"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IUriGrantsManager.aidl"
+      line_start: 29
+      line_end: 29
+      symbol: "IUriGrantsManager.releasePersistableUriPermission"
+      blob_sha256: "53d2344f24db56715eeafc5d7d7472ab16f933f9f61273933af97ae38c134f5e"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/uripermmgr/src/uri_permission_manager_stub_impl.cpp"
+      line_start: 1494
+      line_end: 1520
+      symbol: "UriPermissionManagerStubImpl::RevokeUriPermissionManually"
+      blob_sha256: "837f4cf3303f86eced6155945d6c9d6b953ca548e7b07ed41189331f1c07b7e6"
+  - api_id: "API-PMS02-GET-URIS"
+    fqn: "android.app.IUriGrantsManager"
+    method_signature: "ParceledListSlice getUriPermissions(String packageName, boolean incoming, boolean persistedOnly)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/IUriGrantsManager.aidl"
+      line_start: 40
+      line_end: 41
+      symbol: "IUriGrantsManager.getUriPermissions"
+      blob_sha256: "53d2344f24db56715eeafc5d7d7472ab16f933f9f61273933af97ae38c134f5e"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/ability/ability_runtime/services/uripermmgr/src/uri_permission_manager_stub_impl.cpp"
+      line_start: 74
+      line_end: 88
+      symbol: "UriPermissionManagerStubImpl::VerifyUriPermission"
+      blob_sha256: "837f4cf3303f86eced6155945d6c9d6b953ca548e7b07ed41189331f1c07b7e6"
+scenarios:
+  - scenario_id: "SCN-PMS02-PERSIST-GRANT"
+    title: "Grantee with verified host UPMS receipt persists URI read/write grant across process restart"
+    api_refs:
+      - "API-PMS02-TAKE-URI"
+      - "API-PMS02-GET-URIS"
+    expected_behavior: "After real picker/provider UPMS verification, takePersistableUriPermission records (granteeUid, ownerUid, uri, rwFlags, installGeneration) and survives app restart until released or invalidated."
+  - scenario_id: "SCN-PMS02-FORGED-OR-STALE-DENY"
+    title: "Forged URI grant without host receipt or stale installGeneration after uninstall is rejected"
+    api_refs:
+      - "API-PMS02-TAKE-URI"
+      - "API-PMS02-RELEASE-URI"
+    expected_behavior: "Unverified or cross-UID spoofed takePersistableUriPermission throws SecurityException; uninstall or re-sign increments installGeneration and atomically invalidates prior grants."
+non_goals:
+  - "Fabricating always-granted URI permission responses without host UPMS verification"
+  - "Allowing persisted URI grants to survive package uninstall or certificate re-signing"
+  - "Cross-user URI grant sharing across secondary OS accounts"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS02-URI-LEDGER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "bridge-daemon/uri-grants"
+    - node_id: "NODE-OH-UPMS"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/uripermmgr"
+    - node_id: "NODE-OH-BMS-GEN"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bundle_framework"
+  edges:
+    - from: "NODE-PMS02-URI-LEDGER"
+      to: "NODE-OH-UPMS"
+      relation: "AUTHORIZES"
+    - from: "NODE-PMS02-URI-LEDGER"
+      to: "NODE-OH-BMS-GEN"
+      relation: "REQUIRES"
+  shared_resources:
+    - "db.pms.uri_persistent_grant_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS02-VERIFIED-PERSIST"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-PMS02-TAKE-URI"
+      - "API-PMS02-GET-URIS"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_upms_hidumper_and_hb12_uri_persist_probe"
+    description: "Valid host-verified picker URI grant persists across grantee restart and reports exact rw flags."
+  - assertion_id: "AST-PMS02-UNVERIFIED-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS02-TAKE-URI"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_security_exception_no_receipt"
+    description: "Unverified or spoofed cross-UID URI persistence request is rejected with SecurityException and zero ledger mutation."
+  - assertion_id: "AST-PMS02-GEN-REVOKE-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-PMS02-RELEASE-URI"
+      - "API-PMS02-GET-URIS"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_post_revoke_uninstall_empty"
+    description: "Release, uninstall, re-sign, or daemon restart reclaims URI grant entries with zero stale cross-generation replay."
+nfr:
+  performance:
+    - metric_id: "uri_grant_verify_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "uri_ledger_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 1024
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_upms_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "scoped_user_document_uri_access_grants"
+  trust_boundaries:
+    - "grantee_app_to_db_uri_ledger_and_oh_upms"
+  attackers:
+    - "unprivileged_app_forging_uri_grants_or_replaying_post_uninstall"
+  data_classes:
+    - "SENSITIVE_USER_DATA"
+  permissions: []
+  threats:
+    - threat_id: "THR-PMS02-ALWAYS-ALLOW-BYPASS"
+      severity: "CRITICAL"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Require genuine host UPMS grantReceipt verification and kernel callingUid match before persisting any URI grant."
+      assertion_ids:
+        - "AST-PMS02-UNVERIFIED-DENY"
+      g7_case_ids:
+        - "FLT-PMS02-SPOOF-UID"
+    - threat_id: "THR-PMS02-CROSS-GEN-REPLAY"
+      severity: "HIGH"
+      category: "STATE_DESYNC"
+      mitigation: "Fence every persisted URI record by monotonic installGeneration and reclaim atomically on revoke, uninstall, or service restart."
+      assertion_ids:
+        - "AST-PMS02-GEN-REVOKE-CLEANUP"
+      g7_case_ids:
+        - "FLT-PMS02-REVOKE-GEN"
+        - "FLT-PMS02-DB-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log raw user document paths or filenames; log hashed URI key, rw mask, and generation only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/uri-grants/"
+    - "deploy/fragments/REQ-PMS-02.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms02.uri_grants.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS02-VERIFIED-PERSIST"
+    - "AST-PMS02-UNVERIFIED-DENY"
+    - "AST-PMS02-GEN-REVOKE-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS02-SPOOF-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke takePersistableUriPermission with mismatched callingUid or forged URI lacking UPMS receipt and confirm SecurityException."
+      assertion_ids:
+        - "AST-PMS02-UNVERIFIED-DENY"
+    - case_id: "FLT-PMS02-REVOKE-GEN"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke URI permission or uninstall/re-sign package and confirm subsequent access fails closed."
+      assertion_ids:
+        - "AST-PMS02-GEN-REVOKE-CLEANUP"
+    - case_id: "FLT-PMS02-DB-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart D_B ledger and UPMS and confirm valid generation grants reload cleanly while invalidated entries stay purged."
+      assertion_ids:
+        - "AST-PMS02-GEN-REVOKE-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-02 generation-fenced persistable URI grant ledger (TRACK_C / ZERO_PATCH)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

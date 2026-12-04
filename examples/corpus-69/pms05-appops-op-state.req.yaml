@@ -1,0 +1,293 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-05"
+diff_id: "PMS-05"
+revision: 1
+title: "Android AppOps Op-Level Projection and checkPackage UID Enforcement (PMS-05)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "SECURITY"
+  problem: "OpenHarmony lacks Android AppOps tri-state (ALLOWED/IGNORED/ERRORED) op backend and prior adapters left checkPackage unconditionally allowing mismatched UID/package pairs; bridge must project whitelisted ops from OH AccessToken/PrivacyKit, verify true UID-to-package ownership on checkPackage, and return MODE_IGNORED/ERRORED for unmapped or unauthorized ops."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-05"
+    - "spec/03-DESIGN-PATTERNS.md#P-11"
+    - "examples/differences-69.json#PMS-05"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS05-CHECK-OP"
+    fqn: "com.android.internal.app.IAppOpsService"
+    method_signature: "int checkOperation(int code, int uid, String packageName)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/com/android/internal/app/IAppOpsService.aidl"
+      line_start: 47
+      line_end: 47
+      symbol: "IAppOpsService.checkOperation"
+      blob_sha256: "73457dac54f2a29e7f68a8b9d6326b22e70205858d57c9fe2358e8e7bae1c232"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/security/access_token/services/accesstokenmanager/main/cpp/src/permission/permission_manager.cpp"
+      line_start: 263
+      line_end: 285
+      symbol: "PermissionManager::GetPermissionFlag"
+      blob_sha256: "0fdeec40458cc5bb43ace128ce07bc1d8feb26118b3c5210fff936062bf477b5"
+  - api_id: "API-PMS05-CHECK-PKG"
+    fqn: "com.android.internal.app.IAppOpsService"
+    method_signature: "int checkPackage(int uid, String packageName)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/com/android/internal/app/IAppOpsService.aidl"
+      line_start: 81
+      line_end: 81
+      symbol: "IAppOpsService.checkPackage"
+      blob_sha256: "73457dac54f2a29e7f68a8b9d6326b22e70205858d57c9fe2358e8e7bae1c232"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_mgr_host_impl.cpp"
+      line_start: 640
+      line_end: 658
+      symbol: "BundleMgrHostImpl::GetBundleInfos"
+      blob_sha256: "5af2cae916ec9ad9269889557212c0e08d605cfe3fe5784173252d12c9031538"
+  - api_id: "API-PMS05-SET-MODE"
+    fqn: "com.android.internal.app.IAppOpsService"
+    method_signature: "void setMode(int code, int uid, String packageName, int mode)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/com/android/internal/app/IAppOpsService.aidl"
+      line_start: 112
+      line_end: 112
+      symbol: "IAppOpsService.setMode"
+      blob_sha256: "73457dac54f2a29e7f68a8b9d6326b22e70205858d57c9fe2358e8e7bae1c232"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/security/access_token/services/accesstokenmanager/main/cpp/src/permission/permission_manager.cpp"
+      line_start: 717
+      line_end: 745
+      symbol: "PermissionManager::GrantPermission_RevokePermission"
+      blob_sha256: "0fdeec40458cc5bb43ace128ce07bc1d8feb26118b3c5210fff936062bf477b5"
+scenarios:
+  - scenario_id: "SCN-PMS05-OP-PROJECTION"
+    title: "Whitelisted AppOps queries project host AccessToken grant status accurately"
+    api_refs:
+      - "API-PMS05-CHECK-OP"
+      - "API-PMS05-CHECK-PKG"
+    expected_behavior: "Whitelisted ops mapped via HB-09 table return MODE_ALLOWED iff host AccessToken grants the underlying permission and uid matches packageName."
+  - scenario_id: "SCN-PMS05-MISMATCH-AND-SETMODE-DENY"
+    title: "Mismatched uid/packageName in checkPackage and unprivileged setMode are rejected fail-closed"
+    api_refs:
+      - "API-PMS05-CHECK-PKG"
+      - "API-PMS05-SET-MODE"
+    expected_behavior: "checkPackage returns MODE_ERRORED on uid/packageName mismatch; unprivileged setMode throws SecurityException and never mutates host policy."
+non_goals:
+  - "Implementing full AOSP privileged AppOps historical note/startOp database"
+  - "Allowing normal apps to elevate permissions through setMode"
+  - "Patching OpenHarmony AccessTokenManagerService"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS05-APPOPS-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-ATM-OPS"
+      kind: "PERMISSION"
+      owner_domain: "oh-kit/accesstoken"
+  edges:
+    - from: "NODE-PMS05-APPOPS-ADAPTER"
+      to: "NODE-OH-ATM-OPS"
+      relation: "AUTHORIZES"
+  shared_resources:
+    - "app.pms.appops_whitelist_projection"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS05-WHITELIST-OP-MATCH"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-PMS05-CHECK-OP"
+      - "API-PMS05-CHECK-PKG"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_atm_hidumper_and_hb12_appops_probe"
+    description: "Whitelisted op checkOperation tracks real host permission state and valid uid/package pair returns MODE_ALLOWED."
+  - assertion_id: "AST-PMS05-CHECKPKG-AND-SETMODE-DENY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS05-CHECK-PKG"
+      - "API-PMS05-SET-MODE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_mode_errored_and_security_exception"
+    description: "Mismatched uid/packageName returns MODE_ERRORED (never unconditional allow) and unprivileged setMode throws SecurityException."
+  - assertion_id: "AST-PMS05-REVOKE-FLUSH"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-PMS05-CHECK-OP"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_post_revoke_mode_ignored"
+    description: "Host permission revocation, security-page transition, or ATM restart immediately drops cached op allowance."
+nfr:
+  performance:
+    - metric_id: "appops_check_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "appops_table_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 512
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 1000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_atm_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "appops_uid_package_binding_and_op_policy"
+  trust_boundaries:
+    - "android_app_to_appops_projection_and_oh_atm"
+  attackers:
+    - "spoofing_app_passing_foreign_package_to_checkPackage"
+  data_classes:
+    - "SYSTEM_PRIVILEGED"
+  permissions: []
+  threats:
+    - threat_id: "THR-PMS05-CHECKPACKAGE-ALWAYS-ALLOW"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Validate uid-to-package ownership against real BMS/kernel callingUid and reject unprivileged setMode with SecurityException."
+      assertion_ids:
+        - "AST-PMS05-CHECKPKG-AND-SETMODE-DENY"
+      g7_case_ids:
+        - "FLT-PMS05-SPOOF-UID"
+    - threat_id: "THR-PMS05-OP-STATE-DRIFT"
+      severity: "MEDIUM"
+      category: "STATE_DESYNC"
+      mitigation: "Treat host AccessToken as single source of truth on drift, security-page transitions, and service restarts."
+      assertion_ids:
+        - "AST-PMS05-REVOKE-FLUSH"
+      g7_case_ids:
+        - "FLT-PMS05-REVOKE-OP"
+        - "FLT-PMS05-SECPAGE-OP"
+        - "FLT-PMS05-ATM-RESTART"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log numeric op code, calling UID, and mode enum only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/appops/"
+    - "deploy/fragments/REQ-PMS-05.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms05.appops.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS05-WHITELIST-OP-MATCH"
+    - "AST-PMS05-CHECKPKG-AND-SETMODE-DENY"
+    - "AST-PMS05-REVOKE-FLUSH"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS05-SPOOF-UID"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Invoke checkPackage with mismatched uid/package and setMode from unprivileged UID; verify MODE_ERRORED and SecurityException."
+      assertion_ids:
+        - "AST-PMS05-CHECKPKG-AND-SETMODE-DENY"
+    - case_id: "FLT-PMS05-REVOKE-OP"
+      fault_type: "PERMISSION_REVOKE"
+      observation_proof: "Revoke underlying OH permission and verify checkOperation transitions immediately away from MODE_ALLOWED."
+      assertion_ids:
+        - "AST-PMS05-REVOKE-FLUSH"
+    - case_id: "FLT-PMS05-SECPAGE-OP"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Enter secure page and verify sensitive op checks bypass debounce and query authoritative host state."
+      assertion_ids:
+        - "AST-PMS05-REVOKE-FLUSH"
+    - case_id: "FLT-PMS05-ATM-RESTART"
+      fault_type: "SERVICE_RESTART"
+      observation_proof: "Restart OH AccessTokenManagerService and verify op projection cache flushes with zero crash."
+      assertion_ids:
+        - "AST-PMS05-REVOKE-FLUSH"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-05 AppOps op projection and checkPackage ownership enforcement (ZERO_PATCH / TRACK_B)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

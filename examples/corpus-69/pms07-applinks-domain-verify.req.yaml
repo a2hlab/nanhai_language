@@ -1,0 +1,237 @@
+schema: "bridge-req/v3"
+req_id: "REQ-PMS-07"
+diff_id: "PMS-07"
+revision: 1
+title: "Android App Links Domain Verification Absent Capability Disclosure (PMS-07)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony lacks Android assetlinks.json DomainVerificationManager verifier backend and reserves default URI handler selection to host user sovereignty; bridge must honestly report domain verification state as unverified/none, route HTTP links to explicit user chooser, and never auto-claim verified domain ownership."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+    - "spec/03-DESIGN-PATTERNS.md#P-10.S1"
+    - "examples/differences-69.json#PMS-07"
+priority: "MUST"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-PMS07-GET-STATE"
+    fqn: "android.content.pm.verify.domain.IDomainVerificationManager"
+    method_signature: "DomainVerificationUserState getDomainVerificationUserState(String packageName, int userId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/verify/domain/IDomainVerificationManager.aidl"
+      line_start: 39
+      line_end: 40
+      symbol: "IDomainVerificationManager.getDomainVerificationUserState"
+      blob_sha256: "a93f28195a84c4e269e5ea62c23ce33f1bf17dca31346e3e0d5af0b20cc1511d"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/bundle_mgr_host_impl.cpp"
+      line_start: 1209
+      line_end: 1238
+      symbol: "NO_EQUIVALENT_DOMAIN_VERIFICATION_AGENT"
+      blob_sha256: "5af2cae916ec9ad9269889557212c0e08d605cfe3fe5784173252d12c9031538"
+  - api_id: "API-PMS07-SET-SELECTION"
+    fqn: "android.content.pm.verify.domain.IDomainVerificationManager"
+    method_signature: "int setDomainVerificationUserSelection(String domainSetId, DomainSet domains, boolean enabled, int userId)"
+    facade_surface: "system_api"
+    caller_privilege: "SYSTEM_ONLY"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/content/pm/verify/domain/IDomainVerificationManager.aidl"
+      line_start: 50
+      line_end: 52
+      symbol: "IDomainVerificationManager.setDomainVerificationUserSelection"
+      blob_sha256: "a93f28195a84c4e269e5ea62c23ce33f1bf17dca31346e3e0d5af0b20cc1511d"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/bundlemanager/bundle_framework/services/bundlemgr/src/default_app/default_app_host_impl.cpp"
+      line_start: 40
+      line_end: 46
+      symbol: "DefaultAppHostImpl::SetDefaultApplication_HOST_SOVEREIGN"
+      blob_sha256: "ad42a6161d62dcaedf5e1fffa2f034d613549d1c774346b1e437ba4514edd82a"
+scenarios:
+  - scenario_id: "SCN-PMS07-UNVERIFIED-STATE"
+    title: "Domain verification query deterministically reports DOMAIN_STATE_NONE with zero crash"
+    api_refs:
+      - "API-PMS07-GET-STATE"
+    expected_behavior: "getDomainVerificationUserState reports all host domains as DOMAIN_STATE_NONE (unverified) with [NO-EQUIV] telemetry and never fabricates DOMAIN_STATE_VERIFIED."
+  - scenario_id: "SCN-PMS07-SELECTION-REFUSE"
+    title: "Attempting to hijack default domain selection from normal app is deterministically rejected"
+    api_refs:
+      - "API-PMS07-SET-SELECTION"
+    expected_behavior: "setDomainVerificationUserSelection throws SecurityException / returns failure without altering host default URI handler."
+non_goals:
+  - "Implementing an Android Digital Asset Links network verifier inside the bridge"
+  - "Auto-declaring any APK as verified default owner of HTTP/HTTPS domains"
+  - "Overriding OpenHarmony user chooser or default browser selection"
+dependencies:
+  nodes:
+    - node_id: "NODE-PMS07-DOMAIN-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/pms"
+    - node_id: "NODE-OH-BMS-NO-VERIFIER"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/bundle_framework"
+  edges:
+    - from: "NODE-PMS07-DOMAIN-ADAPTER"
+      to: "NODE-OH-BMS-NO-VERIFIER"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "cccccccccccccccccccccccccccccccccccccccc"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+contract_assertions:
+  - assertion_id: "AST-PMS07-NEVER-FABRICATE-VERIFIED"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-PMS07-GET-STATE"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_domain_state_none_and_no_equiv"
+    description: "getDomainVerificationUserState never returns DOMAIN_STATE_VERIFIED and completes without crash."
+  - assertion_id: "AST-PMS07-REJECT-DEFAULT-HIJACK"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-PMS07-SET-SELECTION"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "hb12_probe_security_exception_default_unchanged"
+    description: "Unprivileged setDomainVerificationUserSelection fails closed without modifying host default app state."
+nfr:
+  performance:
+    - metric_id: "domain_verify_refusal_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "domain_verify_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_negative_probe_stdout_and_rc"
+      - "host_security_audit_no_equiv_record"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "https_domain_link_routing_integrity"
+  trust_boundaries:
+    - "third_party_apk_to_host_uri_resolver"
+  attackers:
+    - "phishing_app_attempting_to_hijack_verified_https_links"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-PMS07-DOMAIN-HIJACK-FORGERY"
+      severity: "HIGH"
+      category: "SEMANTIC_GAP"
+      mitigation: "Always report unverified state and reject programmatic domain selection so host user chooser remains authoritative."
+      assertion_ids:
+        - "AST-PMS07-NEVER-FABRICATE-VERIFIED"
+        - "AST-PMS07-REJECT-DEFAULT-HIJACK"
+      g7_case_ids:
+        - "FLT-PMS07-FAKE-DOMAIN-VERIFY"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Log refusal code and API identifier only; never log full query URLs containing user tokens."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/pms/domain-verify/"
+    - "deploy/fragments/REQ-PMS-07.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.pms07.domain_verify.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-PMS07-NEVER-FABRICATE-VERIFIED"
+    - "AST-PMS07-REJECT-DEFAULT-HIJACK"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-PMS07-FAKE-DOMAIN-VERIFY"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Submit unprivileged domain verification selection claim and confirm deterministic rejection with unchanged host default app."
+      assertion_ids:
+        - "AST-PMS07-REJECT-DEFAULT-HIJACK"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:10:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 2 Architecture-First v3.0 REQ card for PMS-07 App Links domain verification absent capability disclosure (DESIGN_FALSIFIED)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

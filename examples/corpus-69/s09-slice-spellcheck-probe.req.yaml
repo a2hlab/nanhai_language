@@ -1,0 +1,232 @@
+schema: "bridge-req/v3"
+req_id: "REQ-TEXT-S09"
+diff_id: "S-09"
+revision: 1
+title: "Android Slice & SpellChecker Capability-Absence Runtime Probe & Honest Disclosure (S-09)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony 7.0.0.39 lacks official system equivalents for Android SliceManager URI pinning and TextServicesManager SpellCheckerService; bridge must probe host capabilities at runtime and deterministically disclose CAPABILITY_ABSENT with isomorphic empty returns and zero crashes."
+  evidence_refs:
+    - "spec/03-DESIGN-PATTERNS.md#P-10"
+    - "examples/differences-69.json#S-09"
+priority: "SHOULD"
+track: "TRACK_B"
+hardware_sensitive: false
+apis:
+  - api_id: "API-S09-SLICE-PIN"
+    fqn: "android.app.slice.ISliceManager"
+    method_signature: "void pinSlice(String pkg, Uri uri, SliceSpec[] specs, IBinder token)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/android/app/slice/ISliceManager.aidl"
+      line_start: 23
+      line_end: 29
+      symbol: "ISliceManager.pinSlice"
+      blob_sha256: "8de9a02dc16f4aab0edc32edb42f1ff67b554b45bc5164ac0b30995e4de24cf2"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/inputmethod/imf/interfaces/inner_api/inputmethod_ability/include/input_method_ability_interface.h"
+      line_start: 25
+      line_end: 45
+      symbol: "NO_EQUIVALENT_ANDROID_SLICE_HOST"
+      blob_sha256: "ded86a1dd44f942a0bac081f510307a33482a7cdb4cf2f409d31fc186a7b416b"
+  - api_id: "API-S09-SPELLCHECK"
+    fqn: "com.android.internal.textservice.ITextServicesManager"
+    method_signature: "SpellCheckerInfo getCurrentSpellChecker(int userId, String locale)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/core/java/com/android/internal/textservice/ITextServicesManager.aidl"
+      line_start: 30
+      line_end: 36
+      symbol: "ITextServicesManager.getCurrentSpellChecker"
+      blob_sha256: "11af7939c2a231b9e5b5e754bf5358e2617c64efd958946e470ea474d233b93a"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "base/inputmethod/imf/interfaces/inner_api/inputmethod_ability/include/input_method_ability_interface.h"
+      line_start: 25
+      line_end: 45
+      symbol: "NO_EQUIVALENT_SPELL_CHECKER_SERVICE"
+      blob_sha256: "ded86a1dd44f942a0bac081f510307a33482a7cdb4cf2f409d31fc186a7b416b"
+scenarios:
+  - scenario_id: "SCN-S09-HONEST-ABSENCE"
+    title: "Slice and SpellChecker queries deterministically return empty/null with [NO-EQUIV] disclosure"
+    api_refs:
+      - "API-S09-SLICE-PIN"
+      - "API-S09-SPELLCHECK"
+    expected_behavior: "getPinnedSlices returns empty array, getCurrentSpellChecker returns null, and write/pin requests fail closed with [NO-EQUIV] telemetry and zero crash."
+non_goals:
+  - "Fabricating synthetic spell-checker sessions or fake pinned Slice URIs"
+  - "Porting Android LatinIME spellcheck dictionary engine into host IMF"
+dependencies:
+  nodes:
+    - node_id: "NODE-S09-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/textservice"
+    - node_id: "NODE-OH-IMF-ABSENT"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/imf"
+  edges:
+    - from: "NODE-S09-ADAPTER"
+      to: "NODE-OH-IMF-ABSENT"
+      relation: "CALLS"
+  shared_resources: []
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-S09-SLICE-EMPTY"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-S09-SLICE-PIN"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_slice_no_equiv_and_zero_crash"
+    description: "Slice pinning and queries fail closed with empty collection and [NO-EQUIV] audit marker."
+  - assertion_id: "AST-S09-SPELLCHECK-NULL"
+    kind: "NEGATIVE_REFUSAL"
+    api_refs:
+      - "API-S09-SPELLCHECK"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "hb12_probe_spellcheck_null_and_zero_crash"
+    description: "getCurrentSpellChecker deterministically returns null without throwing uncaught exceptions."
+nfr:
+  performance:
+    - metric_id: "probe_refusal_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 10
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 256
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 500
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "hb12_negative_probe_stdout_and_rc"
+      - "bridge_no_equiv_audit"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "honest_capability_contract_boundary"
+  trust_boundaries:
+    - "android_app_to_textservice_slice_adapter"
+  attackers:
+    - "app_expecting_silent_fake_success_on_absent_service"
+  data_classes:
+    - "PUBLIC"
+  permissions: []
+  threats:
+    - threat_id: "THR-S09-FAKE-SUCCESS"
+      severity: "LOW"
+      category: "SEMANTIC_GAP"
+      mitigation: "Never return synthetic success for pinSlice or SpellChecker; emit deterministic [NO-EQUIV] negative space."
+      assertion_ids:
+        - "AST-S09-SLICE-EMPTY"
+        - "AST-S09-SPELLCHECK-NULL"
+      g7_case_ids:
+        - "FLT-S09-ABSENT-REFUSE"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user input text passed to spellcheckers; log API ID and [NO-EQUIV] only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/textservice/"
+    - "deploy/fragments/REQ-TEXT-S09.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.s09.slice_spellcheck.refusal_locked"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-S09-SLICE-EMPTY"
+    - "AST-S09-SPELLCHECK-NULL"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-S09-ABSENT-REFUSE"
+      fault_type: "CONCURRENT_PRESSURE"
+      observation_proof: "Invoke pinSlice and getCurrentSpellChecker concurrently; confirm deterministic [NO-EQUIV] empty/null return with zero crash."
+      assertion_ids:
+        - "AST-S09-SLICE-EMPTY"
+        - "AST-S09-SPELLCHECK-NULL"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:00:00Z"
+  updated_at: "2026-12-03T16:02:00Z"
+  approved_at: "2026-12-03T16:05:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave-5 Architecture-First v3.0 contract card for S-09 Slice & SpellChecker honest CAPABILITY_ABSENT disclosure (TEMPLATE_G, DESIGN_FALSIFIED, source_only)."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

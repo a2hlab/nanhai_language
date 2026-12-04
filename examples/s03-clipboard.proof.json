@@ -5,8 +5,8 @@
   "req_revision": 1,
   "req_sha256": "fe8769a5add61f96ff88ccb8a4828c94e8cb2678836ca23dd55ba01f98124814",
   "attempt_id": "9a1c3f5b7d9e1024a840504e394dd6cf70cc2017bd7dc58fcf40ea2c81dd0b6d",
-  "realization_digest": "8e09ffbfec7ddc531e65991ccbe6355444daa84e274044709ed0fcced513578f",
-  "context_digest": "db449103e26854e8c4773f0f78f6cdbf5e7255b1894c48ad9234ddc1df370e35",
+  "realization_digest": "1dcbdde41de168b49ccaa0ebc51f1f381b3cfa16725b6c4cb1e3c725bce6780e",
+  "context_digest": "f0304eb4dc5eda05761c59832d65b6eb66d0d8ba74a557dcc09c31dd0da7dda4",
   "scope": {
     "candidate_sha": "cccccccccccccccccccccccccccccccccccccccc",
     "candidate_tree": "1234567890abcdef1234567890abcdef12345678",
@@ -62,6 +62,7 @@
       "HB-02",
       "HB-04",
       "HB-06",
+      "HB-06.S1",
       "HB-09",
       "HB-12"
     ],

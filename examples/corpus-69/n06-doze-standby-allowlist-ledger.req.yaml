@@ -1,0 +1,271 @@
+schema: "bridge-req/v3"
+req_id: "REQ-SCHED-N06"
+diff_id: "N-06"
+revision: 1
+title: "Android Doze Allowlist Query & Temporary Exemption Gate over OH DeviceStandby (N-06)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony DeviceStandby restricts ApplyAllowResource to system callers and finite durations rather than Android permanent Doze allowlists. Bridge projects allowlist queries and bounded temporary exemptions through a controlled narrow gate (P-12 + P-01) while refusing unprivileged permanent standby bypass."
+  evidence_refs:
+    - "examples/differences-69.json#N-06"
+    - "spec/03-DESIGN-PATTERNS.md#P-12"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-N06-PRIMARY"
+    fqn: "android.os.IDeviceIdleController"
+    method_signature: "boolean isPowerSaveWhitelistApp(String name)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/apex/jobscheduler/framework/java/android/os/IDeviceIdleController.aidl"
+      line_start: 42
+      line_end: 44
+      symbol: "IDeviceIdleController.isPowerSaveWhitelistApp"
+      blob_sha256: "71d9a7282f71cbd8741ea0bcceeb8b502ecc3e2c07f506fe6b0ea8099151d780"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/resourceschedule/device_standby/interfaces/innerkits/include/standby_service_client.h"
+      line_start: 75
+      line_end: 79
+      symbol: "StandbyServiceClient::ApplyAllowResource"
+      blob_sha256: "152579d6cc0c4462d824a9f1f5e3be41370c576d00fd4de164ca98e4f8585405"
+  - api_id: "API-N06-SECONDARY"
+    fqn: "android.os.IDeviceIdleController"
+    method_signature: "void addPowerSaveTempWhitelistApp(String name, long duration, int userId, int reasonCode, String reason)"
+    facade_surface: "system_api"
+    caller_privilege: "PRIVILEGED_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/apex/jobscheduler/framework/java/android/os/IDeviceIdleController.aidl"
+      line_start: 45
+      line_end: 48
+      symbol: "IDeviceIdleController.addPowerSaveTempWhitelistApp"
+      blob_sha256: "71d9a7282f71cbd8741ea0bcceeb8b502ecc3e2c07f506fe6b0ea8099151d780"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/resourceschedule/device_standby/interfaces/innerkits/include/standby_service_client.h"
+      line_start: 83
+      line_end: 87
+      symbol: "StandbyServiceClient::UnapplyAllowResource"
+      blob_sha256: "152579d6cc0c4462d824a9f1f5e3be41370c576d00fd4de164ca98e4f8585405"
+scenarios:
+  - scenario_id: "SCN-N06-PRIMARY"
+    title: "Query Doze allowlist status and grant bounded temporary standby exemption for approved reason"
+    api_refs:
+      - "API-N06-PRIMARY"
+      - "API-N06-SECONDARY"
+    expected_behavior: "isPowerSaveWhitelistApp returns accurate allowlist membership; authorized short-lived exemption calls ApplyAllowResource with bounded duration and auto-revokes via UnapplyAllowResource at TTL."
+  - scenario_id: "SCN-N06-GUARD"
+    title: "Unprivileged permanent Doze bypass or forged exemption request fails closed"
+    api_refs:
+      - "API-N06-PRIMARY"
+    expected_behavior: "Normal app attempting addPowerSaveTempWhitelistApp without privilege throws SecurityException with zero OH StandbyServiceClient mutation."
+non_goals:
+  - "Granting unprivileged apps permanent system battery optimization bypass"
+  - "Modifying OH DeviceStandby core energy enforcement daemon"
+  - "PC or Multi-Display standby allowlist sync"
+dependencies:
+  nodes:
+    - node_id: "NODE-N06-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/deviceidle"
+    - node_id: "NODE-N06-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/device_standby"
+  edges:
+    - from: "NODE-N06-ADAPTER"
+      to: "NODE-N06-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.db.standby_temp_lease_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-N06-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-N06-PRIMARY"
+      - "API-N06-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_standby_hidumper"
+    description: "Allowlist queries and authorized temporary standby leases match OH DeviceStandby hidumper state."
+  - assertion_id: "AST-N06-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-N06-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_standby_hidumper_and_security_audit"
+    description: "Unprivileged exemption requests throw SecurityException and never invoke ApplyAllowResource."
+  - assertion_id: "AST-N06-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-N06-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_standby_hidumper_residual_zero"
+    description: "Temporary exemption expires at bounded TTL or process death via UnapplyAllowResource with zero idle wakeup leakage."
+nfr:
+  performance:
+    - metric_id: "n06_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_standby_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "device_standby_energy_policy_sovereignty"
+  trust_boundaries:
+    - "app_process_to_oh-kit_device_standby"
+  attackers:
+    - "unprivileged_app_granting_self_permanent_doze_bypass"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-N06-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Enforce caller privilege & callingUid gate before StandbyServiceClient; cap temp exemption duration strictly."
+      assertion_ids:
+        - "AST-N06-BOUNDARY"
+      g7_case_ids:
+        - "FLT-N06-01-UNEXPECTED"
+        - "FLT-N06-02-SECURITY"
+    - threat_id: "THR-N06-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Bind UnapplyAllowResource cleanup to bounded TTL, security-page transition check, and HB-04 DeathRecipient."
+      assertion_ids:
+        - "AST-N06-CLEANUP"
+      g7_case_ids:
+        - "FLT-N06-03-PROCESS"
+        - "FLT-N06-04-TIMEOUT"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/deviceidle/"
+    - "deploy/fragments/REQ-SCHED-N06.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n06.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-N06-CONTRACT"
+    - "AST-N06-BOUNDARY"
+    - "AST-N06-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-N06-01-UNEXPECTED"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Unprivileged UID invokes addPowerSaveTempWhitelistApp and receives SecurityException."
+      assertion_ids:
+        - "AST-N06-BOUNDARY"
+    - case_id: "FLT-N06-02-SECURITY"
+      fault_type: "SECURITY_PAGE_SWITCH"
+      observation_proof: "Verify standby narrow gate honors security/lockscreen state without granting rogue wakeups."
+      assertion_ids:
+        - "AST-N06-BOUNDARY"
+    - case_id: "FLT-N06-03-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL exempted app and verify UnapplyAllowResource cleans active standby lease."
+      assertion_ids:
+        - "AST-N06-CLEANUP"
+    - case_id: "FLT-N06-04-TIMEOUT"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Let temporary standby lease expire and confirm OH standby hidumper drops lease to zero."
+      assertion_ids:
+        - "AST-N06-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for N-06 (Android Doze Allowlist Query & Temporary Exemption Gate over OH DeviceStandby (N-06)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true

@@ -1,0 +1,265 @@
+schema: "bridge-req/v3"
+req_id: "REQ-SCHED-N04"
+diff_id: "N-04"
+revision: 1
+title: "Android JobScheduler to OH WorkScheduler Cross-Process D_B Relay Ledger (N-04)"
+status: "READY"
+owner: "bridge-arch-owner"
+approvers:
+  - "outer-reviewer-a"
+  - "security-reviewer-b"
+source:
+  origin: "AOSP_DIFF"
+  problem: "OpenHarmony WorkScheduler triggers OH WorkSchedulerExtensionAbility rather than Android JobService directly, leaving Android scheduled jobs unexecuted. Bridge must maintain a bounded jobId<->workId ledger in D_B to receive OH WorkScheduler callbacks and dispatch to the owning Android JobService within bounded execution TTL."
+  evidence_refs:
+    - "examples/differences-69.json#N-04"
+    - "spec/03-DESIGN-PATTERNS.md#P-01"
+priority: "MUST"
+track: "TRACK_C"
+hardware_sensitive: false
+apis:
+  - api_id: "API-N04-PRIMARY"
+    fqn: "android.app.job.IJobScheduler"
+    method_signature: "int schedule(String namespace, JobInfo job)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/apex/jobscheduler/framework/java/android/app/job/IJobScheduler.aidl"
+      line_start: 33
+      line_end: 35
+      symbol: "IJobScheduler.schedule"
+      blob_sha256: "ff0b5073028e212f29195af3421817705cca63ccfce6884d97b939f5819a3150"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/resourceschedule/work_scheduler/frameworks/include/workscheduler_srv_client.h"
+      line_start: 37
+      line_end: 40
+      symbol: "WorkSchedulerSrvClient::StartWork"
+      blob_sha256: "6178c6b6d4c87d9a22011956a05bd31bd4c26a0d0ab500a00d4cd6f32595e83a"
+  - api_id: "API-N04-SECONDARY"
+    fqn: "android.app.job.IJobScheduler"
+    method_signature: "void cancel(String namespace, int jobId)"
+    facade_surface: "public_sdk"
+    caller_privilege: "NORMAL_APP"
+    aosp_anchor:
+      repo: "aosp-17"
+      path: "frameworks-base/apex/jobscheduler/framework/java/android/app/job/IJobScheduler.aidl"
+      line_start: 36
+      line_end: 37
+      symbol: "IJobScheduler.cancel"
+      blob_sha256: "ff0b5073028e212f29195af3421817705cca63ccfce6884d97b939f5819a3150"
+    oh_anchor:
+      repo: "openharmony-7.0"
+      path: "foundation/resourceschedule/work_scheduler/frameworks/include/workscheduler_srv_client.h"
+      line_start: 51
+      line_end: 54
+      symbol: "WorkSchedulerSrvClient::StopWork"
+      blob_sha256: "6178c6b6d4c87d9a22011956a05bd31bd4c26a0d0ab500a00d4cd6f32595e83a"
+scenarios:
+  - scenario_id: "SCN-N04-PRIMARY"
+    title: "Scheduled Android JobInfo maps to OH WorkInfo and fires JobService.onStartJob via D_B relay"
+    api_refs:
+      - "API-N04-PRIMARY"
+      - "API-N04-SECONDARY"
+    expected_behavior: "schedule() registers WorkInfo via WorkSchedulerSrvClient::StartWork and records owner/generation in D_B; when OH triggers WorkSchedulerExtension, D_B invokes owner JobService and enforces execution timeout."
+  - scenario_id: "SCN-N04-GUARD"
+    title: "Foreign UID cancel/hijack or stale installGeneration job trigger fails closed"
+    api_refs:
+      - "API-N04-PRIMARY"
+    expected_behavior: "Cross-UID cancel or stale generation callback after uninstall is rejected cleanly and calls StopWork to reclaim orphan OH work slot."
+non_goals:
+  - "Bypassing OH WorkScheduler thermal/battery deferral heuristics"
+  - "Unbounded execution duration beyond OH WorkScheduler runtime cap"
+  - "PC or Multi-Display job migration"
+dependencies:
+  nodes:
+    - node_id: "NODE-N04-ADAPTER"
+      kind: "BRIDGE_ADAPTER"
+      owner_domain: "app-bridge/jobscheduler"
+    - node_id: "NODE-N04-HOST"
+      kind: "OH_SERVICE"
+      owner_domain: "oh-kit/work_scheduler"
+  edges:
+    - from: "NODE-N04-ADAPTER"
+      to: "NODE-N04-HOST"
+      relation: "CALLS"
+  shared_resources:
+    - "bridge.db.job_work_ledger"
+source_locks:
+  aosp:
+    version: "AOSP-17.0.0_r1"
+    manifest_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  oh:
+    version: "OpenHarmony-7.0.0.39"
+    manifest_sha256: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  adapter:
+    repo: "a2hlab/nanhaiplus"
+    commit_sha: "ab97defe0657af8982f932763306852a62059003"
+  harness:
+    repo: "a2hlab/westlake-harness"
+    commit_sha: "dddddddddddddddddddddddddddddddddddddddd"
+  gate_policy:
+    repo: "a2hlab/nanhai_language"
+    commit_sha: "43fb768451fcdcd6912681d909b97526e7c481ba"
+contract_assertions:
+  - assertion_id: "AST-N04-CONTRACT"
+    kind: "POSITIVE"
+    api_refs:
+      - "API-N04-PRIMARY"
+      - "API-N04-SECONDARY"
+    expected_source: "ANDROID_REFERENCE_RAW"
+    oracle_signal: "oh_workscheduler_hidumper"
+    description: "Scheduled JobInfo appears in OH WorkScheduler hidumper and dispatches to owning JobService when constraints match."
+  - assertion_id: "AST-N04-BOUNDARY"
+    kind: "SECURITY_INVARIANT"
+    api_refs:
+      - "API-N04-PRIMARY"
+    expected_source: "SECURITY_POLICY"
+    oracle_signal: "oh_workscheduler_hidumper_and_security_audit"
+    description: "Foreign UID cannot schedule/cancel another app's jobId; stale generation is purged fail-closed."
+  - assertion_id: "AST-N04-CLEANUP"
+    kind: "RESOURCE_CLEANUP"
+    api_refs:
+      - "API-N04-SECONDARY"
+    expected_source: "AOSP_SPEC"
+    oracle_signal: "oh_workscheduler_hidumper_residual_zero"
+    description: "JobService SIGKILL or execution TTL expiry calls StopWork and reclaims D_B ledger slot to zero residual."
+nfr:
+  performance:
+    - metric_id: "n04_call_latency_ms"
+      unit: "ms"
+      direction: "LTE"
+      threshold: 25
+      min_samples: 30
+      aggregator: "p95"
+  resource:
+    - metric_id: "adapter_pss_delta_kb"
+      unit: "KB"
+      direction: "LTE"
+      threshold: 2048
+      min_samples: 10
+      aggregator: "p95"
+  power_thermal:
+    - metric_id: "idle_wakeup_delta_per_min"
+      unit: "count"
+      direction: "LTE"
+      threshold: 0
+      min_samples: 10
+      aggregator: "max"
+  reliability:
+    max_crash_rate: 0
+    max_anr_rate: 0
+    max_flake_rate: 0.0
+    soak_minutes: 60
+  recovery:
+    max_recovery_time_ms: 2000
+    max_residual_resources: 0
+  compatibility:
+    android_api_levels:
+      - 37
+    oh_builds:
+      - "OpenHarmony-7.0.0.39"
+    form_factors:
+      - "PHONE"
+    abis:
+      - "arm64-v8a"
+  observability:
+    required_signals:
+      - "oh_workscheduler_hidumper"
+      - "hb12_probe_stdout_and_rc"
+    bridge_log_only_allowed: false
+security_privacy:
+  assets:
+    - "background_job_execution_quota_and_owner_isolation"
+  trust_boundaries:
+    - "app_process_to_oh-kit_work_scheduler"
+  attackers:
+    - "rogue_app_cancelling_or_forging_foreign_jobs"
+  data_classes:
+    - "INTERNAL"
+  permissions: []
+  threats:
+    - threat_id: "THR-N04-BOUNDARY"
+      severity: "HIGH"
+      category: "PRIVILEGE_ESCALATION"
+      mitigation: "Bind every jobId<->workId entry to (ownerUid, namespace, installGeneration) in D_B; reject mismatched callers."
+      assertion_ids:
+        - "AST-N04-BOUNDARY"
+      g7_case_ids:
+        - "FLT-N04-01-UNEXPECTED"
+    - threat_id: "THR-N04-LIFECYCLE"
+      severity: "MEDIUM"
+      category: "RESOURCE_EXHAUSTION"
+      mitigation: "Enforce bounded JobService execution TTL and HB-04 DeathRecipient calling StopWork on owner crash."
+      assertion_ids:
+        - "AST-N04-CLEANUP"
+      g7_case_ids:
+        - "FLT-N04-02-PROCESS"
+        - "FLT-N04-03-TIMEOUT"
+  log_policy:
+    raw_pii_allowed: false
+    redaction_rules:
+      - "Never log user payload, tokens, or PII; log hashed identifiers, callingUid, and structured status codes only."
+    retention_days: 7
+ownership:
+  allowed_paths:
+    - "src/framework/app-bridge/jobscheduler/"
+    - "deploy/fragments/REQ-SCHED-N04.tsv"
+  host_patch_budget:
+    tier: "ZERO_PATCH"
+    ohos_patch_files: []
+  protected_paths_touched: false
+  kill_switch: "persist.bridge.n04.enabled"
+verification:
+  device_matrix:
+    android_reference: "Pixel9-Android15-LockedProfile"
+    oh_targets:
+      - "DAYU600-OH7.0.0.39-arm64"
+  assertion_ids:
+    - "AST-N04-CONTRACT"
+    - "AST-N04-BOUNDARY"
+    - "AST-N04-CLEANUP"
+  g6_configs:
+    - "A_BASELINE"
+    - "B_DISABLED"
+    - "C_ENABLED"
+    - "A_REVISIT"
+  g6_suites:
+    - "native"
+    - "apps"
+    - "performance"
+  g7_cases:
+    - case_id: "FLT-N04-01-UNEXPECTED"
+      fault_type: "UNEXPECTED_UID"
+      observation_proof: "Foreign UID attempts cancel/schedule on another app's jobId and receives SecurityException."
+      assertion_ids:
+        - "AST-N04-BOUNDARY"
+    - case_id: "FLT-N04-02-PROCESS"
+      fault_type: "PROCESS_KILL"
+      observation_proof: "SIGKILL running JobService and verify D_B calls StopWork and reclaims active slot."
+      assertion_ids:
+        - "AST-N04-CLEANUP"
+    - case_id: "FLT-N04-03-TIMEOUT"
+      fault_type: "TIMEOUT_TTL"
+      observation_proof: "Stall JobService without jobFinished past TTL and verify forced onStopJob + StopWork cleanup."
+      assertion_ids:
+        - "AST-N04-CLEANUP"
+lifecycle:
+  active_consumers: 0
+  deprecation_notice: null
+  migration_guide: null
+change_control:
+  created_at: "2026-12-03T16:10:00Z"
+  updated_at: "2026-12-03T16:15:00Z"
+  approved_at: "2026-12-03T16:20:00Z"
+  approved_by:
+    - "outer-reviewer-a"
+    - "security-reviewer-b"
+  base_revision: null
+  supersedes: []
+  change_summary: "Wave 5 v3.0 architecture-first contract card for N-04 (Android JobScheduler to OH WorkScheduler Cross-Process D_B Relay Ledger (N-04)) with local AOSP 17 & OH 7.0.0.39 SHA-256 anchors."
+evidence_policy:
+  max_evidence_age_days: 30
+  reference_cache_max_age_days: 30
+  invalidate_on_main_drift: true
